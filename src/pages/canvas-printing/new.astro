@@ -66,6 +66,15 @@ const fromRolled = price(30, 20, "rolled");
 const fromFloat = price(30, 20, "float");
 
 const { rating, userRatingsTotal } = reviewsData;
+/** Step 1 picture: the order page's size check for our sample (4200 × 6000 px). */
+const uploadSizes = [
+  [35, 50, true],
+  [42, 60, false],
+  [70, 100, false],
+].map(([w, h, rec]) => {
+  const ppi = Math.round(6000 / ((h as number) / 2.54));
+  return { w, h, rec, ppi, level: ppi >= 300 ? "great" : ppi >= GOOD_PPI ? "good" : "borderline" };
+});
 /** A 12-megapixel phone photo (4000 × 3000 px) at 150 PPI, for the phone FAQ. */
 const phoneLong = Math.floor(maxLongEdgeCm(4000, 3000, GOOD_PPI));
 const phoneShort = Math.floor((phoneLong * 3) / 4);
@@ -379,8 +388,25 @@ const description =
       <ol class="mt-10 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-3">
         <li>
           <div class="lp-step lp-step--upload" aria-hidden="true">
-            <img src="/photos/canvas-order-sample.jpg" alt="" loading="lazy" width="420" height="600" />
-            <span class="lp-step__chip">✓ Sharp at the sizes we suggest</span>
+            <div class="lp-up">
+              <div class="lp-up__file">
+                <img src="/photos/canvas-order-sample.jpg" alt="" loading="lazy" width="42" height="60" />
+                <div>
+                  <b>your-photo.jpg</b>
+                  <small>4,200 × 6,000 px</small>
+                  <small class="lp-up__ok">Uploaded ✓</small>
+                </div>
+              </div>
+              <div class="lp-up__sizes">
+                {uploadSizes.map((z) => (
+                  <span class={`lp-up__size ${z.rec ? "is-on" : ""}`}>
+                    <b>{z.w} × {z.h} cm</b>
+                    <i class={`lp-up__ppi lp-up__ppi--${z.level}`}>{z.ppi} PPI</i>
+                    {z.rec && <em>Recommended</em>}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
           <span class="mt-5 block font-serif italic text-[15.5px] text-[var(--color-gold-text)]">01</span>
           <h3 class="mt-2 font-serif text-[20px] font-medium leading-[1.3] text-ink">Upload your image</h3>
@@ -641,8 +667,22 @@ const description =
   .lp-link--inline { display: inline; font-size: inherit; }
 
   .lp-step { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #efeae2; }
-  .lp-step--upload { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #f3efe8 0 12px, #efeae2 12px 24px); outline: 2px dashed rgba(26,53,80,.25); outline-offset: -10px; }
-  .lp-step--upload img { position: absolute; top: 12%; left: 50%; height: 76%; width: auto; aspect-ratio: 7 / 10; transform: translateX(-50%); object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .lp-step--upload { display: grid; place-items: center; padding: 14px; }
+  .lp-up { width: 100%; max-width: 340px; padding: 14px; border-radius: 12px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .lp-up__file { display: flex; gap: 12px; align-items: center; }
+  .lp-up__file img { width: 42px; height: 60px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .lp-up__file b { display: block; font-size: 14px; color: var(--color-ink); }
+  .lp-up__file small { display: block; font-size: 12.5px; color: var(--color-muted); line-height: 1.4; }
+  .lp-up__ok { color: #1e6b3a !important; font-weight: 600; }
+  .lp-up__sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+  .lp-up__size { display: grid; gap: 3px; justify-items: start; align-content: start; padding: 7px 8px; border: 1px solid var(--color-border); border-radius: 9px; font-size: 12px; color: var(--color-ink); }
+  .lp-up__size b { font-weight: 600; white-space: nowrap; }
+  .lp-up__size.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .lp-up__size em { font-style: normal; font-size: 10.5px; line-height: 1.25; font-weight: 600; color: var(--color-gold-text); }
+  .lp-up__ppi { font-style: normal; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 99px; }
+  .lp-up__ppi--great { background: #e7f5ec; color: #1e6b3a; }
+  .lp-up__ppi--good { background: #e8eef5; color: var(--color-petrol); }
+  .lp-up__ppi--borderline { background: #fdf1de; color: #8a5a12; }
   .lp-stretch--step .lp-stretch__box { width: 36%; }
   .lp-step__wall { width: 100%; height: 100%; object-fit: cover; object-position: 60% 45%; }
   .lp-step__chip { position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.94); font-size: 13px; font-weight: 600; color: var(--color-ink); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
