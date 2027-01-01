@@ -435,11 +435,11 @@ const icons: Record<string, string> = {
    * each canvas's own page. Canvases added later show their blurb instead.
    */
   const CANVAS_ADVICE: Record<string, { tag: string; bestFor: string; recommended?: boolean }> = {
-    "datajet-polycotton-canvas": { tag: "Best value", bestFor: "Ideal for everyday photographs, decorative prints and larger print runs." },
-    "hahnemuhle-photo-canvas": { tag: "Great for photography", bestFor: "Ideal for family photographs, portraits and photographic prints, with a fine, uniform surface." },
+    "datajet-polycotton-canvas": { tag: "Great everyday option", bestFor: "Ideal for everyday photographs, decorative prints and larger print runs." },
+    "hahnemuhle-photo-canvas": { tag: "Great everyday option", bestFor: "Ideal for family photographs, portraits and photographic prints, with a fine, uniform surface." },
     "hahnemuhle-daguerre-canvas": { tag: "Premium recommendation", bestFor: "Ideal for fine art photography, detailed imagery and exhibition-quality prints: our finest, most consistent surface.", recommended: true },
     "hahnemuhle-artist-canvas": { tag: "Traditional artist texture", bestFor: "Ideal for painting reproductions and artworks that benefit from a traditional woven canvas texture." },
-    "hahnemuhle-metallic-canvas": { tag: "Specialty finish", bestFor: "Ideal for architectural photography, cityscapes and images that benefit from a distinctive metallic sheen." },
+    "hahnemuhle-metallic-canvas": { tag: "Special metallic finish", bestFor: "Ideal for architectural photography, cityscapes and images that benefit from a distinctive metallic sheen." },
   };
   const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : "");
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
