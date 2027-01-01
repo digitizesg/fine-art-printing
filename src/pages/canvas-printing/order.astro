@@ -207,6 +207,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             <button type="button" role="tab" data-view="wall">On a wall</button>
           </div>
           <div class="co-preview__stage" data-stage></div>
+          <div class="co-wallpick">
+            <span class="co-wallpick__label">Wall</span>
+            <div class="co-wallpick__swatches" data-wall-swatches role="radiogroup" aria-label="Wall colour"></div>
+            <label class="co-wallpick__custom" title="Any other wall colour">
+              <input type="color" value="#c9b8a6" data-wall-custom aria-label="Any other wall colour" />
+              <i class="co-rainbow" data-wall-rainbow aria-hidden="true"></i>
+            </label>
+          </div>
           <p class="co-preview__caption" data-caption></p>
           <p class="co-preview__note">A guide to the look and scale. Colours on screen vary; we print from your original file.</p>
         </aside>
@@ -460,6 +468,39 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   const previewEl = document.querySelector<HTMLElement>("[data-preview]")!;
   const stage = previewEl.querySelector<HTMLElement>("[data-stage]")!;
   const caption = previewEl.querySelector<HTMLElement>("[data-caption]")!;
+
+  /* Wall colour behind the preview, so people can see the print against their own room. */
+  const WALLS: [string, string][] = [
+    ["Warm white", "#f3f0e9"], ["Cool white", "#eef0f2"], ["Light grey", "#d9d8d4"], ["Greige", "#cdbfae"],
+    ["Sage", "#b7c2ad"], ["Dusty blue", "#a9b8c6"], ["Terracotta", "#c98f72"], ["Navy", "#2f3e55"], ["Charcoal", "#3c3c3e"],
+  ];
+  const wallSwatches = previewEl.querySelector<HTMLElement>("[data-wall-swatches]")!;
+  const wallCustom = previewEl.querySelector<HTMLInputElement>("[data-wall-custom]")!;
+  const wallRainbow = previewEl.querySelector<HTMLElement>("[data-wall-rainbow]")!;
+  wallSwatches.innerHTML = WALLS.map(
+    ([n, h]) => `<button type="button" class="co-swatch co-swatch--wall" role="radio" data-wall="${h}" title="${n}" aria-label="${n}" style="background:${h}"></button>`,
+  ).join("");
+  function setWall(hex: string) {
+    hex = hex.toLowerCase();
+    previewEl.style.setProperty("--wall", hex);
+    let preset = false;
+    wallSwatches.querySelectorAll<HTMLElement>("[data-wall]").forEach((b) => {
+      const on = b.dataset.wall === hex;
+      preset ||= on;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", String(on));
+    });
+    wallRainbow.style.background = preset ? "" : hex;
+    wallRainbow.classList.toggle("is-on", !preset);
+    try { localStorage.setItem("co-wall", hex); } catch {}
+    if (typeof file !== "undefined" && file) renderPreview(config());
+  }
+  wallSwatches.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-wall]");
+    if (b) setWall(b.dataset.wall!);
+  });
+  wallCustom.addEventListener("input", () => setWall(wallCustom.value));
+  setWall((() => { try { return localStorage.getItem("co-wall"); } catch { return null; } })() || WALLS[0]![1]);
 
   const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
   const canvas = () => data.canvases.find((c) => c.id === radio("canvas")) ?? data.canvases[0]!;
@@ -1034,6 +1075,173 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     return c;
   }
 
+  /** Lighten (amt > 0) or darken (amt < 0) a #rrggbb colour. */
+  function shade(hex: string, amt: number) {
+    const n = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return "#" + n.map((v) => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt)).toString(16).padStart(2, "0")).join("");
+  }
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+
+  /**
+   * "On a wall": a room scene drawn to true scale (cm). The wall fills the
+   * panel in the chosen colour, with a skirting board and wooden floor; a
+   * 200 cm sofa stands on the floor, with a side table, lamp and plant when
+   * the wall is wide enough; the print hangs about 22 cm above the sofa back.
+   */
+  function drawWall(cfg: ReturnType<typeof config>, availW: number, availH: number, look: FrameLook | null) {
+    const img = previewImg!;
+    const wallHex = (getComputedStyle(previewEl).getPropertyValue("--wall").trim() || "#f3f0e9").slice(0, 7);
+    const dark = lum(wallHex) < 0.45;
+    const fin = cfg.finishing;
+    const frameCm = look ? FLOAT_GAP_CM + FLOAT_LIP_CM : 0;
+    const outerW = cfg.widthCm + 2 * frameCm, outerH = cfg.heightCm + 2 * frameCm;
+
+    const FLOOR = 24, SKIRT = 9, SOFA_W = 200, SOFA_H = 84, SOFA_BACK = 84, SEAT = 44, LEGS = 11;
+    let hangBottom = SOFA_BACK + 22; // above the floor
+    const viewH = Math.max(300, FLOOR + hangBottom + outerH + 45);
+    const k = availH / viewH;
+    const viewW = Math.max(availW / k, outerW + 60);
+    const kk = Math.min(k, availW / viewW); // shrink only if the print is wider than the panel
+    const cw = Math.round(availW), ch = Math.round(availH);
+    const dpr = window.devicePixelRatio || 1;
+    const c = document.createElement("canvas");
+    c.width = cw * dpr; c.height = ch * dpr;
+    c.style.width = `${cw}px`; c.style.height = `${ch}px`;
+    const x = c.getContext("2d")!;
+    x.scale(dpr, dpr);
+    const px = (cm: number) => cm * kk;
+    const floorY = ch - px(FLOOR);
+    const mid = cw / 2;
+
+    // Wall: colour with soft light from above, darker towards the corners.
+    x.fillStyle = wallHex; x.fillRect(0, 0, cw, floorY);
+    const light = x.createRadialGradient(mid, -ch * 0.15, 10, mid, -ch * 0.15, ch * 1.2);
+    light.addColorStop(0, "rgba(255,255,255,.22)"); light.addColorStop(0.55, "rgba(255,255,255,0)"); light.addColorStop(1, "rgba(0,0,0,.14)");
+    x.fillStyle = light; x.fillRect(0, 0, cw, floorY);
+    // Skirting board
+    const skTop = floorY - px(SKIRT);
+    x.fillStyle = shade(wallHex, dark ? 0.12 : 0.35); x.fillRect(0, skTop, cw, px(SKIRT));
+    x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0, skTop, cw, 1);
+    x.fillStyle = "rgba(0,0,0,.12)"; x.fillRect(0, floorY - 1, cw, 1);
+    // Floor: warm oak boards, lit at the back, darker towards the viewer.
+    const fl = x.createLinearGradient(0, floorY, 0, ch);
+    fl.addColorStop(0, "#c8a47c"); fl.addColorStop(1, "#9c7752");
+    x.fillStyle = fl; x.fillRect(0, floorY, cw, ch - floorY);
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const rows = 4;
+    for (let r = 0; r < rows; r++) {
+      const y0 = floorY + ((ch - floorY) * r) / rows;
+      x.fillStyle = "rgba(60,35,15,.16)"; x.fillRect(0, y0, cw, 1);
+      let xx = -rnd() * 200;
+      while (xx < cw) { const len = 120 + rnd() * 160; x.fillRect(xx + len, y0, 1, (ch - floorY) / rows); x.fillStyle = `rgba(${rnd() < 0.5 ? "255,240,220" : "70,40,20"},${0.04 + rnd() * 0.05})`; x.fillRect(xx, y0 + 1, len, (ch - floorY) / rows - 1); x.fillStyle = "rgba(60,35,15,.16)"; xx += len; }
+    }
+
+    // Sofa: legs on the floor, base, seat cushions, back cushions, arms.
+    const sofaCol = dark ? "#cbbfae" : lum(wallHex) > 0.8 ? "#7d8a83" : "#e9e3d8";
+    const sx = mid - px(SOFA_W) / 2, sw = px(SOFA_W);
+    const yFloor = floorY + px(6); // sofa stands a little into the floor, nearer the viewer
+    const legTop = yFloor - px(LEGS);
+    const rr = (X: number, Y: number, W: number, H: number, r: number, fill: string | CanvasGradient) => {
+      x.beginPath(); x.roundRect(X, Y, W, H, r); x.fillStyle = fill; x.fill();
+    };
+    // shadow on the floor and the wall
+    x.save(); x.filter = `blur(${Math.max(2, px(6))}px)`;
+    x.fillStyle = "rgba(0,0,0,.28)"; x.beginPath(); x.ellipse(mid, yFloor, sw * 0.52, px(5), 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "rgba(0,0,0,.10)"; x.fillRect(sx + px(6), yFloor - px(SOFA_H) + px(4), sw - px(12), px(SOFA_H) - px(14));
+    x.restore();
+    x.fillStyle = "#4a3726";
+    for (const lx of [sx + px(12), sx + sw - px(16)]) { x.beginPath(); x.moveTo(lx, legTop); x.lineTo(lx + px(4), legTop); x.lineTo(lx + px(3.2), yFloor); x.lineTo(lx + px(0.8), yFloor); x.fill(); }
+    const armW = px(22), armH = px(60 - LEGS);
+    const baseTop = yFloor - px(SEAT);
+    // back
+    const backG = x.createLinearGradient(0, yFloor - px(SOFA_BACK), 0, baseTop);
+    backG.addColorStop(0, shade(sofaCol, 0.06)); backG.addColorStop(1, shade(sofaCol, -0.12));
+    rr(sx + armW * 0.6, yFloor - px(SOFA_BACK), sw - armW * 1.2, px(SOFA_BACK - SEAT) + px(16), px(8), backG);
+    // back cushions
+    const cushW = (sw - 2 * armW) / 2;
+    for (let i = 0; i < 2; i++) {
+      const g = x.createLinearGradient(0, yFloor - px(SOFA_BACK - 6), 0, baseTop);
+      g.addColorStop(0, shade(sofaCol, 0.1)); g.addColorStop(1, shade(sofaCol, -0.08));
+      rr(sx + armW + i * cushW + px(1.5), yFloor - px(SOFA_BACK - 6), cushW - px(3), px(SOFA_BACK - SEAT - 4), px(9), g);
+    }
+    // base + seat cushions
+    rr(sx + px(4), baseTop + px(10), sw - px(8), px(SEAT - LEGS - 10), px(4), shade(sofaCol, -0.18));
+    for (let i = 0; i < 2; i++) {
+      const g = x.createLinearGradient(0, baseTop, 0, baseTop + px(14));
+      g.addColorStop(0, shade(sofaCol, 0.08)); g.addColorStop(1, shade(sofaCol, -0.06));
+      rr(sx + armW + i * cushW + px(1), baseTop - px(2), cushW - px(2), px(15), px(6), g);
+    }
+    // arms
+    for (const ax of [sx, sx + sw - armW]) {
+      const g = x.createLinearGradient(ax, 0, ax + armW, 0);
+      g.addColorStop(0, shade(sofaCol, ax === sx ? 0.04 : -0.1)); g.addColorStop(1, shade(sofaCol, ax === sx ? -0.1 : 0.04));
+      rr(ax, legTop - armH, armW, armH, px(9), g);
+    }
+
+    // Side table + lamp (right) and plant (left), only when the wall is wide enough.
+    const room = (cw - sw) / 2;
+    if (room > px(70)) {
+      const tx = sx + sw + px(14), tw = px(46), th = px(55);
+      x.fillStyle = "#5b4332"; x.fillRect(tx, yFloor - th, tw, px(3));
+      x.fillRect(tx + px(4), yFloor - th, px(2.5), th); x.fillRect(tx + tw - px(6.5), yFloor - th, px(2.5), th);
+      x.fillRect(tx + px(4), yFloor - px(18), tw - px(8), px(2));
+      // lamp
+      const lx = tx + tw / 2;
+      x.fillStyle = "#3b3b3b"; x.fillRect(lx - px(0.8), yFloor - th - px(30), px(1.6), px(30));
+      x.fillRect(lx - px(7), yFloor - th - px(1.5), px(14), px(1.5));
+      const shadeG = x.createLinearGradient(0, yFloor - th - px(50), 0, yFloor - th - px(28));
+      shadeG.addColorStop(0, "#f6efe2"); shadeG.addColorStop(1, "#e3d7c2");
+      x.fillStyle = shadeG; x.beginPath();
+      x.moveTo(lx - px(11), yFloor - th - px(49)); x.lineTo(lx + px(11), yFloor - th - px(49)); x.lineTo(lx + px(16), yFloor - th - px(28)); x.lineTo(lx - px(16), yFloor - th - px(28)); x.fill();
+      const glow = x.createRadialGradient(lx, yFloor - th - px(28), 1, lx, yFloor - th - px(28), px(60));
+      glow.addColorStop(0, "rgba(255,236,200,.35)"); glow.addColorStop(1, "rgba(255,236,200,0)");
+      x.fillStyle = glow; x.fillRect(lx - px(60), yFloor - th - px(90), px(120), px(120));
+    }
+    if (room > px(55)) {
+      const cx = sx - px(34), potW = px(30), potH = px(32);
+      x.fillStyle = "#d9d2c6"; x.beginPath(); x.moveTo(cx - potW / 2, yFloor - potH); x.lineTo(cx + potW / 2, yFloor - potH); x.lineTo(cx + potW * 0.38, yFloor); x.lineTo(cx - potW * 0.38, yFloor); x.fill();
+      x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(cx - potW / 2, yFloor - potH, potW, px(3));
+      x.strokeStyle = "#5c6b3e"; x.lineWidth = Math.max(1, px(0.9));
+      let s2 = 5;
+      const r2 = () => ((s2 = (s2 * 9301 + 49297) % 233280) / 233280);
+      for (let i = 0; i < 9; i++) {
+        const ang = -Math.PI / 2 + (i - 4) * 0.2 + (r2() - 0.5) * 0.12, len = px(55 + r2() * 55);
+        const ex = cx + Math.cos(ang) * len, ey = yFloor - potH + Math.sin(ang) * len;
+        x.beginPath(); x.moveTo(cx, yFloor - potH); x.quadraticCurveTo(cx + (ex - cx) * 0.3, ey + (yFloor - potH - ey) * 0.5, ex, ey); x.stroke();
+        x.save(); x.translate(ex, ey); x.rotate(ang + Math.PI / 2);
+        x.fillStyle = i % 2 ? "#6f8a4a" : "#56703a";
+        x.beginPath(); x.ellipse(0, px(9), px(5.5), px(12), 0, 0, Math.PI * 2); x.fill();
+        x.restore();
+      }
+    }
+
+    // The print, hung centred above the sofa.
+    if (FLOOR + hangBottom + outerH > viewH - 20) hangBottom = Math.max(SOFA_BACK + 8, viewH - 20 - outerH - FLOOR);
+    const oW = px(outerW), oH = px(outerH);
+    const ox = mid - oW / 2, oy = floorY - px(hangBottom) - oH;
+    const depthCm = look ? 4.5 : fin === "1.5in" ? 3.8 : fin === "rolled" ? 0.2 : 2.5;
+    x.save();
+    x.shadowColor = "rgba(0,0,0,.32)"; x.shadowBlur = px(depthCm * 3.2) + 4; x.shadowOffsetX = px(depthCm * 0.6); x.shadowOffsetY = px(depthCm * 1.1) + 2;
+    x.fillStyle = "#000"; x.fillRect(ox, oy, oW, oH);
+    x.restore();
+    const f = px(frameCm);
+    const W = px(cfg.widthCm), H = px(cfg.heightCm), fx = ox + f, fy = oy + f;
+    if (look) drawFrame(x, fx, fy, W, H, px(FLOAT_LIP_CM), px(FLOAT_GAP_CM), look);
+    const reach = cfg.wrap === "image" ? px(cfg.fileWrapCm || SIDE_CM[fin] || 0) : 0;
+    x.save(); x.beginPath(); x.rect(fx, fy, W, H); x.clip();
+    x.drawImage(img, fx - reach, fy - reach, W + 2 * reach, H + 2 * reach);
+    // faint light fall-off across the canvas
+    const sheen = x.createLinearGradient(fx, fy, fx + W, fy + H);
+    sheen.addColorStop(0, "rgba(255,255,255,.06)"); sheen.addColorStop(1, "rgba(0,0,0,.06)");
+    x.fillStyle = sheen; x.fillRect(fx, fy, W, H);
+    x.restore();
+    return c;
+  }
+
   function renderPreview(cfg: ReturnType<typeof config>) {
     if (!previewUrl || !previewImg?.complete || !(cfg.widthCm > 0 && cfg.heightCm > 0)) return;
     const fin = cfg.finishing;
@@ -1074,29 +1282,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     }
 
     if (view === "wall") {
-      // Wall 300 cm wide (wider if the canvas needs it), 260 cm high, sofa 180 cm.
-      const outerW = cfg.widthCm + (float ? 2 * (FLOAT_GAP_CM + FLOAT_LIP_CM) : 0);
-      const outerH = cfg.heightCm + (float ? 2 * (FLOAT_GAP_CM + FLOAT_LIP_CM) : 0);
-      const wallW = Math.max(300, outerW + 80);
-      const wallH = Math.max(260, outerH + 60);
-      const k = Math.min(availW / wallW, availH / wallH);
-      const sofaW = 180, sofaH = 85;
-      let bottom = sofaH + 25;
-      if (bottom + outerH > wallH - 20) bottom = Math.max(20, (wallH - outerH) / 2);
-      const inset = float ? (FLOAT_GAP_CM + FLOAT_LIP_CM) * k : 0;
-      const W = cfg.widthCm * k, H = cfg.heightCm * k, e = (ownCm || sideCm) * k;
-      const front = wrap === "image" ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`;
-      stage.innerHTML = `
-        <div class="co-wall" style="width:${wallW * k}px;height:${wallH * k}px">
-          <div class="co-wall__art" style="width:${outerW * k}px;height:${outerH * k}px;bottom:${bottom * k}px;${float ? `background:linear-gradient(135deg, ${look!.light}, ${look!.face} 45%, ${look!.dark});` : ""}">
-            <div style="position:absolute;inset:${inset}px;${float ? `box-shadow:0 0 0 ${Math.max(1, FLOAT_GAP_CM * k)}px #1a1a1a;` : ""}${front}"></div>
-          </div>
-          <div class="co-sofa" style="width:${sofaW * k}px;height:${sofaH * k}px">
-            <span class="co-sofa__back"></span><span class="co-sofa__seat"></span><span class="co-sofa__arm co-sofa__arm--l"></span><span class="co-sofa__arm co-sofa__arm--r"></span>
-          </div>
-          <div class="co-wall__floor"></div>
-        </div>`;
-      caption.textContent = `${sizeText} to scale, above a sofa about 180 cm wide.`;
+      stage.replaceChildren(drawWall({ ...cfg, wrap }, availW, availH, look));
+      caption.textContent = `${sizeText} to scale, hung above a sofa about 200 cm wide.`;
       return;
     }
 
@@ -1209,7 +1396,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
   .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
   .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .co-preview__stage { display: grid; place-items: center; height: clamp(380px, calc(100vh - 270px), 720px); margin-top: 12px; border-radius: 12px; background: linear-gradient(#f7f5f0, #ece8df); overflow: hidden; }
+  .co-preview__stage { display: grid; place-items: center; height: clamp(360px, calc(100vh - 310px), 700px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
+  .co-wallpick { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .co-wallpick__label { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-right: 2px; }
+  .co-wallpick__swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .co-swatch--wall { width: 24px; height: 24px; }
+  .co-wallpick__custom { position: relative; display: flex; cursor: pointer; }
+  .co-wallpick__custom input { position: absolute; inset: 0; width: 24px; height: 24px; opacity: 0; cursor: pointer; }
+  .co-wallpick__custom .co-rainbow { width: 24px; height: 24px; }
   .co-preview__caption { margin: 12px 2px 0; font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
   .co-preview__note { margin: 6px 2px 0; font-size: 12.5px; color: var(--color-subtle); }
 
@@ -1221,7 +1415,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-face--side { filter: brightness(.78); }
   .co-face--top { filter: brightness(1.06); }
 
-  .co-wall { position: relative; background: linear-gradient(#efebe3, #e6e1d6); }
+  .co-wall { position: relative; background: linear-gradient(var(--wall, #efebe3), color-mix(in srgb, var(--wall, #efebe3) 92%, #000)); }
   .co-wall__art { position: absolute; left: 50%; transform: translateX(-50%); box-shadow: 4px 8px 14px rgba(0,0,0,.25); }
   .co-wall__floor { position: absolute; left: 0; right: 0; bottom: 0; height: 6%; background: #cbbfa9; }
   .co-sofa { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); }
