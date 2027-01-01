@@ -355,7 +355,7 @@ const icons: Record<string, string> = {
             </label>
           </div>
           <p class="co-preview__caption" data-caption></p>
-          <p class="co-preview__note">A guide to the look and scale. Colours on screen vary; we print from your original file.</p>
+          <p class="co-preview__note">A guide to look and scale; colours on screen vary.</p>
           <div class="co-dock" data-dock hidden>
             <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
             <a class="co-wa-mini" href={business.whatsappLink} target="_blank" rel="noopener" aria-label="Questions? WhatsApp us"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></a>
@@ -867,6 +867,7 @@ const icons: Record<string, string> = {
       }
     };
     img.src = it.previewUrl;
+    dismissDraft();
     items.push(it);
     showItem(it);
     track("sample mode");
@@ -965,6 +966,7 @@ const icons: Record<string, string> = {
       URL.revokeObjectURL(old.previewUrl);
     } else {
       saveState();
+      dismissDraft();
       items.push(it);
     }
     showItem(it);
@@ -1255,7 +1257,7 @@ const icons: Record<string, string> = {
           ? anyRolled && lines.every((l) => l.cfg.finishing === "rolled")
             ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
             : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
-          : "Boxed and couriered, 5 to 7 working days.";
+          : "Boxed and couriered to you once it's ready.";
     $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
     $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
     $("[data-scheduled-text]").textContent = dq.oversized
@@ -1980,11 +1982,14 @@ const icons: Record<string, string> = {
   } else {
     draftLoaded = true;
   }
-  $("[data-resume-new]").addEventListener("click", () => {
+  /** Starting a new order (or choosing to): the saved one is replaced. */
+  function dismissDraft() {
+    if (draftLoaded) return;
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     $("[data-resume]").hidden = true;
     draftLoaded = true;
-  });
+  }
+  $("[data-resume-new]").addEventListener("click", dismissDraft);
   $("[data-resume-go]").addEventListener("click", async () => {
     const d = waiting!;
     const btn = $<HTMLButtonElement>("[data-resume-go]");
@@ -2225,7 +2230,7 @@ const icons: Record<string, string> = {
   .co-advanced[open] summary { margin-bottom: 10px; }
   .co-size__rec.is-rec { color: #1e6b3a; font-weight: 700; }
   .co-maplink { color: var(--color-ink); text-decoration: underline; font-weight: 600; }
-  .co-dock { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; }
+  .co-dock { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: #f4f1ea; }
   .co-dock[hidden] { display: none; }
   .co-dock > div { display: grid; gap: 1px; min-width: 0; }
   .co-dock__label { font-size: 12.5px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2273,9 +2278,10 @@ const icons: Record<string, string> = {
   .co-pack b { font-size: 14px; }
   .co-pack small { font-size: 12px; color: var(--color-muted); }
   .co-pack em { font-style: normal; font-size: 13.5px; font-weight: 600; margin-top: 2px; }
-  .co-thumb { display: block; width: 92px; height: 62px; margin-bottom: 6px; }
-  .co-thumb svg { width: 100%; height: 100%; }
-  .co-thumb--edge { width: 84px; height: 52px; }
+  .co-thumb { display: grid; place-items: center; height: 76px; margin: -12px -14px 8px; border-radius: 11px 11px 0 0; background: linear-gradient(#f6f3ed, #ece7dd); }
+  .co-thumb svg { width: 104px; height: 66px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
+  .co-thumb--edge svg { width: 96px; height: 60px; }
+  .co-opt input:checked + span .co-thumb { background: linear-gradient(#eef5f0, #dfece3); }
   .co-opt--canvas.is-recommended > span { border-color: #b08a3e; box-shadow: 0 0 0 1px #b08a3e inset; }
   .co-tag--rec { background: #b08a3e !important; color: #fff !important; }
   .co-confidence { padding: 16px 18px; border-radius: 14px; background: #f1f6f2; border: 1px solid #cfe3d5; }
@@ -2350,22 +2356,22 @@ const icons: Record<string, string> = {
   @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }
   .co { display: grid; gap: 22px; min-width: 0; }
 
-  .co-preview { position: sticky; top: 24px; border: 1px solid var(--color-border-soft); border-radius: 16px; background: #fff; padding: 16px; }
+  .co-preview { position: sticky; top: 16px; border: 1px solid var(--color-border-soft); border-radius: 16px; background: #fff; padding: 12px; }
   .co-preview[hidden] { display: none; }
   @media (max-width: 979px) { .co-preview { position: static; order: -1; } .co-preview__stage { height: 360px; } }
   .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
   .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
   .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .co-preview__stage { display: grid; place-items: center; height: clamp(320px, calc(100vh - 390px), 680px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
-  .co-wallpick { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .co-preview__stage { display: grid; place-items: center; height: clamp(380px, calc(100vh - 290px), 800px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
+  .co-wallpick { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .co-wallpick__label { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-right: 2px; }
   .co-wallpick__swatches { display: flex; flex-wrap: wrap; gap: 6px; }
   .co-swatch--wall { width: 24px; height: 24px; }
   .co-wallpick__custom { position: relative; display: flex; cursor: pointer; }
   .co-wallpick__custom input { position: absolute; inset: 0; width: 24px; height: 24px; opacity: 0; cursor: pointer; }
   .co-wallpick__custom .co-rainbow { width: 24px; height: 24px; }
-  .co-preview__caption { margin: 12px 2px 0; font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
-  .co-preview__note { margin: 6px 2px 0; font-size: 12.5px; color: var(--color-subtle); }
+  .co-preview__caption { margin: 8px 2px 0; font-size: 13.5px; line-height: 1.45; color: var(--color-ink); }
+  .co-preview__note { margin: 2px 2px 0; font-size: 12px; color: var(--color-subtle); }
 
 
   .co-3d { perspective: 1400px; padding: 40px; }
