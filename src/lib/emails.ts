@@ -10,6 +10,7 @@
  */
 import { Resend } from "resend";
 import { business } from "../data/business";
+import { stageEmailContent, type Stage } from "./order-stages";
 
 interface OrderEmailLine {
   /** "service" for express production and proofs: shown as plain lines, no quantity. */
@@ -411,5 +412,74 @@ export async function sendValuationStudioNotification(
     });
   } catch (e) {
     console.error("[emails] valuation studio notification failed:", e);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Production stage updates (sent from the admin order page)
+ * ------------------------------------------------------------------------- */
+
+export interface StageEmailRequest {
+  to: string;
+  stage: Stage;
+  reference: string;
+  customerName: string | null;
+  note?: string | null;
+  tracking?: string | null;
+  deliveryDate?: string | null;
+}
+
+export function stageEmailHtml(r: StageEmailRequest): { subject: string; html: string } | null {
+  const c = stageEmailContent({
+    ...r,
+    studioAddress: STUDIO_ADDRESS_HTML,
+    studioHours: STUDIO_HOURS,
+    whatsapp: business.whatsapp,
+    reviewUrl: `https://search.google.com/local/writereview?placeid=${business.placeId}`,
+  });
+  if (!c) return null;
+  const [greeting, ...rest] = c.paragraphs;
+  const helpLine = rest.pop() ?? "";
+  const p = (t: string) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#444;">${escapeHtml(t)}</p>`;
+  const note = r.note?.trim()
+    ? `<div style="margin:4px 0 18px;padding:14px 16px;border-radius:10px;background:#faf7f1;border:1px solid #eee;font-size:15.5px;line-height:1.6;color:#1a1a1a;white-space:pre-wrap;">${escapeHtml(r.note.trim())}</div>`
+    : "";
+  const details = c.details
+    .map(([k, v]) => `<p style="margin:0 0 4px;font-size:13.5px;color:#888;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(k)}</p><p style="margin:0 0 14px;font-size:15px;color:#1a1a1a;line-height:1.5;${k === "Order reference" ? "font-family:ui-monospace,Menlo,monospace;" : ""}">${escapeHtml(v)}</p>`)
+    .join("");
+  const cta = c.cta
+    ? `<p style="margin:6px 0 18px;"><a href="${escapeHtml(c.cta.href)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#1f3a52;color:#fff;text-decoration:none;font-size:15px;font-weight:600;">${escapeHtml(c.cta.label)}</a></p>`
+    : "";
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>${escapeHtml(c.heading)}</title></head>
+<body style="margin:0;padding:0;background:#f6f3ec;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<div style="max-width:600px;margin:0 auto;padding:32px 20px;">
+  <div style="background:#fff;border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,0.06);">
+    <div style="padding:28px 28px 14px;">
+      <p style="margin:0 0 4px;font-size:13.5px;color:#888;letter-spacing:0.06em;text-transform:uppercase;">Fine Art Printing</p>
+      <h1 style="margin:0 0 16px;font-family:'Lora',Georgia,serif;font-weight:500;font-size:22px;color:#1a1a1a;">${escapeHtml(c.heading)}</h1>
+      ${p(greeting ?? "")}${rest.map(p).join("")}${note}${cta}
+    </div>
+    <div style="padding:20px 28px 14px;border-top:1px solid #eee;background:#faf7f1;">${details}</div>
+  </div>
+  <p style="margin:20px 8px 0;font-size:13.5px;color:#888;line-height:1.6;">${escapeHtml(helpLine)} Fine Art Printing, Hahnemühle Gold-certified studio in Singapore.</p>
+</div>
+</body></html>`;
+  return { subject: c.subject, html };
+}
+
+/** Sends a stage update. Returns an error message instead of throwing, so the admin can show it. */
+export async function sendCustomerStageEmail(r: StageEmailRequest): Promise<{ ok: true } | { ok: false; error: string }> {
+  const built = stageEmailHtml(r);
+  if (!built) return { ok: false, error: "This stage has no customer email." };
+  const resend = getResend();
+  if (!resend) return { ok: false, error: "Email isn't set up (RESEND_API_KEY missing)." };
+  const from = import.meta.env.ORDER_FROM_EMAIL || "hello@fineartprinting.com.sg";
+  try {
+    const { error } = await resend.emails.send({ from: `Fine Art Printing <${from}>`, to: r.to, subject: built.subject, html: built.html });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Sending failed." };
   }
 }

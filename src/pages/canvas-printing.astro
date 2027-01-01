@@ -298,12 +298,12 @@ const description =
         <Eyebrow>Choose your finish</Eyebrow>
         <DisplayHeading level={2} class="mt-3">Stretched, framed or rolled.</DisplayHeading>
         <p class="mt-4 text-[16.5px] leading-relaxed text-subtle">
-          Every print is varnished. Most people choose stretched: it arrives finished and ready for the wall.
+          Every print is varnished. Stretched and float-framed canvases arrive finished and ready for the wall.
         </p>
       </div>
       <div class="mt-10 grid gap-5 md:grid-cols-3">
         {finishes.map((f) => (
-          <article class:list={["lp-finish", f.recommended && "lp-finish--rec"]}>
+          <article class="lp-finish">
             <div class="lp-finish__media">
               {f.key === "rolled" && (
                 <img src="/photos/canvas-print-only-rolled.jpg" alt="A printed canvas, not stretched, partly rolled up" loading="lazy" width="1200" height="800" />
@@ -314,7 +314,6 @@ const description =
               {f.key === "float" && (
                 <img src="/photos/canvas-float-natural-oak.jpg" alt="A canvas in a natural oak float frame, with the shadow gap between canvas and frame" loading="lazy" width="1200" height="800" />
               )}
-              {f.recommended && <span class="lp-finish__badge">Most popular</span>}
             </div>
             <div class="lp-finish__body">
               <h3 class="font-serif text-[21px] font-medium text-ink">{f.name}</h3>
@@ -325,9 +324,6 @@ const description =
           </article>
         ))}
       </div>
-      <p class="mt-6 text-[14.5px] text-muted">
-        Prefer deeper sides? Deep 1.5" stretching is available on the order page.
-      </p>
     </div>
   </section>
 
@@ -727,11 +723,15 @@ const description =
   .lp-trust li { display: flex; align-items: center; gap: 8px; }
   .lp-trust svg { width: 17px; height: 17px; flex: none; color: var(--color-petrol); }
 
-  .lp-finish { display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 16px; background: #fff; overflow: hidden; }
-  .lp-finish--rec { border-color: var(--color-petrol); box-shadow: 0 0 0 1px var(--color-petrol); }
+  .lp-finish { position: relative; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 16px; background: #fff; overflow: hidden; transition: border-color 150ms, box-shadow 150ms; }
+  /* The whole card is clickable: the card's one link stretches over it. */
+  .lp-finish .lp-link::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+  .lp-finish:hover { border-color: var(--color-ink); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06); }
+  .lp-finish:has(.lp-link:focus-visible) { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+  .lp-finish__media img { transition: transform 300ms ease; }
+  .lp-finish:hover .lp-finish__media img { transform: scale(1.02); }
   .lp-finish__media { position: relative; aspect-ratio: 3 / 2; background: #eeebe5; overflow: hidden; }
   .lp-finish__media img { width: 100%; height: 100%; object-fit: cover; }
-  .lp-finish__badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 999px; background: var(--color-petrol); color: #fff; font-size: 12.5px; font-weight: 600; }
   .lp-finish__body { display: flex; flex-direction: column; align-items: flex-start; padding: 18px 20px 22px; flex: 1; }
   .lp-finish__body .lp-link { margin-top: auto; padding-top: 14px; }
 

@@ -6,6 +6,11 @@ import {
   SPEEDS, WRAP_LABEL, FINISHING_LABEL, ppiBand, printedSizeCm, estimateDates, formatEstimateDay, normaliseDelivery, DELIVERY_COURIER_SGD,
   type Speed, type WrapStyle, type Finishing, type RollFor,
 } from "../../../lib/canvas-order";
+import {
+  STAGES, STAGE_LABEL, STAGE_HINT, EMAIL_BY_DEFAULT, isStage, parseHistory, hasCustomerEmail,
+  type Stage, type StageHistoryEntry,
+} from "../../../lib/order-stages";
+import { sendCustomerStageEmail } from "../../../lib/emails";
 
 type ShippingAddr = {
   line1?: string | null;
@@ -51,6 +56,44 @@ if (Astro.request.method === "POST" && id) {
       .eq("id", id);
     if (error) saveError = error.message;
     else saveMessage = "Note saved.";
+  } else if (action === "update_stage") {
+    const next = String(form.get("stage") ?? "");
+    const note = String(form.get("note") ?? "").trim().slice(0, 2000) || null;
+    const tracking = String(form.get("tracking") ?? "").trim().slice(0, 200) || null;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(form.get("date") ?? "")) ? String(form.get("date")) : null;
+    const wantsEmail = form.get("email") === "on";
+    if (!isStage(next)) {
+      saveError = "Pick a stage.";
+    } else if (next === "on_hold" && wantsEmail && !note) {
+      saveError = "Add a message telling the customer what you need.";
+    } else {
+      const { data: cur, error: curErr } = await supabase.from("orders").select("stage, stage_history, reference, customer_name, customer_email").eq("id", id).single();
+      if (curErr || !cur || cur.stage === undefined) {
+        saveError = curErr?.message ?? "Stages aren't set up yet: run supabase/orders-add-stage.sql first.";
+      } else {
+        let emailed = false;
+        let emailError: string | null = null;
+        if (wantsEmail && hasCustomerEmail(next)) {
+          if (!cur.customer_email) emailError = "No customer email on this order.";
+          else {
+            const r = await sendCustomerStageEmail({ to: cur.customer_email, stage: next, reference: cur.reference, customerName: cur.customer_name, note, tracking, deliveryDate: date });
+            emailed = r.ok;
+            if (!r.ok) emailError = r.error;
+          }
+        }
+        const entry: StageHistoryEntry = {
+          stage: next, at: new Date().toISOString(), by: (Astro.locals as { user?: { email?: string } }).user?.email ?? null,
+          note, tracking, date, emailed, emailError,
+        };
+        const { error } = await supabase
+          .from("orders")
+          .update({ stage: next, stage_history: [...parseHistory(cur.stage_history), entry] })
+          .eq("id", id);
+        if (error) saveError = error.message;
+        else if (emailError) saveError = `Stage set to ${STAGE_LABEL[next]}, but the email wasn't sent: ${emailError}`;
+        else saveMessage = `Stage set to ${STAGE_LABEL[next]}${emailed ? " and the customer was emailed" : ""}.`;
+      }
+    }
   } else if (action === "update_status") {
     const next = String(form.get("status") ?? "");
     const allowed = new Set(["pending", "paid", "cancelled", "failed", "abandoned"]);
@@ -78,6 +121,10 @@ if (loadErr || !row) {
 }
 
 const lineItems: LineItem[] = Array.isArray(row.line_items) ? row.line_items : [];
+const stagesReady = row.stage !== undefined;
+const stage: Stage = isStage(row.stage) ? row.stage : "new";
+const history = parseHistory(row.stage_history).slice().reverse();
+const showStages = row.kind !== "custom_payment" && row.status === "paid";
 const shipping = row.shipping_address as ShippingAddr;
 
 function fmtSGD(n: number | string | null) {
@@ -195,16 +242,77 @@ const stripeDashUrl = row.stripe_payment_intent_id
 
   <div class="order-detail">
     <section class="order-panel">
-      <h3 class="order-panel__title">Status</h3>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-        <span class:list={[
-          "admin-list__pill",
-          row.status === "paid" && "admin-list__pill--published",
-          row.status === "pending" && "admin-list__pill--draft",
-          (row.status === "failed" || row.status === "cancelled") && "admin-list__pill--featured",
-        ]} style="font-size:12px;padding:4px 12px;">
-          {row.status}
+      <div class="order-progress__head">
+        <h3 class="order-panel__title" style="margin:0">Progress</h3>
+        <span class="order-paystate">
+          Payment:
+          <span class:list={[
+            "admin-list__pill",
+            row.status === "paid" && "admin-list__pill--published",
+            row.status === "pending" && "admin-list__pill--draft",
+            (row.status === "failed" || row.status === "cancelled") && "admin-list__pill--featured",
+          ]}>{row.status}</span>
         </span>
+      </div>
+
+      {!showStages && (
+        <p class="order-muted">{row.kind === "custom_payment" ? "Custom payments have no production stages." : "Production stages start once the order is paid."}</p>
+      )}
+      {showStages && !stagesReady && (
+        <p class="admin-note">Production stages aren't switched on yet. Run <code>supabase/orders-add-stage.sql</code> in Supabase (SQL Editor), then reload.</p>
+      )}
+      {showStages && stagesReady && (
+        <Fragment>
+          <p class="order-stage-now"><span class:list={["order-stage", `order-stage--${stage}`]}>{STAGE_LABEL[stage]}</span> <span class="order-muted">{STAGE_HINT[stage]}</span></p>
+          <form method="POST" class="order-stage-form" data-stage-form>
+            <input type="hidden" name="action" value="update_stage" />
+            <label class="order-field">
+              <span>Move to</span>
+              <select name="stage" data-stage-select>
+                {STAGES.map((s2) => (
+                  <option value={s2} selected={s2 === stage} data-email={EMAIL_BY_DEFAULT.has(s2) ? "1" : "0"} data-has-email={hasCustomerEmail(s2) ? "1" : "0"}>{STAGE_LABEL[s2]}</option>
+                ))}
+              </select>
+            </label>
+            <label class="order-field" data-field="tracking" hidden>
+              <span>Tracking (optional)</span>
+              <input type="text" name="tracking" maxlength="200" placeholder="Courier and tracking number or link" />
+            </label>
+            <label class="order-field" data-field="date" hidden>
+              <span>Delivery date</span>
+              <input type="date" name="date" />
+            </label>
+            <label class="order-field order-field--wide">
+              <span data-note-label>Message to the customer (optional)</span>
+              <textarea name="note" rows="3" maxlength="2000" placeholder="Shown in the email, and kept in the timeline."></textarea>
+            </label>
+            <label class="order-check" data-email-row>
+              <input type="checkbox" name="email" data-email-box />
+              <span>Email the customer{row.customer_email && <> at {row.customer_email}</>}</span>
+            </label>
+            <div><button type="submit" class="admin-btn">Update stage</button></div>
+          </form>
+          {history.length > 0 && (
+            <ol class="order-timeline">
+              {history.map((h) => (
+                <li>
+                  <span class="order-timeline__stage">{STAGE_LABEL[h.stage]}</span>
+                  <span class="order-muted">{fmtDate(h.at)}{h.by && <> · {h.by}</>}</span>
+                  {h.emailed && <span class="order-timeline__tag">Customer emailed</span>}
+                  {h.emailError && <span class="order-timeline__tag order-timeline__tag--err">Email failed: {h.emailError}</span>}
+                  {h.tracking && <span class="order-timeline__line">Tracking: {h.tracking}</span>}
+                  {h.date && <span class="order-timeline__line">Delivery date: {h.date}</span>}
+                  {h.note && <span class="order-timeline__line order-timeline__note">{h.note}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </Fragment>
+      )}
+
+      <details class="order-paydetails">
+        <summary>Change payment status</summary>
+        <p class="order-muted" style="margin:8px 0;">Stripe sets this automatically. Only change it to fix a mismatch, for example after a refund.</p>
         <form method="POST" style="display:flex;gap:8px;align-items:center;">
           <input type="hidden" name="action" value="update_status" />
           <select name="status" style="padding:6px 10px;border:1px solid rgba(0,0,0,0.15);border-radius:6px;font-size:13px;">
@@ -214,9 +322,9 @@ const stripeDashUrl = row.stripe_payment_intent_id
             <option value="failed" selected={row.status === "failed"}>failed</option>
             <option value="abandoned" selected={row.status === "abandoned"}>abandoned</option>
           </select>
-          <button type="submit" class="admin-btn" style="padding:6px 14px;font-size:13px;">Update</button>
+          <button type="submit" class="admin-btn admin-btn--ghost" style="padding:6px 14px;font-size:13px;">Save</button>
         </form>
-      </div>
+      </details>
     </section>
 
     {isCanvas && (
@@ -400,7 +508,62 @@ const stripeDashUrl = row.stripe_payment_intent_id
   </div>
 </AdminLayout>
 
+<script>
+  // Show the fields each stage needs, and tick "Email the customer" for the stages customers care about.
+  const f = document.querySelector<HTMLFormElement>("[data-stage-form]");
+  if (f) {
+    const sel = f.querySelector<HTMLSelectElement>("[data-stage-select]")!;
+    const box = f.querySelector<HTMLInputElement>("[data-email-box]")!;
+    const row = f.querySelector<HTMLElement>("[data-email-row]")!;
+    const noteLabel = f.querySelector<HTMLElement>("[data-note-label]")!;
+    const field = (n: string) => f.querySelector<HTMLElement>(`[data-field="${n}"]`)!;
+    const sync = () => {
+      const o = sel.selectedOptions[0];
+      const v = sel.value;
+      field("tracking").hidden = v !== "dispatched";
+      field("date").hidden = v !== "delivery_booked";
+      row.hidden = o?.dataset.hasEmail !== "1";
+      box.checked = o?.dataset.email === "1";
+      noteLabel.textContent = v === "on_hold" ? "What do you need from the customer?" : "Message to the customer (optional)";
+    };
+    sel.addEventListener("change", sync);
+    sync();
+    box.checked = false; // the current stage: don't re-email by default
+  }
+</script>
+
 <style is:global>
+  .order-progress__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .order-paystate { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--admin-muted); }
+  .order-muted { font-size: 13px; color: var(--admin-subtle); }
+  .order-stage-now { margin: 0 0 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .order-stage { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #eef3f6; color: #1f3a52; }
+  .order-stage--new { background: #e8f0fe; color: #1a4fa3; }
+  .order-stage--on_hold { background: #fdecea; color: #b42318; }
+  .order-stage--proof_sent, .order-stage--proof_approved { background: #f3ecdf; color: #7a5a1e; }
+  .order-stage--in_production { background: #fff4e0; color: #8a5300; }
+  .order-stage--ready, .order-stage--dispatched, .order-stage--delivery_booked { background: #e6f4ea; color: #1e6b34; }
+  .order-stage--completed { background: #eceae6; color: #555; }
+  .order-stage--cancelled { background: #f2f2f2; color: #888; text-decoration: line-through; }
+  .order-stage-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 14px; border-radius: 10px; background: #faf7f1; border: 1px solid rgba(0, 0, 0, 0.06); }
+  .order-stage-form > div, .order-check, .order-field--wide { grid-column: 1 / -1; }
+  .order-field { display: grid; gap: 4px; }
+  .order-field[hidden], .order-check[hidden] { display: none; }
+  .order-field > span { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--admin-muted); }
+  .order-field select, .order-field input, .order-field textarea { padding: 8px 10px; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fff; }
+  .order-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .order-timeline { list-style: none; margin: 16px 0 0; padding: 0 0 0 14px; border-left: 2px solid #e7e1d6; display: grid; gap: 12px; }
+  .order-timeline li { display: grid; gap: 2px; position: relative; }
+  .order-timeline li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #c9bfae; }
+  .order-timeline li:first-child::before { background: #1f3a52; }
+  .order-timeline__stage { font-weight: 600; font-size: 13.5px; }
+  .order-timeline__tag { width: max-content; padding: 1px 8px; border-radius: 999px; background: #e6f4ea; color: #1e6b34; font-size: 11.5px; font-weight: 600; }
+  .order-timeline__tag--err { background: #fdecea; color: #b42318; }
+  .order-timeline__line { font-size: 13px; color: var(--admin-ink); }
+  .order-timeline__note { white-space: pre-wrap; color: var(--admin-subtle); }
+  .order-paydetails { margin-top: 16px; font-size: 13px; }
+  .order-paydetails summary { cursor: pointer; color: var(--admin-muted); }
+  @media (max-width: 720px) { .order-stage-form { grid-template-columns: 1fr; } }
   .order-detail {
     display: grid;
     gap: 18px;

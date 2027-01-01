@@ -2,6 +2,7 @@
 export const prerender = false;
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { createSupabaseServerClient } from "../../../lib/supabase-server";
+import { STAGE_FILTERS, STAGE_LABEL, isStage, type Stage } from "../../../lib/order-stages";
 
 type StatusFilter = "all" | "pending" | "paid" | "cancelled" | "failed" | "abandoned";
 
@@ -18,15 +19,19 @@ await supabase
   .lt("created_at", new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString());
 const url = Astro.url;
 const filterStatus = (url.searchParams.get("status") ?? "all") as StatusFilter;
+const stageParam = url.searchParams.get("stage");
+const filterStage: Stage | null = isStage(stageParam) ? stageParam : null;
 
 let query = supabase
   .from("orders")
   .select(
-    "id, reference, status, kind, customer_email, customer_name, delivery_method, delivery_sgd, total_sgd, line_items, created_at, paid_at",
+    "*",
   )
   .order("created_at", { ascending: false })
   .limit(200);
-if (filterStatus !== "all") {
+if (filterStage) {
+  query = query.eq("status", "paid").eq("stage", filterStage);
+} else if (filterStatus !== "all") {
   query = query.eq("status", filterStatus);
 } else {
   // "All" means real orders; abandoned checkouts have their own filter.
@@ -34,10 +39,19 @@ if (filterStatus !== "all") {
 }
 
 // Run the rows + counts queries in parallel.
-const [{ data: rows, error }, { data: countRows }] = await Promise.all([
+const [{ data: rows, error }, countRes] = await Promise.all([
   query,
-  supabase.from("orders").select("status"),
+  supabase.from("orders").select("status, stage"),
 ]);
+// Before supabase/orders-add-stage.sql is run there's no stage column: count statuses only.
+const stagesReady = !countRes.error;
+const countRows = stagesReady ? countRes.data : (await supabase.from("orders").select("status")).data;
+const stageCounts: Partial<Record<Stage, number>> = {};
+if (stagesReady) {
+  for (const r of (countRes.data ?? []) as { status: string; stage: string }[]) {
+    if (r.status === "paid" && isStage(r.stage)) stageCounts[r.stage] = (stageCounts[r.stage] ?? 0) + 1;
+  }
+}
 
 const counts: Record<StatusFilter, number> = {
   all: 0, pending: 0, paid: 0, cancelled: 0, failed: 0, abandoned: 0,
@@ -98,11 +112,24 @@ const filters: { key: StatusFilter; label: string }[] = [
     </div>
   </div>
 
+  {stagesReady && (
+    <div class="admin-filters" style="margin-bottom:8px;">
+      <span style="font-size:12px;color:#888;align-self:center;margin-right:4px;">Production</span>
+      {STAGE_FILTERS.map((st) => (
+        <a class:list={["admin-filter", filterStage === st && "is-active"]} href={buildLink({ stage: st, status: null })}>
+          {STAGE_LABEL[st]}
+          <span style="opacity:0.55;margin-left:6px;font-variant-numeric:tabular-nums;">{stageCounts[st] ?? 0}</span>
+        </a>
+      ))}
+    </div>
+  )}
+
   <div class="admin-filters">
+    {stagesReady && <span style="font-size:12px;color:#888;align-self:center;margin-right:4px;">Payment</span>}
     {filters.map((f) => (
       <a
-        class:list={["admin-filter", filterStatus === f.key && "is-active"]}
-        href={buildLink({ status: f.key === "all" ? null : f.key })}
+        class:list={["admin-filter", !filterStage && filterStatus === f.key && "is-active"]}
+        href={buildLink({ status: f.key === "all" ? null : f.key, stage: null })}
       >
         {f.label}
         <span style="opacity:0.55;margin-left:6px;font-variant-numeric:tabular-nums;">{counts[f.key]}</span>
@@ -158,6 +185,9 @@ const filters: { key: StatusFilter; label: string }[] = [
               )}
               {row.kind === "canvas_print" && (
                 <span class="admin-list__pill admin-list__pill--featured" >Canvas upload</span>
+              )}
+              {row.status === "paid" && isStage(row.stage) && row.kind !== "custom_payment" && (
+                <span class="admin-list__pill" style="background:#eef3f6;color:#1f3a52;">{STAGE_LABEL[row.stage as Stage]}</span>
               )}
               {cv?.express && (
                 <span class="admin-list__pill" style="background:#fdecea;color:#b42318;">Express</span>
