@@ -162,7 +162,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <!-- Live preview of the finished canvas -->
         <aside class="co-preview" data-preview hidden>
           <div class="co-preview__tabs" role="tablist">
-            <button type="button" role="tab" data-view="front" class="is-on">Print layout</button>
+            <button type="button" role="tab" data-view="front" class="is-on">Front</button>
             <button type="button" role="tab" data-view="angled">Angled</button>
             <button type="button" role="tab" data-view="wall">On a wall</button>
           </div>
@@ -534,13 +534,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
    * wraps round the sides (mirrored, image, or plain colour); the corners
    * are folded away behind.
    */
-  function drawLayout(cfg: ReturnType<typeof config>, availW: number, availH: number) {
+  function drawLayout(cfg: ReturnType<typeof config>, availW: number, availH: number, frameCol = "") {
     const img = previewImg!;
     const fin = cfg.finishing;
     const wrap: WrapStyle = cfg.wrap;
     const k = scaleFor(cfg, availW - 70, availH - 60);
     const W = cfg.widthCm * k, H = cfg.heightCm * k;
-    const d = (SIDE_CM[fin] ?? 0) * k;
+    // In a float frame the sides are hidden, so show the finished front instead of the wrap band.
+    const d = frameCol ? 0 : (SIDE_CM[fin] ?? 0) * k;
     const label = 34; // room for the dimension labels
     const cw = Math.round(W + 2 * RESERVE_CM * k + label + 10);
     const ch = Math.round(H + 2 * RESERVE_CM * k + label + 10);
@@ -554,13 +555,32 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const fx = label + (cw - label - W) / 2 - 5, fy = label + (ch - label - H) / 2 - 5;
     const iw = img.naturalWidth, ih = img.naturalHeight;
 
+    if (frameCol) {
+      const gap = FLOAT_GAP_CM * k, lip = FLOAT_LIP_CM * k, o = gap + lip;
+      x.save();
+      x.shadowColor = "rgba(0,0,0,.28)"; x.shadowBlur = 20; x.shadowOffsetY = 8;
+      x.fillStyle = frameCol;
+      x.fillRect(fx - o, fy - o, W + 2 * o, H + 2 * o);
+      x.restore();
+      // A hint of depth on the frame face, then the dark float gap.
+      x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 1;
+      x.strokeRect(fx - o + 0.5, fy - o + 0.5, W + 2 * o - 1, H + 2 * o - 1);
+      x.fillStyle = "#151515";
+      x.fillRect(fx - gap, fy - gap, W + 2 * gap, H + 2 * gap);
+    }
     x.save();
-    x.shadowColor = "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
+    x.shadowColor = frameCol ? "transparent" : "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
     x.fillStyle = "#fff";
     x.fillRect(fx - d, fy - d, W + 2 * d, H + 2 * d);
     x.restore();
 
-    if (d > 0 && wrap === "image") {
+    if (frameCol && wrap === "image") {
+      // Image wrap still takes the outer edge of the photo round the sides.
+      const e = (SIDE_CM[fin] ?? 0) * k;
+      x.save(); x.beginPath(); x.rect(fx, fy, W, H); x.clip();
+      x.drawImage(img, fx - e, fy - e, W + 2 * e, H + 2 * e);
+      x.restore();
+    } else if (d > 0 && wrap === "image") {
       // The image covers the whole print; the front shows its middle.
       x.drawImage(img, fx - d, fy - d, W + 2 * d, H + 2 * d);
     } else {
@@ -590,7 +610,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     }
     if (d > 0) {
       // Soften the sides so the front reads first, fold the corners away, mark the fold.
-      x.fillStyle = "rgba(255,255,255,.38)";
+      // Plain white/black sides keep their true colour; photo sides are softened slightly.
+      x.fillStyle = wrap === "white" || wrap === "black" ? "rgba(0,0,0,0)" : "rgba(255,255,255,.3)";
       x.fillRect(fx - d, fy - d, W + 2 * d, d);
       x.fillRect(fx - d, fy + H, W + 2 * d, d);
       x.fillRect(fx - d, fy, d, H);
@@ -611,13 +632,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     x.fillStyle = "#3f3f3f"; x.strokeStyle = "#9a958a"; x.lineWidth = 1;
     x.font = "600 13px Nunito, system-ui, sans-serif";
     x.textAlign = "center"; x.textBaseline = "middle";
-    const ty = fy - d - 16;
+    const outer = frameCol ? (FLOAT_GAP_CM + FLOAT_LIP_CM) * k : d;
+    const ty = fy - outer - 16;
     x.beginPath(); x.moveTo(fx, ty); x.lineTo(fx + W, ty); x.moveTo(fx, ty - 5); x.lineTo(fx, ty + 5); x.moveTo(fx + W, ty - 5); x.lineTo(fx + W, ty + 5); x.stroke();
     const wt = `${fmtCm(cfg.widthCm)} cm`;
     const wtw = x.measureText(wt).width + 12;
     x.fillStyle = "#f3f0e9"; x.fillRect(fx + W / 2 - wtw / 2, ty - 9, wtw, 18);
     x.fillStyle = "#3f3f3f"; x.fillText(wt, fx + W / 2, ty);
-    const tx = fx - d - 16;
+    const tx = fx - outer - 16;
     x.beginPath(); x.moveTo(tx, fy); x.lineTo(tx, fy + H); x.moveTo(tx - 5, fy); x.lineTo(tx + 5, fy); x.moveTo(tx - 5, fy + H); x.lineTo(tx + 5, fy + H); x.stroke();
     x.save(); x.translate(tx, fy + H / 2); x.rotate(-Math.PI / 2);
     const ht = `${fmtCm(cfg.heightCm)} cm`;
@@ -642,7 +664,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const sizeText = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
 
     if (view === "front") {
-      stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH));
+      stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, frameCol));
       const sides =
         fin === "rolled" ? "" :
         wrap === "image" ? "The outer edge of your photo wraps round the sides, so keep faces and lettering inside the dashed line." :
@@ -651,7 +673,9 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       caption.textContent =
         fin === "rolled"
           ? `${sizeText}, printed flat and rolled, not stretched.`
-          : `Front ${sizeText} inside the dashed line. The band outside it goes round the ${fin === "1.5in" ? "4 cm" : "2.5 cm"} sides. ${sides}${float ? " The canvas then sits in the float frame." : ""}`;
+          : float
+            ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame, with a slim shadow gap so the canvas appears to float.${wrap === "image" ? " With image wrap, the outer edge of your photo goes round the sides." : ""}`
+            : `Front ${sizeText} inside the dashed line. The band outside it goes round the ${fin === "1.5in" ? "4 cm" : "2.5 cm"} sides. ${sides}`;
       return;
     }
 
