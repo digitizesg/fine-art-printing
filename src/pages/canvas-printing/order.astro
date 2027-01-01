@@ -1361,7 +1361,7 @@ const icons: Record<string, string> = {
     const now = new Date();
     form.querySelectorAll<HTMLElement>("[data-speed-eta]").forEach((el) => {
       const e = estimateDates(now, el.dataset.speedEta as Speed, "self", proofOn);
-      el.textContent = ` · est. ${formatEstimateDay(e.readyTo)}`;
+      el.textContent = `Estimated ${formatEstimateDay(e.readyTo)}`;
     });
     const etaText = estimateText(now, speed, chosen, proofOn);
     $("[data-eta]").hidden = !chosen;
@@ -2345,7 +2345,7 @@ const icons: Record<string, string> = {
   .co-eta p { margin: 0; }
   .co-eta b { font-size: 14.5px; color: var(--color-ink); }
   .co-eta small { font-size: 12.5px; line-height: 1.45; color: var(--color-muted); }
-  .co-eta-inline { font-style: normal; color: var(--color-ink); font-weight: 600; }
+  .co-eta-inline { display: block; margin-top: 2px; font-style: normal; color: var(--color-ink); font-weight: 600; }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
