@@ -33,7 +33,8 @@ export default defineConfig({
         !page.includes("/admin") &&
         !page.includes("/cart") &&
         !page.includes("/checkout") &&
-        !page.includes("/make-payment"),
+        !page.includes("/make-payment") &&
+        !page.includes("/canvas-printing/order"),
       // List each page at the URL that answers (no trailing slash; Vercel
       // 308s the slashed form), with today's build date as lastmod.
       serialize(item) {

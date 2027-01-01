@@ -148,6 +148,9 @@ const filters: { key: StatusFilter; label: string }[] = [
               {row.kind === "custom_payment" && (
                 <span class="admin-list__pill admin-list__pill--featured" style="margin-left:4px;">Custom</span>
               )}
+              {row.kind === "canvas_print" && (
+                <span class="admin-list__pill admin-list__pill--featured" style="margin-left:4px;">Canvas upload</span>
+              )}
             </span>
           </a>
         );

@@ -5,6 +5,8 @@ interface Props {
   path?: string;
   image?: string;
   type?: "website" | "article";
+  /** Keep this page out of search results. */
+  noindex?: boolean;
 }
 
 const {
@@ -13,6 +15,7 @@ const {
   path = Astro.url.pathname,
   image = "/og-default.jpg",
   type = "website",
+  noindex = false,
 } = Astro.props;
 
 // The site serves pages without a trailing slash (vercel.json trailingSlash:
@@ -29,6 +32,7 @@ const fullTitle = title.includes("Fine Art Printing")
 ---
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
 <link rel="canonical" href={canonical} />
 
 <meta property="og:type" content={type} />

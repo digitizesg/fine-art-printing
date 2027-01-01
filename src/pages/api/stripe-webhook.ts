@@ -116,9 +116,10 @@ export const POST: APIRoute = async ({ request }) => {
   const shippingAddress = extractShippingAddress(fullSession);
   const deliveryMethod = (fullSession.metadata?.delivery as "self" | "local") ?? "self";
   const metaKind = fullSession.metadata?.kind;
-  const kind: "shop" | "custom_payment" | "valuation" =
+  const kind: "shop" | "custom_payment" | "valuation" | "canvas_print" =
     metaKind === "custom_payment" ? "custom_payment"
     : metaKind === "valuation" ? "valuation"
+    : metaKind === "canvas_print" ? "canvas_print"
     : "shop";
 
   const paymentIntentId =
@@ -317,10 +318,36 @@ export const POST: APIRoute = async ({ request }) => {
     lines: emailContextLines,
   };
 
+  // Uploaded-image canvas orders: give the studio a download link to the file.
+  let studioCtx: OrderEmailContext = ctx;
+  if (kind === "canvas_print") {
+    const files: NonNullable<OrderEmailContext["files"]> = [];
+    let customerNotes: string | null = null;
+    for (const li of (existing?.line_items as any[] | undefined) ?? []) {
+      if (li?.notes) customerNotes = String(li.notes);
+      const up = li?.upload as { filePath?: string; fileName?: string; pxW?: number; pxH?: number; bytes?: number } | undefined;
+      if (!up?.filePath) continue;
+      const { data: signed, error: signErr } = await supabase.storage
+        .from("print-uploads")
+        .createSignedUrl(up.filePath, 60 * 60 * 24 * 7, { download: up.fileName || true });
+      if (signErr || !signed?.signedUrl) {
+        console.error("[stripe-webhook] sign failed for", up.filePath, signErr?.message);
+        continue;
+      }
+      const mb = up.bytes ? `${(up.bytes / 1024 / 1024).toFixed(1)} MB` : null;
+      files.push({
+        name: up.fileName || "Print file",
+        url: signed.signedUrl,
+        detail: [up.pxW && up.pxH ? `${up.pxW} × ${up.pxH} px` : null, mb].filter(Boolean).join(" · "),
+      });
+    }
+    studioCtx = { ...ctx, files, customerNotes, customerPhone };
+  }
+
   // Fire and forget the emails (errors logged but don't fail the webhook).
   await Promise.all([
     sendCustomerOrderConfirmation(ctx),
-    sendStudioOrderNotification(ctx),
+    sendStudioOrderNotification(studioCtx),
   ]);
 
   return new Response("ok", { status: 200 });

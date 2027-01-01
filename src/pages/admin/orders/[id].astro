@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import AdminLayout from "../../../layouts/AdminLayout.astro";
-import { createSupabaseServerClient } from "../../../lib/supabase-server";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "../../../lib/supabase-server";
 
 type ShippingAddr = {
   line1?: string | null;
@@ -24,6 +24,8 @@ type LineItem = {
   widthCm?: number;
   heightCm?: number;
   config?: Record<string, unknown>;
+  upload?: { filePath: string; previewPath?: string; fileName?: string; pxW?: number; pxH?: number; bytes?: number };
+  notes?: string | null;
 };
 
 const id = Astro.params.id;
@@ -98,6 +100,31 @@ const stripeKey = import.meta.env.STRIPE_SECRET_KEY ?? "";
 const dashPrefix = stripeKey.startsWith("sk_live_")
   ? "https://dashboard.stripe.com"
   : "https://dashboard.stripe.com/test";
+// Customer-uploaded print files live in a private bucket: sign short-lived
+// links each time the page loads (this page is behind the admin login).
+const printFiles: { name: string; detail: string; downloadUrl: string | null; previewUrl: string | null }[] = [];
+if (row.kind === "canvas_print") {
+  const admin = createSupabaseAdminClient();
+  for (const li of lineItems) {
+    if (!li.upload?.filePath) continue;
+    const bucket = admin?.storage.from("print-uploads");
+    const [dl, pv] = await Promise.all([
+      bucket?.createSignedUrl(li.upload.filePath, 60 * 60, { download: li.upload.fileName || true }),
+      li.upload.previewPath ? bucket?.createSignedUrl(li.upload.previewPath, 60 * 60) : undefined,
+    ]);
+    printFiles.push({
+      name: li.upload.fileName || "Print file",
+      detail: [
+        li.upload.pxW && li.upload.pxH ? `${li.upload.pxW} × ${li.upload.pxH} px` : null,
+        li.upload.bytes ? `${(li.upload.bytes / 1024 / 1024).toFixed(1)} MB` : null,
+      ].filter(Boolean).join(" · "),
+      downloadUrl: dl?.data?.signedUrl ?? null,
+      previewUrl: pv?.data?.signedUrl ?? null,
+    });
+  }
+}
+const customerNotes = lineItems.map((li) => li.notes).filter(Boolean).join("\n");
+
 const stripeDashUrl = row.stripe_payment_intent_id
   ? `${dashPrefix}/payments/${row.stripe_payment_intent_id}`
   : `${dashPrefix}/checkout/sessions/${row.stripe_session_id}`;
@@ -178,6 +205,30 @@ const stripeDashUrl = row.stripe_payment_intent_id
           <span class="admin-list__pill admin-list__pill--featured" style="margin-right:8px;">Custom payment</span>
           Made via the <a href="/make-payment" target="_blank" rel="noopener">Make a payment</a> page — not a shop order, no delivery applies.
         </p>
+      </section>
+    )}
+
+    {row.kind === "canvas_print" && (
+      <section class="order-panel">
+        <h3 class="order-panel__title">Print file</h3>
+        {printFiles.length === 0 && <p style="margin:0;font-size:14px;">No file recorded on this order.</p>}
+        {printFiles.map((f) => (
+          <div style="display:flex;gap:16px;align-items:center;">
+            {f.previewUrl && <img src={f.previewUrl} alt="" style="width:120px;height:120px;object-fit:contain;background:#f4f1ea;border-radius:8px;" />}
+            <div>
+              <p style="margin:0;font-weight:600;font-size:14.5px;">{f.name}</p>
+              {f.detail && <p style="margin:2px 0 0;font-size:13px;color:var(--admin-subtle);">{f.detail}</p>}
+              {f.downloadUrl ? (
+                <a href={f.downloadUrl} class="admin-btn" style="margin-top:10px;">Download print file</a>
+              ) : (
+                <p style="margin:8px 0 0;font-size:13px;color:#b42318;">Couldn't make a download link. Check the print-uploads bucket.</p>
+              )}
+            </div>
+          </div>
+        ))}
+        {customerNotes && (
+          <p style="margin:14px 0 0;font-size:14px;white-space:pre-wrap;"><strong>Customer notes:</strong> {customerNotes}</p>
+        )}
       </section>
     )}
 

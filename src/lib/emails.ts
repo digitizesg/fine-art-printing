@@ -36,6 +36,11 @@ export interface OrderEmailContext {
   deliverySGD: number;
   totalSGD: number;
   lines: OrderEmailLine[];
+  /** Studio email only: customer-uploaded print files (signed, time-limited links). */
+  files?: { name: string; url: string; detail?: string }[];
+  /** Studio email only: anything the customer wrote at checkout. */
+  customerNotes?: string | null;
+  customerPhone?: string | null;
 }
 
 const fmtSGD = (n: number) => `S$${n.toLocaleString("en-SG")}`;
@@ -183,9 +188,23 @@ export async function sendStudioOrderNotification(ctx: OrderEmailContext): Promi
     return;
   }
 
-  const customerLine = [ctx.customerName, ctx.customerEmail].filter(Boolean).join(" · ");
+  const customerLine = [ctx.customerName, ctx.customerEmail, ctx.customerPhone].filter(Boolean).join(" · ");
   const heading = `New order · ${ctx.reference}`;
-  const intro = `New order from ${escapeHtml(customerLine || "(unknown customer)")}. Details below.`;
+  let intro = `New order from ${escapeHtml(customerLine || "(unknown customer)")}. Details below.`;
+  if (ctx.files?.length) {
+    intro +=
+      `<br><br><strong>Print file${ctx.files.length > 1 ? "s" : ""}</strong> (links work for 7 days; also on the order in admin):<br>` +
+      ctx.files
+        .map(
+          (f) =>
+            `<a href="${escapeHtml(f.url)}" style="color:#1f5c6b;">${escapeHtml(f.name)}</a>` +
+            (f.detail ? ` <span style="color:#666;">· ${escapeHtml(f.detail)}</span>` : ""),
+        )
+        .join("<br>");
+  }
+  if (ctx.customerNotes) {
+    intro += `<br><br><strong>Customer notes:</strong> ${escapeHtml(ctx.customerNotes)}`;
+  }
   const footer = "Sent automatically from the Fine Art Printing site.";
 
   try {

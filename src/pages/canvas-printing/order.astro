@@ -1,0 +1,592 @@
+---
+/**
+ * Upload your image → check resolution → pick size and finishing → pay.
+ *
+ * Hidden while we test: not linked from anywhere, noindex, kept out of
+ * the sitemap and robots.txt. Orders land in admin → Orders as
+ * "Canvas upload", with the file to download.
+ */
+export const prerender = true;
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Eyebrow from "../../components/Eyebrow.astro";
+import { listCanvases } from "../../lib/canvases";
+import { listFloatFrames } from "../../lib/float-frames";
+import { business } from "../../data/business";
+import { MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
+
+const canvases = (await listCanvases())
+  .filter((c) => c.featured)
+  .sort((a, b) =>
+    a.slug === "datajet-polycotton-canvas" ? -1 : b.slug === "datajet-polycotton-canvas" ? 1 : 0,
+  );
+const frames = await listFloatFrames();
+const data = {
+  canvases: canvases.map((c) => ({
+    id: c.slug,
+    name: c.name,
+    blurb: c.blurb,
+    sellPricePerSqm: c.sellPricePerSqm,
+    maxPrintWidthCm: c.maxPrintWidthCm,
+    maxPrintLengthCm: c.maxPrintLengthCm,
+  })),
+  frames: frames.map((f) => ({ id: f.slug, label: f.label, sellPerM: f.sellPerM })),
+  whatsapp: business.whatsappLink,
+};
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
+---
+<BaseLayout
+  title="Order a canvas print online"
+  description="Upload your image, check it's sharp enough, choose a size and finishing, and pay online."
+  noindex
+>
+  <section class="bg-white">
+    <div class="mx-auto max-w-[860px] px-6 pt-14 pb-24 md:pt-20">
+      <p class="text-[15.5px] text-muted">
+        <a href="/canvas-printing" class="hover:text-ink hover:underline underline-offset-2">Canvas printing</a>
+        <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
+        <span class="text-ink">Order online</span>
+      </p>
+      <Eyebrow class="mt-5">Order online</Eyebrow>
+      <h1 class="mt-3 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
+        Print your image on canvas.
+      </h1>
+      <p class="mt-5 max-w-[680px] text-[19px] leading-relaxed text-muted">
+        Upload your image and we'll check how large it can print sharply. Choose a size and finishing, pay online,
+        and we'll be in touch when it's ready.
+      </p>
+
+      <script type="application/json" id="co-data" set:html={JSON.stringify(data)} />
+
+      <form class="co" data-co novalidate>
+        <!-- 1. Upload -->
+        <section class="co-step">
+          <h2 class="co-step__title"><span class="co-step__n">1</span> Your image</h2>
+          <label class="co-drop" data-drop>
+            <input type="file" accept="image/jpeg,image/png" hidden data-file />
+            <span class="co-drop__main">Drop your image here, or <u>choose a file</u></span>
+            <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file.</span>
+          </label>
+          <div class="co-file" data-file-card hidden>
+            <img data-thumb alt="" />
+            <div class="co-file__meta">
+              <p class="co-file__name" data-file-name></p>
+              <p class="co-file__sub" data-file-sub></p>
+              <div class="co-progress" data-progress><span data-progress-bar></span></div>
+              <p class="co-file__status" data-upload-status></p>
+              <button type="button" class="co-link" data-replace>Use a different image</button>
+            </div>
+          </div>
+          <p class="co-error" data-file-error hidden></p>
+        </section>
+
+        <div data-after-upload hidden>
+          <!-- 2. Size -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
+            <p class="co-help">
+              Sizes keep your image's shape, so nothing is cropped. The PPI is how sharp the print will be: 150 and up looks
+              great on canvas.
+            </p>
+            <div class="co-sizes" data-sizes></div>
+            <div class="co-custom">
+              <label>Width (cm)<input type="number" min="10" step="any" inputmode="decimal" data-w /></label>
+              <span class="co-custom__x">×</span>
+              <label>Height (cm)<input type="number" min="10" step="any" inputmode="decimal" data-h /></label>
+              <p class="co-ppi" data-ppi></p>
+            </div>
+          </section>
+
+          <!-- 3. Canvas + finishing -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
+            <div class="co-options" data-canvases></div>
+
+            <h3 class="co-sub">Finishing</h3>
+            <div class="co-options co-options--4">
+              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><b>Stretched 1"</b><small>Classic gallery profile, ready to hang.</small></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><b>Stretched 1.5"</b><small>Deeper, more contemporary sides.</small></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><b>Float frame</b><small>Stretched, in a wooden frame.</small></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><b>Rolled</b><small>Printed only, not stretched.</small></span></label>
+            </div>
+            <div class="co-row" data-frame-row hidden>
+              <label class="co-field">Frame colour<select data-frame></select></label>
+            </div>
+            <div data-wrap-row>
+              <h3 class="co-sub">Edges</h3>
+              <div class="co-options co-options--4">
+                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Edges mirror the image. Keeps all of it on the front.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>The image carries round the sides; about 3 cm of each edge goes round.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="white" /><span><b>White edges</b><small>Plain white sides.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="black" /><span><b>Black edges</b><small>Plain black sides.</small></span></label>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Quantity + delivery -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">4</span> Quantity and delivery</h2>
+            <div class="co-row">
+              <label class="co-field co-field--sm">Quantity<input type="number" min="1" max="10" value="1" data-qty /></label>
+            </div>
+            <div class="co-options">
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre.</small></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="local" /><span><b>Deliver in Singapore</b><small>S$30. Very large pieces may need a bigger vehicle; we'll be in touch if so.</small></span></label>
+            </div>
+          </section>
+
+          <!-- 5. Details + pay -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">5</span> Your details</h2>
+            <div class="co-grid">
+              <label class="co-field">Name<input name="name" autocomplete="name" required /></label>
+              <label class="co-field">Phone<input name="phone" type="tel" autocomplete="tel" required /></label>
+              <label class="co-field co-field--full">Email<input name="email" type="email" autocomplete="email" required /></label>
+              <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
+            </div>
+            {turnstileSiteKey && <div class="cf-turnstile co-turnstile" data-sitekey={turnstileSiteKey}></div>}
+          </section>
+
+          <aside class="co-summary" data-summary aria-live="polite">
+            <div class="co-summary__lines" data-summary-lines></div>
+            <div class="co-summary__total"><span>Total</span><b data-total>—</b></div>
+            <p class="co-error" data-pay-error hidden></p>
+            <button type="submit" class="co-pay" data-pay disabled>Pay</button>
+            <p class="co-small">You'll pay securely on Stripe. Prices in SGD. We check every file before printing and will contact you if anything looks off.</p>
+          </aside>
+        </div>
+      </form>
+    </div>
+  </section>
+  {turnstileSiteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+</BaseLayout>
+
+<script>
+  import {
+    MAX_UPLOAD_BYTES,
+    MIN_ORDER_PPI,
+    ppiAt,
+    ppiBand,
+    priceCanvasOrder,
+    suggestSizes,
+    type Finishing,
+    type WrapStyle,
+  } from "../../lib/canvas-order";
+  import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
+
+  type CanvasOpt = { id: string; name: string; blurb: string; sellPricePerSqm: number; maxPrintWidthCm: number; maxPrintLengthCm: number };
+  type FrameOpt = { id: string; label: string; sellPerM: number };
+  const data = JSON.parse(document.getElementById("co-data")!.textContent!) as {
+    canvases: CanvasOpt[];
+    frames: FrameOpt[];
+    whatsapp: string;
+  };
+
+  const form = document.querySelector<HTMLFormElement>("[data-co]")!;
+  const $ = <T extends HTMLElement>(sel: string) => form.querySelector<T>(sel)!;
+  const fileInput = $<HTMLInputElement>("[data-file]");
+  const drop = $("[data-drop]");
+  const fileCard = $("[data-file-card]");
+  const fileError = $("[data-file-error]");
+  const after = $("[data-after-upload]");
+  const wIn = $<HTMLInputElement>("[data-w]");
+  const hIn = $<HTMLInputElement>("[data-h]");
+  const ppiEl = $("[data-ppi]");
+  const sizesEl = $("[data-sizes]");
+  const frameSel = $<HTMLSelectElement>("[data-frame]");
+  const payBtn = $<HTMLButtonElement>("[data-pay]");
+  const payError = $("[data-pay-error]");
+
+  const money = (n: number) => `S$${n.toLocaleString("en-SG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+  // Canvas choices
+  $("[data-canvases]").innerHTML = data.canvases
+    .map(
+      (c, i) =>
+        `<label class="co-opt"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span><b>${c.name}</b><small>${c.blurb ?? ""}</small></span></label>`,
+    )
+    .join("");
+  frameSel.innerHTML = data.frames.map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
+
+  // State
+  let file: File | null = null;
+  let pxW = 0;
+  let pxH = 0;
+  let upload: { filePath: string; previewPath: string } | null = null;
+  let uploadDone = false;
+  let uploadToken = 0;
+
+  const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
+  const canvas = () => data.canvases.find((c) => c.id === radio("canvas")) ?? data.canvases[0]!;
+  const finishing = () => radio("finishing") as Finishing;
+  const frame = () => (finishing() === "float" ? data.frames.find((f) => f.id === frameSel.value) ?? null : null);
+  const wrapAllowance = () => {
+    const f = finishing();
+    if (f === "rolled") return 0;
+    return STRETCHING_OPTIONS.find((o) => o.id === (f === "1.5in" ? "1.5in" : "1in"))!.addCm;
+  };
+
+  /* ---------- upload ---------- */
+
+  function showFileError(msg: string) {
+    fileError.textContent = msg;
+    fileError.hidden = !msg;
+  }
+
+  async function readImage(f: File) {
+    const bmp = await createImageBitmap(f);
+    const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const preview = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("preview"))), "image/jpeg", 0.85));
+    const out = { w: bmp.width, h: bmp.height, preview };
+    bmp.close();
+    return out;
+  }
+
+  function put(url: string, body: Blob, type: string, onProgress?: (p: number) => void) {
+    return new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      xhr.setRequestHeader("content-type", type);
+      xhr.setRequestHeader("x-upsert", "false");
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+      xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+      xhr.send(body);
+    });
+  }
+
+  async function handleFile(f: File) {
+    showFileError("");
+    if (!["image/jpeg", "image/png"].includes(f.type)) return showFileError("Please choose a JPG or PNG file.");
+    if (f.size > MAX_UPLOAD_BYTES) {
+      return showFileError(`That file is over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. WhatsApp us and we'll arrange another way to send it.`);
+    }
+    const token = ++uploadToken;
+    let img: Awaited<ReturnType<typeof readImage>>;
+    try {
+      img = await readImage(f);
+    } catch {
+      return showFileError("We couldn't read that image. Try exporting it again as a JPG.");
+    }
+    file = f;
+    pxW = img.w;
+    pxH = img.h;
+    upload = null;
+    uploadDone = false;
+
+    $<HTMLImageElement>("[data-thumb]").src = URL.createObjectURL(img.preview);
+    $("[data-file-name]").textContent = f.name;
+    $("[data-file-sub]").textContent = `${pxW.toLocaleString()} × ${pxH.toLocaleString()} px · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
+    drop.hidden = true;
+    fileCard.hidden = false;
+    after.hidden = false;
+    pickDefaultSize();
+    update();
+
+    const bar = $("[data-progress-bar]");
+    const status = $("[data-upload-status]");
+    $("[data-progress]").hidden = false;
+    bar.style.width = "0%";
+    status.textContent = "Uploading…";
+    try {
+      const res = await fetch("/api/canvas-order/upload-url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: f.type, size: f.size }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Could not start the upload.");
+      await put(j.previewUrl, img.preview, "image/jpeg");
+      await put(j.fileUrl, f, f.type, (p) => {
+        if (token === uploadToken) bar.style.width = `${Math.round(p * 100)}%`;
+      });
+      if (token !== uploadToken) return;
+      upload = { filePath: j.filePath, previewPath: j.previewPath };
+      uploadDone = true;
+      bar.style.width = "100%";
+      status.textContent = "Uploaded ✓";
+      $("[data-progress]").hidden = true;
+    } catch (e) {
+      if (token !== uploadToken) return;
+      status.textContent = "";
+      showFileError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+    }
+    update();
+  }
+
+  fileInput.addEventListener("change", () => fileInput.files?.[0] && handleFile(fileInput.files[0]));
+  drop.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    drop.classList.add("is-over");
+  });
+  drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("is-over");
+    const f = e.dataTransfer?.files?.[0];
+    if (f) handleFile(f);
+  });
+  $("[data-replace]").addEventListener("click", () => {
+    uploadToken++;
+    fileInput.value = "";
+    fileInput.click();
+  });
+
+  /* ---------- size ---------- */
+
+  function setSize(w: number, h: number) {
+    wIn.value = fmtCm(w);
+    hIn.value = fmtCm(h);
+  }
+
+  function limits() {
+    const c = canvas();
+    const add = wrapAllowance();
+    return { short: c.maxPrintWidthCm - add, long: c.maxPrintLengthCm - add };
+  }
+
+  function pickDefaultSize() {
+    const l = limits();
+    const rec = suggestSizes(pxW, pxH, l.short, l.long).find((s) => s.recommended);
+    if (rec) setSize(rec.widthCm, rec.heightCm);
+    else setSize(...(pxW >= pxH ? [30, Math.round((300 * pxH) / pxW) / 10] : [Math.round((300 * pxW) / pxH) / 10, 30]) as [number, number]);
+  }
+
+  function renderSizes() {
+    const l = limits();
+    const list = suggestSizes(pxW, pxH, l.short, l.long);
+    const w = Number(wIn.value);
+    const h = Number(hIn.value);
+    sizesEl.innerHTML = list.length
+      ? list
+          .map((s) => {
+            const on = Math.abs(s.widthCm - w) < 0.05 && Math.abs(s.heightCm - h) < 0.05;
+            return `<button type="button" class="co-size ${on ? "is-on" : ""}" data-size="${s.widthCm}x${s.heightCm}">
+              <b>${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm</b>
+              <span class="co-badge co-badge--${s.level}">${Math.round(s.ppi)} PPI</span>
+              ${s.recommended ? '<span class="co-size__rec">Recommended</span>' : ""}
+            </button>`;
+          })
+          .join("")
+      : `<p class="co-error">This image is too small to print sharply on canvas. <a href="${data.whatsapp}" target="_blank" rel="noopener">WhatsApp us</a> and we'll see what we can do.</p>`;
+  }
+
+  sizesEl.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-size]");
+    if (!b) return;
+    const [w, h] = b.dataset.size!.split("x").map(Number);
+    setSize(w!, h!);
+    update();
+  });
+  wIn.addEventListener("input", () => {
+    const w = Number(wIn.value);
+    if (w > 0) hIn.value = fmtCm(Math.round(((w * pxH) / pxW) * 10) / 10);
+    update();
+  });
+  hIn.addEventListener("input", () => {
+    const h = Number(hIn.value);
+    if (h > 0) wIn.value = fmtCm(Math.round(((h * pxW) / pxH) * 10) / 10);
+    update();
+  });
+
+  /* ---------- price + summary ---------- */
+
+  function config() {
+    return {
+      widthCm: Math.round(Number(wIn.value) * 10) / 10,
+      heightCm: Math.round(Number(hIn.value) * 10) / 10,
+      finishing: finishing(),
+      wrap: radio("wrap") as WrapStyle,
+      quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
+      delivery: radio("delivery") === "local" ? ("local" as const) : ("self" as const),
+    };
+  }
+
+  function update() {
+    if (!file) return;
+    renderSizes();
+    $("[data-frame-row]").hidden = finishing() !== "float";
+    $("[data-wrap-row]").hidden = finishing() === "rolled";
+
+    const cfg = config();
+    let blocker = "";
+    if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
+      ppiEl.textContent = "";
+      blocker = "Pick a size, at least 10 cm on each side.";
+    } else {
+      const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
+      const band = ppiBand(ppi);
+      ppiEl.className = `co-ppi co-ppi--${band.level}`;
+      ppiEl.innerHTML =
+        ppi < MIN_ORDER_PPI
+          ? `<b>${Math.round(ppi)} PPI, too low.</b> This would print blurry. Pick a smaller size, or <a href="${data.whatsapp}" target="_blank" rel="noopener">WhatsApp us</a>.`
+          : `<b>${Math.round(ppi)} PPI · ${band.label}.</b> ${
+              band.level === "great" ? "Sharp, even up close." : band.level === "good" ? "Looks great at normal viewing distance." : "Fine from a few steps back; a little soft up close."
+            }`;
+      if (ppi < MIN_ORDER_PPI) blocker = "Pick a smaller size to continue.";
+    }
+
+    const lines = $("[data-summary-lines]");
+    const total = $("[data-total]");
+    const price = blocker ? null : priceCanvasOrder(cfg, canvas(), frame());
+    if (price && !price.ok) blocker = price.message;
+    if (!price || !price.ok) {
+      lines.innerHTML = blocker ? `<p class="co-error">${blocker}</p>` : "";
+      total.textContent = "—";
+    } else {
+      lines.innerHTML = `
+        <div><span>Canvas print, ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm${cfg.quantity > 1 ? ` × ${cfg.quantity}` : ""}</span><b>${money(price.subtotalSGD)}</b></div>
+        <div class="co-summary__sub"><span>${canvas().name} · ${
+          cfg.finishing === "float" ? `Float frame (${frame()?.label ?? ""})` : form.querySelector(`input[name="finishing"]:checked + span b`)?.textContent
+        }</span></div>
+        <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
+      total.textContent = money(price.totalSGD);
+    }
+    payBtn.disabled = !!blocker || !price?.ok || !uploadDone;
+    payBtn.textContent = !uploadDone ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
+  }
+
+  form.addEventListener("change", (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === "canvas" || t.name === "finishing") {
+      // Keep the chosen size if it still fits; otherwise jump to the new recommendation.
+      const l = limits();
+      const w = Number(wIn.value);
+      const h = Number(hIn.value);
+      if (Math.min(w, h) > l.short || Math.max(w, h) > l.long) pickDefaultSize();
+    }
+    update();
+  });
+  form.addEventListener("input", (e) => {
+    if ((e.target as HTMLElement).matches("[data-qty]")) update();
+  });
+
+  /* ---------- pay ---------- */
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    payError.hidden = true;
+    if (!form.reportValidity() || !upload || !file) return;
+    const fd = new FormData(form);
+    const cfg = config();
+    payBtn.disabled = true;
+    const label = payBtn.textContent;
+    payBtn.textContent = "Opening secure payment…";
+    try {
+      const res = await fetch("/api/canvas-order/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...cfg,
+          ...upload,
+          fileName: file.name,
+          pxW,
+          pxH,
+          canvasSlug: canvas().id,
+          frameSlug: frame()?.id ?? "",
+          name: fd.get("name"),
+          email: fd.get("email"),
+          phone: fd.get("phone"),
+          notes: fd.get("notes"),
+          turnstile: fd.get("cf-turnstile-response") ?? "",
+        }),
+      });
+      const j = await res.json();
+      if (!res.ok || !j.url) throw new Error(j.error || "Something went wrong. Please try again.");
+      window.location.href = j.url;
+    } catch (err) {
+      payError.textContent = err instanceof Error ? err.message : String(err);
+      payError.hidden = false;
+      payBtn.disabled = false;
+      payBtn.textContent = label;
+      (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
+    }
+  });
+</script>
+
+<style is:global>
+  .co { display: grid; gap: 22px; margin-top: 36px; }
+  .co [hidden] { display: none !important; }
+  .co-step { border: 1px solid var(--color-border-soft); border-radius: 16px; padding: 24px; background: #fff; }
+  .co-step__title { display: flex; align-items: center; gap: 12px; font-family: var(--font-serif); font-weight: 500; font-size: 21px; color: var(--color-ink); margin: 0 0 16px; }
+  .co-step__n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--color-petrol); color: #fff; font-family: var(--font-sans); font-size: 15px; font-weight: 600; }
+  .co-sub { font-weight: 600; font-size: 16px; color: var(--color-ink); margin: 22px 0 10px; }
+  .co-help { margin: -4px 0 14px; font-size: 15.5px; line-height: 1.55; color: var(--color-muted); }
+
+  .co-drop { display: grid; gap: 6px; place-items: center; text-align: center; padding: 44px 20px; border: 2px dashed var(--color-border); border-radius: 14px; background: #faf7f1; cursor: pointer; transition: border-color .15s, background .15s; }
+  .co-drop:hover, .co-drop.is-over { border-color: var(--color-petrol); background: #f3efe6; }
+  .co-drop__main { font-size: 18px; color: var(--color-ink); }
+  .co-drop__sub { font-size: 14.5px; color: var(--color-subtle); }
+
+  .co-file { display: flex; gap: 18px; align-items: center; }
+  .co-file img { width: 140px; height: 140px; object-fit: contain; background: #f4f1ea; border-radius: 10px; flex: none; }
+  .co-file__meta { flex: 1; min-width: 0; }
+  .co-file__name { margin: 0; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+  .co-file__sub { margin: 2px 0 10px; font-size: 14.5px; color: var(--color-subtle); font-variant-numeric: tabular-nums; }
+  .co-file__status { margin: 6px 0 4px; font-size: 14px; color: var(--color-selected); }
+  .co-progress { height: 6px; border-radius: 99px; background: #eee; overflow: hidden; }
+  .co-progress span { display: block; height: 100%; width: 0; background: var(--color-petrol); transition: width .2s; }
+  .co-link { background: none; border: 0; padding: 0; color: var(--color-petrol); text-decoration: underline; text-underline-offset: 2px; font-size: 14.5px; cursor: pointer; }
+
+  .co-sizes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .co-size { display: grid; gap: 4px; justify-items: start; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font-size: 15px; color: var(--color-ink); }
+  .co-size:hover { border-color: var(--color-petrol); }
+  .co-size.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-size b { font-variant-numeric: tabular-nums; }
+  .co-size__rec { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-gold-text); }
+  .co-badge { font-size: 12.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; }
+  .co-badge--great { background: #e7f5ec; color: #1e6b3a; }
+  .co-badge--good { background: #e8eef5; color: var(--color-petrol); }
+  .co-badge--borderline { background: #fdf1de; color: #8a5a12; }
+
+  .co-custom { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; padding: 16px; background: #faf7f1; border-radius: 12px; }
+  .co-custom label { display: grid; gap: 4px; font-size: 14px; color: var(--color-subtle); }
+  .co-custom input { width: 120px; }
+  .co-custom__x { padding-bottom: 10px; color: var(--color-subtle); }
+  .co-ppi { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--color-muted); }
+  .co-ppi--great b { color: #1e6b3a; }
+  .co-ppi--good b { color: var(--color-petrol); }
+  .co-ppi--borderline b { color: #8a5a12; }
+  .co-ppi--poor b { color: #b42318; }
+
+  .co-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .co-options--4 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .co-opt { position: relative; cursor: pointer; }
+  .co-opt input { position: absolute; opacity: 0; }
+  .co-opt span { display: grid; gap: 3px; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
+  .co-opt b { font-size: 15.5px; color: var(--color-ink); }
+  .co-opt small { font-size: 13.5px; line-height: 1.45; color: var(--color-subtle); }
+  .co-opt:hover span { border-color: var(--color-petrol); }
+  .co-opt input:checked + span { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-opt input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+
+  .co-row { display: flex; gap: 12px; margin: 14px 0; }
+  .co-grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+  .co-field { display: grid; gap: 5px; font-size: 14.5px; color: var(--color-subtle); }
+  .co-field--full { grid-column: 1 / -1; }
+  .co-field--sm input { width: 100px; }
+  .co input:not([type=radio]):not([type=file]), .co select, .co textarea { padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: 10px; font: inherit; font-size: 16px; color: var(--color-ink); background: #fff; }
+  .co-turnstile { margin-top: 14px; }
+  @media (max-width: 640px) { .co-grid { grid-template-columns: 1fr; } .co-step { padding: 18px; } .co-file img { width: 96px; height: 96px; } }
+
+  .co-summary { border-radius: 16px; padding: 20px 24px; background: #fff; border: 1px solid var(--color-border); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  .co-summary__lines > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; color: var(--color-ink); padding: 3px 0; }
+  .co-summary__lines b { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .co-summary__sub span { font-size: 13.5px; color: var(--color-subtle); }
+  .co-summary__total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--color-border-soft); font-family: var(--font-serif); font-size: 20px; color: var(--color-ink); }
+  .co-summary__total b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .co-pay { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 999px; background: var(--color-petrol); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .co-pay:hover:not(:disabled) { background: #142a40; }
+  .co-pay:disabled { opacity: .55; cursor: not-allowed; }
+  .co-small { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--color-subtle); }
+  .co-error { margin: 8px 0 0; font-size: 14.5px; color: #b42318; }
+  .co-error a, .co-ppi a { color: inherit; text-decoration: underline; }
+</style>

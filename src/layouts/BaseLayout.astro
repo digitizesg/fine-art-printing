@@ -15,9 +15,10 @@ interface Props {
   image?: string;
   type?: "website" | "article";
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  noindex?: boolean;
 }
 
-const { title, description, image, type, jsonLd } = Astro.props;
+const { title, description, image, type, jsonLd, noindex } = Astro.props;
 
 // Combine the page's own schema (if any) with the sitewide Organization
 // node so every page reinforces the same entity in Google's knowledge
@@ -34,7 +35,7 @@ const combinedJsonLd: Record<string, unknown>[] = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <SEO title={title} description={description} image={image} type={type} />
+    <SEO title={title} description={description} image={image} type={type} noindex={noindex} />
     <script
       type="application/ld+json"
       set:html={JSON.stringify(combinedJsonLd)}

@@ -5,6 +5,7 @@ Disallow: /admin/
 Disallow: /cart
 Disallow: /checkout
 Disallow: /make-payment
+Disallow: /canvas-printing/order
 Disallow: /api/
 
 Sitemap: https://fineartprinting.com.sg/sitemap-index.xml
