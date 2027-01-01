@@ -207,14 +207,6 @@ const icons: Record<string, string> = {
           <!-- 3. Canvas + finishing -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
-            <div class="co-packs" data-packs>
-              <p class="co-packs__label">Not sure? Start with one of these:</p>
-              <div class="co-packs__row">
-                <button type="button" class="co-pack" data-pack="everyday"><b>Everyday Canvas</b><small>Datajet Polycotton · stretched 1"</small><em data-pack-price="everyday"></em></button>
-                <button type="button" class="co-pack" data-pack="fineart"><b>Fine Art Canvas</b><small>Hahnemühle Daguerre · stretched 1"</small><em data-pack-price="fineart"></em></button>
-                <button type="button" class="co-pack" data-pack="gallery"><b>Gallery Canvas</b><small>Hahnemühle Daguerre · float frame</small><em data-pack-price="gallery"></em></button>
-              </div>
-            </div>
             <h3 class="co-sub">Canvas <span class="co-sub__note">Varnish included <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About the varnish">i</button><span class="co-tip__pop" role="note" hidden>Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus. Each step up in price buys a finer surface and richer detail; Daguerre is our pick for photographs and artwork you want to look their best.</span></span></span></h3>
             <div class="co-options" data-canvases></div>
 
@@ -1224,7 +1216,6 @@ const icons: Record<string, string> = {
 
     const price = blocker ? null : priceCanvasOrder({ ...cfg, delivery: "self" }, canvas(), frame());
     renderDeltas(cfg, price);
-    renderPacks();
     renderPreview(cfg);
   }
 
@@ -2108,43 +2099,6 @@ const icons: Record<string, string> = {
     saveDraft();
   });
 
-  /* ---------- package shortcuts (just preset choices; every option stays editable) ---------- */
-
-  const PACKS: Record<string, { canvas: string; finishing: Finishing }> = {
-    everyday: { canvas: "datajet-polycotton-canvas", finishing: "1in" },
-    fineart: { canvas: "hahnemuhle-daguerre-canvas", finishing: "1in" },
-    gallery: { canvas: "hahnemuhle-daguerre-canvas", finishing: "float" },
-  };
-  // Only offer packages whose canvas is on sale.
-  for (const [k, p] of Object.entries(PACKS)) {
-    if (!data.canvases.some((c) => c.id === p.canvas)) form.querySelector<HTMLElement>(`[data-pack="${k}"]`)!.hidden = true;
-  }
-  function renderPacks() {
-    const cfg = config();
-    const ok = cfg.widthCm >= 10 && cfg.heightCm >= 10;
-    for (const [k, p] of Object.entries(PACKS)) {
-      const cv = data.canvases.find((c) => c.id === p.canvas);
-      const el = form.querySelector<HTMLElement>(`[data-pack-price="${k}"]`)!;
-      const btn = form.querySelector<HTMLElement>(`[data-pack="${k}"]`)!;
-      btn.classList.toggle("is-on", radio("canvas") === p.canvas && cfg.finishing === p.finishing);
-      if (!cv || !ok) { el.textContent = ""; continue; }
-      const fr = p.finishing === "float" ? frame() ?? data.frames[0] ?? null : null;
-      const q = priceCanvasOrder({ ...cfg, finishing: p.finishing, delivery: "self" }, cv, fr);
-      el.textContent = q.ok ? money(q.subtotalSGD) : "";
-    }
-  }
-  form.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-pack]");
-    if (!b) return;
-    const p = PACKS[b.dataset.pack!]!;
-    check("canvas", p.canvas);
-    check("finishing", p.finishing);
-    track("package selected", { pack: b.dataset.pack! });
-    const l = limits();
-    if (Math.min(Number(wIn.value), Number(hIn.value)) > l.short || Math.max(Number(wIn.value), Number(hIn.value)) > l.long) pickDefaultSize();
-    update();
-  });
-
   /* ---------- live total: dock and mobile bar ---------- */
 
   const mq = window.matchMedia("(max-width: 979px)");
@@ -2357,7 +2311,7 @@ const icons: Record<string, string> = {
   .co-cta:hover { background: var(--color-petrol); border-color: var(--color-petrol); }
   .co-cta--ghost { background: #fff; color: var(--color-ink); }
   .co-cta--ghost:hover { background: #f4f1ea; border-color: var(--color-ink); }
-  .co-cta:focus-visible, .co-pack:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
+  .co-cta:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
   .co-hero__wa { margin-left: 4px; white-space: nowrap; font-size: inherit; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }
   .co-hero__wa:hover { color: var(--color-ink); }
 
@@ -2365,17 +2319,6 @@ const icons: Record<string, string> = {
   .co-notice { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; border: 1px solid #f0d9a8; font-size: 13.5px; line-height: 1.5; color: var(--color-ink); }
   .co-notice[hidden] { display: none; }
   .co-summary__need span { color: #8a5a12; font-weight: 600; }
-  .co-packs { margin: 0 0 16px; }
-  .co-packs__label { margin: 0 0 8px; font-size: 13.5px; color: var(--color-muted); }
-  .co-packs__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  @media (max-width: 560px) { .co-packs__row { grid-template-columns: 1fr; } }
-  .co-pack { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
-  .co-pack[hidden] { display: none; }
-  .co-pack:hover { border-color: var(--color-ink); }
-  .co-pack.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
-  .co-pack b { font-size: 14px; }
-  .co-pack small { font-size: 12px; color: var(--color-muted); }
-  .co-pack em { font-style: normal; font-size: 13.5px; font-weight: 600; margin-top: 2px; }
   .co-thumb { display: grid; place-items: center; height: 76px; margin: -12px -14px 8px; border-radius: 11px 11px 0 0; background: linear-gradient(#f6f3ed, #ece7dd); }
   .co-thumb svg { width: 104px; height: 66px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
   .co-thumb--edge svg { width: 96px; height: 60px; }
