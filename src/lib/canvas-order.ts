@@ -189,8 +189,11 @@ export interface DeliveryQuote {
   oversized: boolean;
 }
 
-export function deliveryQuote(cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing">): DeliveryQuote {
-  const extra = cfg.finishing === "float" ? FLOAT_FRAME_EXTRA_CM : 0;
+export function deliveryQuote(
+  cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "fileWrapCm">,
+): DeliveryQuote {
+  // A rolled print with extra canvas for stretching later is that much bigger in the tube.
+  const extra = cfg.finishing === "float" ? FLOAT_FRAME_EXTRA_CM : rollWrapCm(cfg);
   const longCm = Math.max(cfg.widthCm, cfg.heightCm) + extra;
   const shortCm = Math.min(cfg.widthCm, cfg.heightCm) + extra;
   const courierOk = cfg.finishing === "rolled" ? shortCm <= COURIER_MAX_ROLL_CM : longCm <= COURIER_MAX_LONG_CM;
@@ -237,6 +240,12 @@ export interface CanvasOrderConfig {
   edgeColour?: string | null;
   /** Rolled only: extra canvas so it can be stretched later on these bars (same allowance as our stretching). */
   rollFor?: "1in" | "1.5in" | null;
+}
+
+/** What we print: the size chosen, plus any extra canvas on a rolled print for stretching later. */
+export function printedSizeCm(cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "fileWrapCm">) {
+  const add = rollWrapCm(cfg);
+  return { widthCm: cfg.widthCm + add, heightCm: cfg.heightCm + add };
 }
 
 /** Extra canvas (cm on width and height) for a rolled print to be stretched later. */
@@ -308,7 +317,10 @@ export function describeCanvasOrder(
   if (outer) parts.push(`${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm framed`);
   if (cfg.fileWrapCm && cfg.fileWrapCm > 0) parts.push(`Wrap already in file (${fmtCm(cfg.fileWrapCm)} cm per side), print as supplied`);
   else if (cfg.finishing !== "rolled" || cfg.rollFor) {
-    if (cfg.finishing === "rolled") parts.push(`Extra canvas for stretching on ${cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars (+${fmtCm(rollWrapCm(cfg) / 2)} cm each side)`);
+    if (cfg.finishing === "rolled") {
+      const all = printedSizeCm(cfg);
+      parts.push(`Extra canvas for stretching on ${cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars (+${fmtCm(rollWrapCm(cfg) / 2)} cm each side, ${fmtCm(all.widthCm)} × ${fmtCm(all.heightCm)} cm printed)`);
+    }
     parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : cfg.finishing === "rolled" && cfg.wrap === "white" ? "Plain white border" : WRAP_LABEL[cfg.wrap]);
   }
   parts.push(`${Math.round(ppi)} PPI`);

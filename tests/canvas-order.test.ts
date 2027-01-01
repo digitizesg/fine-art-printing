@@ -17,6 +17,7 @@ import {
   estimateDates,
   estimateText,
   floatOuterCm,
+  printedSizeCm,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -316,8 +317,18 @@ describe("rolled with extra canvas for stretching later", () => {
   });
   it("says so on the order", () => {
     const d = describeCanvasOrder({ ...base, rollFor: "1in", wrap: "white" }, "Datajet Polycotton Canvas", null, 200);
-    expect(d).toContain('Extra canvas for stretching on 1" bars (+3.8 cm each side)');
+    expect(d).toContain('Extra canvas for stretching on 1" bars (+3.8 cm each side, 47.6 × 67.6 cm printed)');
     expect(d).toContain("Plain white border");
     expect(describeCanvasOrder(base, "Datajet Polycotton Canvas", null, 200)).not.toContain("Extra canvas");
+  });
+  it("adds the extra canvas to the printed size, keeping the image size", () => {
+    expect(printedSizeCm({ ...base, widthCm: 35, heightCm: 50, rollFor: "1in" })).toEqual({ widthCm: 42.6, heightCm: 57.6 });
+    expect(printedSizeCm({ ...base, widthCm: 35, heightCm: 50, rollFor: "1.5in" })).toEqual({ widthCm: 45, heightCm: 60 });
+    expect(printedSizeCm({ ...base, widthCm: 35, heightCm: 50 })).toEqual({ widthCm: 35, heightCm: 50 });
+  });
+  it("sizes delivery by the printed sheet", () => {
+    // 105 cm short side fits a courier tube; with 7.6 cm extra canvas it doesn't.
+    expect(deliveryQuote({ ...base, widthCm: 105, heightCm: 150 }).courierSGD).not.toBeNull();
+    expect(deliveryQuote({ ...base, widthCm: 105, heightCm: 150, rollFor: "1in" }).courierSGD).toBeNull();
   });
 });

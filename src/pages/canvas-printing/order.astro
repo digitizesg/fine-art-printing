@@ -398,6 +398,7 @@ const icons: Record<string, string> = {
     estimateText,
     floatOuterCm,
     rollWrapCm,
+    printedSizeCm,
     largestSizeAt,
     MAX_CART_ITEMS,
     SPEEDS,
@@ -1476,7 +1477,7 @@ const icons: Record<string, string> = {
         lines
           .map(
             (l, i) =>
-              `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
+              `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${rollWrapCm(l.cfg) ? ` image (${fmtCm(printedSizeCm(l.cfg).widthCm)} × ${fmtCm(printedSizeCm(l.cfg).heightCm)} cm printed)` : ""}${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
                <div class="co-summary__sub"><span>${esc(l.canvas.name)} · ${
                  l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))
                }${edgeText(l)}</span></div>`,
@@ -1703,12 +1704,16 @@ const icons: Record<string, string> = {
     const W = cfg.widthCm * k, H = cfg.heightCm * k;
     // In a float frame the sides are hidden, so show the finished front instead of the wrap band.
     const own = (cfg.fileWrapCm ?? 0) * k; // wrap already in the file, if any
-    const d = frameCol ? 0 : (fin === "rolled" && own ? own : (SIDE_CM[fin === "rolled" && cfg.rollFor ? cfg.rollFor : fin] ?? 0) * k);
+    // A rolled print with extra canvas shows all of it (what arrives in the tube), not just the visible sides.
+    const rollExtra = fin === "rolled" && !own ? rollWrapCm(cfg) / 2 : 0;
+    const d = frameCol ? 0 : (fin === "rolled" && own ? own : rollExtra ? rollExtra * k : (SIDE_CM[fin] ?? 0) * k);
     // How far the image reaches past the fold: the file's own wrap, or exactly the sides for image wrap.
     const reach = own || d;
     const label = 34; // room for the dimension labels
-    const cw = Math.round(W + 2 * RESERVE_CM * k + label + 10);
-    const ch = Math.round(H + 2 * RESERVE_CM * k + label + 10);
+    // Rolled with extra canvas: the whole printed size is labelled too, below and to the right.
+    const overallRoom = rollExtra ? label : 0;
+    const cw = Math.round(W + 2 * RESERVE_CM * k + label + 10 + overallRoom);
+    const ch = Math.round(H + 2 * RESERVE_CM * k + label + 10 + overallRoom);
     const dpr = window.devicePixelRatio || 1;
     const c = document.createElement("canvas");
     c.width = cw * dpr; c.height = ch * dpr;
@@ -1716,7 +1721,7 @@ const icons: Record<string, string> = {
     const x = c.getContext("2d")!;
     x.scale(dpr, dpr);
     // Front rectangle, centred in the space below/left of the labels.
-    const fx = label + (cw - label - W) / 2 - 5, fy = label + (ch - label - H) / 2 - 5;
+    const fx = label + (cw - label - overallRoom - W) / 2 - 5, fy = label + (ch - label - overallRoom - H) / 2 - 5;
     const iw = img.naturalWidth, ih = img.naturalHeight;
 
     if (look) drawFrame(x, fx, fy, W, H, FLOAT_LIP_CM * k, FLOAT_GAP_CM * k, look);
@@ -1771,7 +1776,8 @@ const icons: Record<string, string> = {
       x.fillRect(fx - d, fy, d, H);
       x.fillRect(fx + W, fy, d, H);
       // The corners fold away behind the canvas: cut them out so the wall shows through.
-      for (const [cx, cy] of [[fx - d, fy - d], [fx + W, fy - d], [fx - d, fy + H], [fx + W, fy + H]] as const) x.clearRect(cx, cy, d, d);
+      // (A rolled print arrives flat and whole, corners included.)
+      if (fin !== "rolled") for (const [cx, cy] of [[fx - d, fy - d], [fx + W, fy - d], [fx - d, fy + H], [fx + W, fy + H]] as const) x.clearRect(cx, cy, d, d);
       x.setLineDash([6, 5]);
       x.lineWidth = 1.5;
       x.strokeStyle = "rgba(255,255,255,.95)";
@@ -1801,6 +1807,24 @@ const icons: Record<string, string> = {
     x.fillStyle = "#f3f0e9"; x.fillRect(-htw / 2, -9, htw, 18);
     x.fillStyle = "#3f3f3f"; x.fillText(ht, 0, 0);
     x.restore();
+    if (rollExtra) {
+      // The whole print, extra canvas included.
+      const all = printedSizeCm(cfg);
+      const tag = (t: string, cx: number, cy: number, rot: boolean) => {
+        x.save(); x.translate(cx, cy); if (rot) x.rotate(-Math.PI / 2);
+        const tw = x.measureText(t).width + 12;
+        x.fillStyle = "#fff"; x.fillRect(-tw / 2, -9, tw, 18);
+        x.fillStyle = "#3f3f3f"; x.fillText(t, 0, 0);
+        x.restore();
+      };
+      x.strokeStyle = "#9a958a";
+      const by = fy + H + d + 16;
+      x.beginPath(); x.moveTo(fx - d, by); x.lineTo(fx + W + d, by); x.moveTo(fx - d, by - 5); x.lineTo(fx - d, by + 5); x.moveTo(fx + W + d, by - 5); x.lineTo(fx + W + d, by + 5); x.stroke();
+      tag(`${fmtCm(all.widthCm)} cm overall`, fx + W / 2, by, false);
+      const rx = fx + W + d + 16;
+      x.beginPath(); x.moveTo(rx, fy - d); x.lineTo(rx, fy + H + d); x.moveTo(rx - 5, fy - d); x.lineTo(rx + 5, fy - d); x.moveTo(rx - 5, fy + H + d); x.lineTo(rx + 5, fy + H + d); x.stroke();
+      tag(`${fmtCm(all.heightCm)} cm overall`, rx, fy + H / 2, true);
+    }
     return c;
   }
 
@@ -2008,7 +2032,7 @@ const icons: Record<string, string> = {
       caption.textContent =
         fin === "rolled"
           ? cfg.rollFor
-            ? `${sizeText} image inside the dashed line, rolled, with extra canvas round it for stretching on ${rollBars} bars. ${sides}`
+            ? `${sizeText} image inside the dashed line, with extra canvas round it for stretching on ${rollBars} bars: printed ${fmtCm(printedSizeCm(cfg).widthCm)} × ${fmtCm(printedSizeCm(cfg).heightCm)} cm overall, rolled. ${sides}`
             : `${sizeText}, printed flat and rolled, not stretched.`
           : float
             ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame.${outerText}`
