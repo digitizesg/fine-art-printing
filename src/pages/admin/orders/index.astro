@@ -4,7 +4,13 @@ import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { createSupabaseServerClient } from "../../../lib/supabase-server";
 import { STAGE_FILTERS, STAGE_LABEL, isStage, type Stage } from "../../../lib/order-stages";
 
-type StatusFilter = "all" | "pending" | "paid" | "cancelled" | "failed" | "abandoned";
+type View = "orders" | "payments" | "valuations";
+const VIEWS: { key: View; label: string; kinds: string[] }[] = [
+  { key: "orders", label: "Orders", kinds: ["canvas_print", "shop"] },
+  { key: "payments", label: "Payments", kinds: ["custom_payment"] },
+  { key: "valuations", label: "Valuations", kinds: ["valuation"] },
+];
+const UNPAID = ["pending", "failed", "cancelled", "abandoned"];
 
 const supabase = createSupabaseServerClient(Astro);
 
@@ -18,52 +24,51 @@ await supabase
   .eq("status", "pending")
   .lt("created_at", new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString());
 const url = Astro.url;
-const filterStatus = (url.searchParams.get("status") ?? "all") as StatusFilter;
+const viewParam = url.searchParams.get("view");
+const view: View = VIEWS.some((v) => v.key === viewParam) ? (viewParam as View) : "orders";
+const kinds = VIEWS.find((v) => v.key === view)!.kinds;
+// Paid is the default: an unpaid checkout isn't an order yet.
+const showUnpaid = url.searchParams.get("show") === "unpaid";
 const stageParam = url.searchParams.get("stage");
-const filterStage: Stage | null = isStage(stageParam) ? stageParam : null;
+const filterStage: Stage | null = view === "orders" && !showUnpaid && isStage(stageParam) ? stageParam : null;
 
 let query = supabase
   .from("orders")
-  .select(
-    "*",
-  )
+  .select("*")
+  .in("kind", kinds)
   .order("created_at", { ascending: false })
   .limit(200);
-if (filterStage) {
-  query = query.eq("status", "paid").eq("stage", filterStage);
-} else if (filterStatus !== "all") {
-  query = query.eq("status", filterStatus);
-} else {
-  // "All" means real orders; abandoned checkouts have their own filter.
-  query = query.neq("status", "abandoned");
-}
+query = showUnpaid ? query.in("status", UNPAID) : query.eq("status", "paid");
+if (filterStage) query = query.eq("stage", filterStage);
 
-// Run the rows + counts queries in parallel.
 const [{ data: rows, error }, countRes] = await Promise.all([
   query,
-  supabase.from("orders").select("status, stage"),
+  supabase.from("orders").select("status, stage, kind"),
 ]);
-// Before supabase/orders-add-stage.sql is run there's no stage column: count statuses only.
+// Before supabase/orders-add-stage.sql is run there's no stage column.
 const stagesReady = !countRes.error;
-const countRows = stagesReady ? countRes.data : (await supabase.from("orders").select("status")).data;
+const countRows = (stagesReady ? countRes.data : (await supabase.from("orders").select("status, kind")).data) as { status: string; stage?: string; kind: string }[] | null;
+const viewOf = (kind: string): View => VIEWS.find((v) => v.kinds.includes(kind))?.key ?? "orders";
+const paidCounts: Record<View, number> = { orders: 0, payments: 0, valuations: 0 };
+let unpaidCount = 0;
+let pendingNow = 0;
 const stageCounts: Partial<Record<Stage, number>> = {};
-if (stagesReady) {
-  for (const r of (countRes.data ?? []) as { status: string; stage: string }[]) {
-    if (r.status === "paid" && isStage(r.stage)) stageCounts[r.stage] = (stageCounts[r.stage] ?? 0) + 1;
+for (const r of countRows ?? []) {
+  const v = viewOf(r.kind);
+  if (r.status === "paid") {
+    paidCounts[v]++;
+    if (v === "orders" && isStage(r.stage)) stageCounts[r.stage] = (stageCounts[r.stage] ?? 0) + 1;
+  } else if (v === view && UNPAID.includes(r.status)) {
+    unpaidCount++;
+    if (r.status === "pending") pendingNow++;
   }
 }
-
-const counts: Record<StatusFilter, number> = {
-  all: 0, pending: 0, paid: 0, cancelled: 0, failed: 0, abandoned: 0,
-};
-for (const r of countRows ?? []) {
-  if (r.status !== "abandoned") counts.all++;
-  const s = r.status as StatusFilter;
-  if (s in counts) counts[s]++;
-}
+const activeStages = STAGE_FILTERS.filter((st) => st !== "completed").reduce((n, st) => n + (stageCounts[st] ?? 0), 0);
 
 function buildLink(params: Record<string, string | null>) {
   const u = new URL(url);
+  u.search = "";
+  if (view !== "orders") u.searchParams.set("view", view);
   for (const [k, v] of Object.entries(params)) {
     if (v === null) u.searchParams.delete(k);
     else u.searchParams.set(k, v);
@@ -95,47 +100,48 @@ function lineCount(items: any): number {
   return Array.isArray(items) ? items.filter((l) => l?.kind !== "service").reduce((s, l) => s + (l?.quantity ?? 1), 0) : 0;
 }
 
-const filters: { key: StatusFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "paid", label: "Paid" },
-  { key: "pending", label: "Pending" },
-  { key: "cancelled", label: "Cancelled" },
-  { key: "failed", label: "Failed" },
-  { key: "abandoned", label: "Abandoned" },
-];
 ---
 <AdminLayout title="Orders">
   <div class="admin-page-head">
     <div>
       <h1>Orders</h1>
-      <p>{rows?.length ?? 0} order{rows?.length === 1 ? "" : "s"} shown · most recent first.</p>
+      <p>{rows?.length ?? 0} {showUnpaid ? "unpaid checkout" : view === "orders" ? "order" : view === "payments" ? "payment" : "valuation"}{rows?.length === 1 ? "" : "s"} shown · most recent first.</p>
     </div>
   </div>
 
-  {stagesReady && (
-    <div class="admin-filters" style="margin-bottom:8px;">
-      <span style="font-size:12px;color:#888;align-self:center;margin-right:4px;">Production</span>
-      {STAGE_FILTERS.map((st) => (
-        <a class:list={["admin-filter", filterStage === st && "is-active"]} href={buildLink({ stage: st, status: null })}>
-          {STAGE_LABEL[st]}
-          <span style="opacity:0.55;margin-left:6px;font-variant-numeric:tabular-nums;">{stageCounts[st] ?? 0}</span>
+  <nav class="orders-tabs" aria-label="Order type">
+    {VIEWS.map((v) => {
+      const u = new URL(url); u.search = ""; if (v.key !== "orders") u.searchParams.set("view", v.key);
+      return (
+        <a class:list={["orders-tab", view === v.key && "is-active"]} href={u.pathname + u.search}>
+          {v.label}
+          <span class="orders-tab__n">{v.key === "orders" && stagesReady ? activeStages : paidCounts[v.key]}</span>
         </a>
-      ))}
-    </div>
-  )}
+      );
+    })}
+  </nav>
 
   <div class="admin-filters">
-    {stagesReady && <span style="font-size:12px;color:#888;align-self:center;margin-right:4px;">Payment</span>}
-    {filters.map((f) => (
-      <a
-        class:list={["admin-filter", !filterStage && filterStatus === f.key && "is-active"]}
-        href={buildLink({ status: f.key === "all" ? null : f.key, stage: null })}
-      >
-        {f.label}
-        <span style="opacity:0.55;margin-left:6px;font-variant-numeric:tabular-nums;">{counts[f.key]}</span>
-      </a>
-    ))}
+    {view === "orders" && stagesReady && !showUnpaid && (
+      <Fragment>
+        <a class:list={["admin-filter", !filterStage && "is-active"]} href={buildLink({})}>All paid <span class="orders-n">{paidCounts.orders}</span></a>
+        {STAGE_FILTERS.map((st) => (
+          <a class:list={["admin-filter", filterStage === st && "is-active"]} href={buildLink({ stage: st })}>
+            {STAGE_LABEL[st]} <span class="orders-n">{stageCounts[st] ?? 0}</span>
+          </a>
+        ))}
+      </Fragment>
+    )}
+    {(view !== "orders" || !stagesReady || showUnpaid) && (
+      <a class:list={["admin-filter", !showUnpaid && "is-active"]} href={buildLink({})}>Paid <span class="orders-n">{paidCounts[view]}</span></a>
+    )}
+    <a class:list={["admin-filter orders-unpaid", showUnpaid && "is-active"]} href={buildLink({ show: "unpaid" })} title="Checkouts that were opened but not paid">
+      Unpaid checkouts <span class="orders-n">{unpaidCount}</span>
+    </a>
   </div>
+  {showUnpaid && (
+    <p class="admin-note">Checkouts that were opened but not paid. These aren't orders: nothing needs doing. Stripe keeps the payment page open for 24 hours, then they're marked abandoned{pendingNow > 0 && <> ({pendingNow} still open)</>}. If one is paid late, it moves to the paid list on its own.</p>
+  )}
 
   {error && <p class="admin-note admin-note--err">{error.message}</p>}
   {rows && rows.length === 0 && (
@@ -169,7 +175,7 @@ const filters: { key: StatusFilter; label: string }[] = [
             <span class="admin-list__cell">{lineCount(row.line_items)}</span>
             <span class="admin-list__cell">{fmtSGD(row.total_sgd)}</span>
             <span class="admin-list__cell admin-list__cell--muted">
-              {row.kind === "custom_payment" ? "—" : cv ? cv.delivery : row.delivery_method === "local" ? "Local SG" : "Self-collect"}
+              {row.kind === "custom_payment" || row.kind === "valuation" ? "—" : cv ? cv.delivery : row.delivery_method === "local" ? "Local SG" : "Self-collect"}
             </span>
             <span class="admin-list__cell" style="display:flex;flex-wrap:wrap;gap:4px;white-space:normal;overflow:visible;">
               <span class:list={[
@@ -180,13 +186,13 @@ const filters: { key: StatusFilter; label: string }[] = [
               ]}>
                 {row.status}
               </span>
-              {row.kind === "custom_payment" && (
-                <span class="admin-list__pill admin-list__pill--featured" >Custom</span>
-              )}
               {row.kind === "canvas_print" && (
                 <span class="admin-list__pill admin-list__pill--featured" >Canvas upload</span>
               )}
-              {row.status === "paid" && isStage(row.stage) && row.kind !== "custom_payment" && (
+              {row.kind === "shop" && (
+                <span class="admin-list__pill admin-list__pill--featured" >Shop</span>
+              )}
+              {row.status === "paid" && isStage(row.stage) && view === "orders" && (
                 <span class="admin-list__pill" style="background:#eef3f6;color:#1f3a52;">{STAGE_LABEL[row.stage as Stage]}</span>
               )}
               {cv?.express && (
@@ -199,3 +205,14 @@ const filters: { key: StatusFilter; label: string }[] = [
     </div>
   )}
 </AdminLayout>
+
+<style>
+  .orders-tabs { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+  .orders-tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14.5px; font-weight: 600; color: #777; text-decoration: none; }
+  .orders-tab:hover { color: #1a1a1a; }
+  .orders-tab.is-active { color: #1a1a1a; border-bottom-color: #1f3a52; }
+  .orders-tab__n { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #eceae6; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .orders-tab.is-active .orders-tab__n { background: #1f3a52; color: #fff; }
+  .orders-n { opacity: 0.55; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .orders-unpaid { margin-left: auto; }
+</style>

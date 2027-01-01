@@ -124,7 +124,8 @@ const lineItems: LineItem[] = Array.isArray(row.line_items) ? row.line_items : [
 const stagesReady = row.stage !== undefined;
 const stage: Stage = isStage(row.stage) ? row.stage : "new";
 const history = parseHistory(row.stage_history).slice().reverse();
-const showStages = row.kind !== "custom_payment" && row.status === "paid";
+const showStages = (row.kind === "canvas_print" || row.kind === "shop") && row.status === "paid";
+const backHref = row.kind === "custom_payment" ? "/admin/orders?view=payments" : row.kind === "valuation" ? "/admin/orders?view=valuations" : "/admin/orders";
 const shipping = row.shipping_address as ShippingAddr;
 
 function fmtSGD(n: number | string | null) {
@@ -234,7 +235,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
         {row.paid_at && <> · Paid {fmtDate(row.paid_at)}</>}
       </p>
     </div>
-    <a href="/admin/orders" class="admin-btn admin-btn--ghost">← Back to orders</a>
+    <a href={backHref} class="admin-btn admin-btn--ghost">← Back to orders</a>
   </div>
 
   {saveMessage && <p class="admin-note admin-note--ok">{saveMessage}</p>}
@@ -256,7 +257,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
       </div>
 
       {!showStages && (
-        <p class="order-muted">{row.kind === "custom_payment" ? "Custom payments have no production stages." : "Production stages start once the order is paid."}</p>
+        <p class="order-muted">{row.kind === "custom_payment" ? "Payments from the make-payment page have no production stages." : row.kind === "valuation" ? "Valuations have no production stages." : "Production stages start once the order is paid."}</p>
       )}
       {showStages && !stagesReady && (
         <p class="admin-note">Production stages aren't switched on yet. Run <code>supabase/orders-add-stage.sql</code> in Supabase (SQL Editor), then reload.</p>
