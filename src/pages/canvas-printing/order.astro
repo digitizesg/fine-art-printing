@@ -83,7 +83,7 @@ const icons: Record<string, string> = {
           <h1 class="mt-4 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
             Print your image on canvas.
           </h1>
-          {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> <span>(30 × 20 cm, stretched)</span></p>}
+          {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> <span>for 30 × 20 cm, stretched and varnished</span></p>}
           <p class="co-hero__intro">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</p>
         </div>
         <div class="co-hero__ctas" data-hero-ctas>
@@ -2273,12 +2273,11 @@ const icons: Record<string, string> = {
   body.co-active .fap-fab-wa { display: none !important; }
   @media (max-width: 979px) { .fap-fab-wa { display: none !important; } }
   .co-wa-mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #25d366; color: #fff; }
-  .co-hero { display: grid; gap: 18px; align-items: end; }
-  @media (min-width: 900px) { .co-hero { grid-template-columns: minmax(0, 1fr) auto; } }
-  .co-hero__from { margin: 10px 0 0; font-size: 18px; color: var(--color-muted); }
+  .co-hero { display: grid; gap: 20px; }
+  .co-hero__from { margin: 10px 0 0; font-size: 17px; color: var(--color-muted); }
   .co-hero__from b { font-family: var(--font-serif, serif); font-size: 24px; font-weight: 500; color: var(--color-ink); }
-  .co-hero__from span { font-size: 14.5px; }
-  .co-hero__intro { margin: 8px 0 0; max-width: 560px; font-size: 16.5px; line-height: 1.5; color: var(--color-muted); }
+  .co-hero__from span { margin-left: 4px; font-size: 15px; }
+  .co-hero__intro { margin: 6px 0 0; max-width: 620px; font-size: 16.5px; line-height: 1.5; color: var(--color-muted); }
   .co-hero__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
   .co-hero__ctas[hidden] { display: none; }
   .co-cta { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 26px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 16.5px; font-weight: 600; cursor: pointer; }
@@ -2286,8 +2285,9 @@ const icons: Record<string, string> = {
   .co-cta--ghost { background: #fff; color: var(--color-ink); }
   .co-cta--ghost:hover { background: #f4f1ea; border-color: var(--color-ink); }
   .co-cta:focus-visible, .co-pack:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
-  .co-hero__wa { flex-basis: 100%; font-size: 13.5px; color: var(--color-muted); text-decoration: underline; }
-  @media (min-width: 900px) { .co-hero__wa { text-align: right; } }
+  .co-hero__wa { margin-left: 8px; font-size: 14px; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .co-hero__wa:hover { color: var(--color-ink); }
+  @media (max-width: 560px) { .co-hero__wa { margin: 2px auto 0; } }
   @media (max-width: 560px) { .co-cta { flex: 1 1 100%; } }
   .co-notice { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; border: 1px solid #f0d9a8; font-size: 13.5px; line-height: 1.5; color: var(--color-ink); }
   .co-notice[hidden] { display: none; }
