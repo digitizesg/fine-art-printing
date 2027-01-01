@@ -41,7 +41,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   noindex
 >
   <section class="bg-white">
-    <div class="mx-auto max-w-[860px] px-6 pt-14 pb-24 md:pt-20">
+    <div class="mx-auto max-w-[1180px] px-6 pt-14 pb-24 md:pt-20">
       <p class="text-[15.5px] text-muted">
         <a href="/canvas-printing" class="hover:text-ink hover:underline underline-offset-2">Canvas printing</a>
         <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
@@ -58,7 +58,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 
       <script type="application/json" id="co-data" set:html={JSON.stringify(data)} />
 
-      <form class="co" data-co novalidate>
+      <form class="co-layout" data-co novalidate>
+       <div class="co">
         <!-- 1. Upload -->
         <section class="co-step">
           <h2 class="co-step__title"><span class="co-step__n">1</span> Your image</h2>
@@ -116,7 +117,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
               <h3 class="co-sub">Edges</h3>
               <div class="co-options co-options--4">
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Edges mirror the image. Keeps all of it on the front.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>The image carries round the sides; about 3 cm of each edge goes round.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>The image carries round the sides, so the outer 2.5 cm (4 cm on deep) of each edge is on the sides.</small></span></label>
                 <label class="co-opt"><input type="radio" name="wrap" value="white" /><span><b>White edges</b><small>Plain white sides.</small></span></label>
                 <label class="co-opt"><input type="radio" name="wrap" value="black" /><span><b>Black edges</b><small>Plain black sides.</small></span></label>
               </div>
@@ -155,6 +156,19 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             <p class="co-small">You'll pay securely on Stripe. Prices in SGD. We check every file before printing and will contact you if anything looks off.</p>
           </aside>
         </div>
+       </div>
+
+        <!-- Live preview of the finished canvas -->
+        <aside class="co-preview" data-preview hidden>
+          <div class="co-preview__tabs" role="tablist">
+            <button type="button" role="tab" data-view="angled" class="is-on">Angled</button>
+            <button type="button" role="tab" data-view="front">Front</button>
+            <button type="button" role="tab" data-view="wall">On a wall</button>
+          </div>
+          <div class="co-preview__stage" data-stage></div>
+          <p class="co-preview__caption" data-caption></p>
+          <p class="co-preview__note">A guide to the look and scale. Colours on screen vary; we print from your original file.</p>
+        </aside>
       </form>
     </div>
   </section>
@@ -217,6 +231,11 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   let upload: { filePath: string; previewPath: string } | null = null;
   let uploadDone = false;
   let uploadToken = 0;
+  let previewUrl = "";
+  let view: "angled" | "front" | "wall" = "angled";
+  const previewEl = document.querySelector<HTMLElement>("[data-preview]")!;
+  const stage = previewEl.querySelector<HTMLElement>("[data-stage]")!;
+  const caption = previewEl.querySelector<HTMLElement>("[data-caption]")!;
 
   const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
   const canvas = () => data.canvases.find((c) => c.id === radio("canvas")) ?? data.canvases[0]!;
@@ -283,7 +302,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     upload = null;
     uploadDone = false;
 
-    $<HTMLImageElement>("[data-thumb]").src = URL.createObjectURL(img.preview);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(img.preview);
+    $<HTMLImageElement>("[data-thumb]").src = previewUrl;
+    previewEl.hidden = false;
     $("[data-file-name]").textContent = f.name;
     $("[data-file-sub]").textContent = `${pxW.toLocaleString()} × ${pxH.toLocaleString()} px · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
     drop.hidden = true;
@@ -451,6 +473,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
       total.textContent = money(price.totalSGD);
     }
+    renderPreview(cfg);
     payBtn.disabled = !!blocker || !price?.ok || !uploadDone;
     payBtn.textContent = !uploadDone ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
   }
@@ -469,6 +492,154 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   form.addEventListener("input", (e) => {
     if ((e.target as HTMLElement).matches("[data-qty]")) update();
   });
+
+  /* ---------- preview ---------- */
+
+  /** Visible depth of the sides, in cm. */
+  const SIDE_CM: Record<string, number> = { "1in": 2.5, "1.5in": 3.8, float: 2.5, rolled: 0 };
+  const FLOAT_GAP_CM = 0.6;
+  const FLOAT_LIP_CM = 1.2;
+
+  /** A rough on-screen colour for a float frame, from its name. */
+  function frameColour(label: string): string {
+    const l = label.toLowerCase();
+    if (l.includes("white")) return "#efece4";
+    if (l.includes("black")) return "#1f1f1f";
+    if (l.includes("walnut") || l.includes("dark") || l.includes("brown")) return "#5b3b24";
+    if (l.includes("gold")) return "#b8963e";
+    if (l.includes("silver") || l.includes("grey") || l.includes("gray")) return "#a7a7a7";
+    if (l.includes("oak") || l.includes("natural") || l.includes("wood")) return "#c59b6a";
+    return "#8b6b4a";
+  }
+
+  /** CSS for one face of the canvas: image strip, mirrored strip or plain colour. */
+  function faceStyle(face: "front" | "right" | "top", W: number, H: number, d: number, wrap: WrapStyle, flat: boolean): string {
+    const url = `url('${previewUrl}')`;
+    if (face === "front") {
+      if (wrap === "image" && !flat) return `background:${url} ${-d}px ${-d}px / ${W + 2 * d}px ${H + 2 * d}px`;
+      return `background:${url} 0 0 / ${W}px ${H}px`;
+    }
+    if (wrap === "white") return "background:#f4f2ee";
+    if (wrap === "black") return "background:#161616";
+    if (wrap === "image") {
+      return face === "right"
+        ? `background:${url} ${-(W + d)}px ${-d}px / ${W + 2 * d}px ${H + 2 * d}px`
+        : `background:${url} ${-d}px 0 / ${W + 2 * d}px ${H + 2 * d}px`;
+    }
+    // Mirror: the strip next to the edge, flipped.
+    return face === "right"
+      ? `background:${url} ${-(W - d)}px 0 / ${W}px ${H}px;transform:scaleX(-1)`
+      : `background:${url} 0 0 / ${W}px ${H}px;transform:scaleY(-1)`;
+  }
+
+  function renderPreview(cfg: ReturnType<typeof config>) {
+    if (!previewUrl || !(cfg.widthCm > 0 && cfg.heightCm > 0)) return;
+    const fin = cfg.finishing;
+    const wrap: WrapStyle = fin === "rolled" ? "mirror" : cfg.wrap;
+    const sideCm = SIDE_CM[fin] ?? 0;
+    const fr = frame();
+    const float = fin === "float" && fr;
+    const frameCol = float ? frameColour(fr.label) : "";
+    const outerW = cfg.widthCm + (float ? 2 * (FLOAT_GAP_CM + FLOAT_LIP_CM) : 0);
+    const outerH = cfg.heightCm + (float ? 2 * (FLOAT_GAP_CM + FLOAT_LIP_CM) : 0);
+    const boxW = stage.clientWidth || 360;
+
+    if (view === "wall") {
+      // Wall 300 cm wide (wider if the canvas needs it), 260 cm high, sofa 180 cm.
+      const wallW = Math.max(300, outerW + 80);
+      const wallH = Math.max(260, outerH + 60);
+      const k = boxW / wallW;
+      const sofaW = 180, sofaH = 85;
+      const gapAbove = 25;
+      let bottom = sofaH + gapAbove;
+      if (bottom + outerH > wallH - 20) bottom = Math.max(20, (wallH - outerH) / 2);
+      const W = cfg.widthCm * k, H = cfg.heightCm * k;
+      const inset = float ? (FLOAT_GAP_CM + FLOAT_LIP_CM) * k : 0;
+      stage.innerHTML = `
+        <div class="co-wall" style="height:${wallH * k}px">
+          <div class="co-wall__art" style="width:${outerW * k}px;height:${outerH * k}px;bottom:${bottom * k}px;${float ? `background:${frameCol};` : ""}">
+            <div style="position:absolute;inset:${inset}px;${float ? "box-shadow:0 0 0 " + Math.max(1, FLOAT_GAP_CM * k) + "px #1a1a1a;" : ""}${faceStyle("front", W, H, sideCm * k, wrap, false)}"></div>
+          </div>
+          <div class="co-sofa" style="width:${sofaW * k}px;height:${sofaH * k}px">
+            <span class="co-sofa__back"></span><span class="co-sofa__seat"></span><span class="co-sofa__arm co-sofa__arm--l"></span><span class="co-sofa__arm co-sofa__arm--r"></span>
+          </div>
+          <div class="co-wall__floor"></div>
+        </div>`;
+      caption.textContent = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm above a sofa about 180 cm wide.`;
+      return;
+    }
+
+    // Front and angled views share a scale that fits the panel.
+    const maxH = 340;
+    const k = Math.min((boxW - 80) / outerW, maxH / outerH);
+    const W = cfg.widthCm * k, H = cfg.heightCm * k, d = sideCm * k;
+    const lip = FLOAT_LIP_CM * k, gap = FLOAT_GAP_CM * k;
+
+    if (view === "front") {
+      // Image wrap: show the whole print with the strips that go round the sides shaded.
+      const showStrip = fin !== "rolled" && wrap === "image";
+      const fullW = showStrip ? W + 2 * d : W, fullH = showStrip ? H + 2 * d : H;
+      stage.innerHTML = `
+        <div class="co-front" style="width:${fullW + (float ? 2 * (lip + gap) : 0)}px;height:${fullH + (float ? 2 * (lip + gap) : 0)}px;${float ? `background:${frameCol};padding:${lip}px;` : ""}">
+          <div style="position:relative;width:${fullW}px;height:${fullH}px;${float ? `box-shadow:0 0 0 ${gap}px #1a1a1a;margin:${gap}px;` : ""}background:url('${previewUrl}') 0 0 / ${fullW}px ${fullH}px">
+            ${showStrip ? `<div class="co-front__strip" style="border-width:${d}px"></div>` : ""}
+          </div>
+        </div>`;
+      caption.textContent = showStrip
+        ? "The shaded border goes round the sides. Keep faces and lettering inside the dashed line."
+        : fin === "rolled"
+          ? "Printed flat and rolled for you to collect, with a margin for stretching later."
+          : wrap === "mirror"
+            ? "All of your image is on the front; the sides mirror its edges."
+            : `All of your image is on the front, with ${wrap} sides.`;
+      return;
+    }
+
+    // Angled: a 3D box showing the front, right side and top.
+    const faces = (w: number, h: number, depth: number, front: string, right: string, top: string) => `
+      <div class="co-face" style="width:${w}px;height:${h}px;${front}"></div>
+      <div class="co-face co-face--side" style="left:${w}px;width:${depth}px;height:${h}px;transform-origin:left;transform:rotateY(90deg)"><div style="position:absolute;inset:0;${right}"></div></div>
+      <div class="co-face co-face--top" style="top:${-depth}px;width:${w}px;height:${depth}px;transform-origin:bottom;transform:rotateX(90deg)"><div style="position:absolute;inset:0;${top}"></div></div>`;
+    const canvasBox = faces(
+      W, H, fin === "rolled" ? 0.5 : d,
+      faceStyle("front", W, H, d, wrap, false),
+      fin === "rolled" ? "background:#ddd" : faceStyle("right", W, H, d, wrap, false),
+      fin === "rolled" ? "background:#ddd" : faceStyle("top", W, H, d, wrap, false),
+    );
+    let inner = canvasBox;
+    let oW = W, oH = H;
+    if (float) {
+      // Frame: a slightly deeper box around the canvas, open at the front.
+      oW = W + 2 * (gap + lip);
+      oH = H + 2 * (gap + lip);
+      const fd = d + 0.5 * k;
+      inner = `
+        <div class="co-face" style="width:${oW}px;height:${oH}px;background:transparent;box-shadow:inset 0 0 0 ${lip}px ${frameCol}, inset 0 0 0 ${lip + gap}px #141414"></div>
+        <div class="co-face co-face--side" style="left:${oW}px;width:${fd}px;height:${oH}px;transform-origin:left;transform:rotateY(90deg);background:${frameCol}"></div>
+        <div class="co-face co-face--top" style="top:${-fd}px;width:${oW}px;height:${fd}px;transform-origin:bottom;transform:rotateX(90deg);background:${frameCol}"></div>
+        <div style="position:absolute;left:${gap + lip}px;top:${gap + lip}px;transform-style:preserve-3d;transform:translateZ(${-0.2 * k}px)">${canvasBox}</div>`;
+    }
+    stage.innerHTML = `
+      <div class="co-3d">
+        <div class="co-3d__box" style="width:${oW}px;height:${oH}px">${inner}</div>
+      </div>`;
+    const depthName = fin === "1.5in" ? 'deep 1.5"' : fin === "rolled" ? "" : 'standard 1"';
+    caption.textContent =
+      fin === "rolled"
+        ? "Rolled prints come flat, ready to stretch or frame later."
+        : float
+          ? `Stretched on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.`
+          : `Stretched on ${depthName} bars with ${wrap === "image" ? "the image wrapping round" : wrap === "mirror" ? "mirrored" : wrap} sides.`;
+  }
+
+  previewEl.querySelector("[role=tablist]")!.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-view]");
+    if (!b) return;
+    view = b.dataset.view as typeof view;
+    previewEl.querySelectorAll("[data-view]").forEach((x) => x.classList.toggle("is-on", x === b));
+    renderPreview(config());
+  });
+  window.addEventListener("resize", () => file && renderPreview(config()));
 
   /* ---------- pay ---------- */
 
@@ -514,7 +685,42 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 </script>
 
 <style is:global>
-  .co { display: grid; gap: 22px; margin-top: 36px; }
+  .co-layout { display: grid; gap: 28px; margin-top: 36px; align-items: start; }
+  @media (min-width: 980px) { .co-layout { grid-template-columns: minmax(0, 1fr) 420px; } }
+  .co { display: grid; gap: 22px; min-width: 0; }
+
+  .co-preview { position: sticky; top: 90px; border: 1px solid var(--color-border-soft); border-radius: 16px; background: #fff; padding: 16px; }
+  .co-preview[hidden] { display: none; }
+  @media (max-width: 979px) { .co-preview { position: static; order: -1; } }
+  .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
+  .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
+  .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .co-preview__stage { display: grid; place-items: center; min-height: 380px; margin-top: 12px; border-radius: 12px; background: linear-gradient(#f7f5f0, #ece8df); overflow: hidden; }
+  .co-preview__caption { margin: 12px 2px 0; font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
+  .co-preview__note { margin: 6px 2px 0; font-size: 12.5px; color: var(--color-subtle); }
+
+  .co-front { box-shadow: 0 12px 28px rgba(0,0,0,.22), 0 2px 6px rgba(0,0,0,.12); }
+  .co-front__strip { position: absolute; inset: 0; border-style: solid; border-color: rgba(255,255,255,.55); outline: 1.5px dashed #1a1a1a; outline-offset: 0; box-sizing: border-box; }
+  .co-front__strip::after { content: ""; position: absolute; inset: 0; outline: 1.5px dashed rgba(255,255,255,.9); }
+
+  .co-3d { perspective: 1400px; padding: 40px; }
+  .co-3d__box { position: relative; transform-style: preserve-3d; transform: rotateX(-12deg) rotateY(-28deg); }
+  .co-3d__box > .co-face:first-child { box-shadow: 14px 18px 26px rgba(0,0,0,.22); }
+  .co-face { position: absolute; left: 0; top: 0; backface-visibility: hidden; overflow: hidden; }
+  .co-face--side { filter: brightness(.78); }
+  .co-face--top { filter: brightness(1.06); }
+
+  .co-preview__stage:has(.co-wall) { display: block; min-height: 0; }
+  .co-wall { position: relative; width: 100%; background: linear-gradient(#efebe3, #e6e1d6); }
+  .co-wall__art { position: absolute; left: 50%; transform: translateX(-50%); box-shadow: 4px 8px 14px rgba(0,0,0,.25); }
+  .co-wall__floor { position: absolute; left: 0; right: 0; bottom: 0; height: 6%; background: #cbbfa9; }
+  .co-sofa { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); }
+  .co-sofa span { position: absolute; background: #8f9a94; border-radius: 6px; }
+  .co-sofa__back { left: 8%; right: 8%; top: 0; height: 62%; }
+  .co-sofa__seat { left: 4%; right: 4%; top: 48%; height: 38%; background: #7f8a84 !important; }
+  .co-sofa__arm { top: 30%; width: 10%; height: 60%; }
+  .co-sofa__arm--l { left: 0; }
+  .co-sofa__arm--r { right: 0; }
   .co [hidden] { display: none !important; }
   .co-step { border: 1px solid var(--color-border-soft); border-radius: 16px; padding: 24px; background: #fff; }
   .co-step__title { display: flex; align-items: center; gap: 12px; font-family: var(--font-serif); font-weight: 500; font-size: 21px; color: var(--color-ink); margin: 0 0 16px; }
