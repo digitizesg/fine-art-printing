@@ -34,13 +34,41 @@ export const BORDER_CUSTOM_MIN_CM = 1;
 export const BORDER_CUSTOM_MAX_CM = 15;
 export const MIN_IMAGE_CM = 10;
 
+/**
+ * Standard finished sheet sizes (portrait, cm). In "standard" sizing the
+ * customer picks the sheet; the whole image is fitted inside it, centred,
+ * never cropped or stretched.
+ */
+export const STANDARD_SHEETS = {
+  A4: { widthCm: 21, heightCm: 29.7 },
+  A3: { widthCm: 29.7, heightCm: 42 },
+  A2: { widthCm: 42, heightCm: 59.4 },
+  A1: { widthCm: 59.4, heightCm: 84.1 },
+} as const;
+export type SheetName = keyof typeof STANDARD_SHEETS;
+export type Orientation = "portrait" | "landscape";
+export const isSheetName = (v: unknown): v is SheetName => typeof v === "string" && v in STANDARD_SHEETS;
+
+/** A fixed finished sheet (standard sizing). */
+export interface FixedSheet {
+  name: SheetName;
+  orientation: Orientation;
+  widthCm: number;
+  heightCm: number;
+}
+
 export interface PaperOrderConfig {
   /** Image size (what the picture covers), cm. */
   widthCm: number;
   heightCm: number;
-  /** White border on every side, cm. */
+  /**
+   * White border, cm. Fit-my-image sizing: added on every side, outside the
+   * image. Standard sizing: the minimum margin, inside the fixed sheet.
+   */
   borderCm: number;
   quantity: number;
+  /** Standard sizing only: the finished sheet the image is fitted into. */
+  sheet?: FixedSheet | null;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -53,10 +81,39 @@ export function cleanBorderCm(v: unknown): number {
   return Math.min(BORDER_CUSTOM_MAX_CM, Math.max(BORDER_CUSTOM_MIN_CM, n));
 }
 
-/** The sheet we print and trim: the image plus its border on every side. */
-export function sheetSizeCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">) {
+/** The sheet we print and trim: a fixed standard sheet, or the image plus its border on every side. */
+export function sheetSizeCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">) {
+  if (cfg.sheet) return { widthCm: cfg.sheet.widthCm, heightCm: cfg.sheet.heightCm };
   const b = cleanBorderCm(cfg.borderCm);
   return { widthCm: round1(cfg.widthCm + 2 * b), heightCm: round1(cfg.heightCm + 2 * b) };
+}
+
+/** A standard sheet in the chosen orientation. */
+export function standardSheet(name: SheetName, orientation: Orientation): FixedSheet {
+  const s = STANDARD_SHEETS[name];
+  const [w, h] = orientation === "landscape" ? [s.heightCm, s.widthCm] : [s.widthCm, s.heightCm];
+  return { name, orientation, widthCm: w, heightCm: h };
+}
+
+/**
+ * The image area when the whole image is fitted inside a sheet, keeping at
+ * least the minimum margin on every side. Rounded down to 0.1 cm so it
+ * always fits. Null when the margin leaves no room.
+ */
+export function fitImageCm(pxW: number, pxH: number, sheet: Pick<FixedSheet, "widthCm" | "heightCm">, marginCm: number) {
+  const m = cleanBorderCm(marginCm);
+  const availW = sheet.widthCm - 2 * m;
+  const availH = sheet.heightCm - 2 * m;
+  if (!(pxW > 0 && pxH > 0 && availW > 0 && availH > 0)) return null;
+  const k = Math.min(availW / pxW, availH / pxH);
+  const floor1 = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
+  return { widthCm: floor1(pxW * k), heightCm: floor1(pxH * k) };
+}
+
+/** White margins round the image on the finished sheet: left/right and top/bottom, cm. */
+export function marginsCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">) {
+  const s = sheetSizeCm(cfg);
+  return { x: round1((s.widthCm - cfg.widthCm) / 2), y: round1((s.heightCm - cfg.heightCm) / 2) };
 }
 
 /** Largest image (short and long side) that fits on this paper with this border. */
@@ -66,7 +123,7 @@ export function imageLimitsCm(paper: Pick<PaperFamily, "maxPrintWidthCm" | "maxP
 }
 
 /** Delivery for paper: always rolled in a tube, so the sheet's short side decides courier. */
-export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">[]): DeliveryQuote {
+export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">[]): DeliveryQuote {
   if (!cfgs.length) return { longCm: 0, shortCm: 0, courierSGD: DELIVERY_COURIER_SGD, scheduledSGD: DELIVERY_SCHEDULED_SGD, oversized: false };
   const sheets = cfgs.map(sheetSizeCm);
   const longCm = Math.max(...sheets.map((s) => Math.max(s.widthCm, s.heightCm)));
@@ -95,7 +152,9 @@ export function pricePaperLine(cfg: PaperOrderConfig, paper: PaperFamily): Paper
   if (!q.ok) {
     return {
       ok: false,
-      message: cleanBorderCm(cfg.borderCm)
+      message: cfg.sheet
+        ? `${paper.name} prints up to ${Math.round(paper.maxPrintWidthCm)} cm wide, too narrow for ${cfg.sheet.name}. Pick another paper or size.`
+        : cleanBorderCm(cfg.borderCm)
         ? `${paper.name} prints up to ${Math.round(paper.maxPrintWidthCm)} cm wide, border included. Pick a smaller size or border.`
         : q.message,
     };
@@ -146,9 +205,15 @@ export function pricePaperCart(lines: PaperCartLine[], delivery: Delivery, speed
   return { ok: true, lineSGD, minimumTopUpSGD, itemsSGD, expressSGD, deliverySGD, totalSGD: itemsSGD + expressSGD + deliverySGD, delivery: dq };
 }
 
-/** "No border" or "3 cm white border (46 × 36 cm sheet)". */
-export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">): string {
+/**
+ * Fit sizing: "No border" or "3 cm white border (46 × 36 cm sheet)".
+ * Standard sizing: "A3 portrait sheet (29.7 × 42 cm), min 2 cm margin".
+ */
+export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">): string {
   const b = cleanBorderCm(cfg.borderCm);
+  if (cfg.sheet) {
+    return `${cfg.sheet.name} ${cfg.sheet.orientation} sheet (${fmtCm(cfg.sheet.widthCm)} × ${fmtCm(cfg.sheet.heightCm)} cm), ${b ? `min ${fmtCm(b)} cm margin` : "no minimum margin"}`;
+  }
   if (!b) return "No border";
   const s = sheetSizeCm(cfg);
   return `${fmtCm(b)} cm white border (${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm sheet)`;
@@ -156,5 +221,8 @@ export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | 
 
 /** One-line description for Stripe, emails and the admin order page. */
 export function describePaperOrder(cfg: PaperOrderConfig, paperName: string, ppi: number): string {
+  if (cfg.sheet) {
+    return [borderText(cfg), `image ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm, centred`, paperName, `${Math.round(ppi)} PPI`].join(" · ");
+  }
   return [`${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`, paperName, borderText(cfg), `${Math.round(ppi)} PPI`].join(" · ");
 }

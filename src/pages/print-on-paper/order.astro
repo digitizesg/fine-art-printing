@@ -11,8 +11,8 @@ export const prerender = true;
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { listPapers } from "../../lib/papers";
 import { business } from "../../data/business";
-import { MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
-import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, pricePaperCart } from "../../lib/paper-order";
+import { DELIVERY_COURIER_SGD, MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
+import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, STANDARD_SHEETS, pricePaperCart } from "../../lib/paper-order";
 import reviewsData from "../../data/reviews.json";
 import "../../styles/order-flow.css";
 
@@ -82,7 +82,13 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
           <h1 class="mt-4 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
             Print your image on fine art paper.
           </h1>
-          {fromPrice && <p class="co-hero__from">Our pricing starts from <b>{fromPrice}</b> for 30 × 20 cm, on archival paper</p>}
+          {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> for a 30 × 20 cm archival paper print, unframed</p>}
+          <ul class="co-hero__facts">
+            <li>Ready in 3–5 working days; express available</li>
+            <li>Free studio collection</li>
+            <li>Standard courier from S${DELIVERY_COURIER_SGD}</li>
+          </ul>
+          <p class="co-hero__factsnote">Other delivery options are worked out in your order.</p>
           <p class="co-hero__intro"><span class="co-hero__introtext">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</span> <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a></p>
         </div>
       </div>
@@ -125,6 +131,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
             <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
             <span class="co-drop__alt">No image to hand? <button type="button" data-explore-go>Explore sizes &amp; prices with our sample</button></span>
           </label>
+          <p class="co-drop__pro" data-pro>Have a TIFF, PDF or another specialist file? <a href={`${business.whatsappLink}?text=${encodeURIComponent("Hi, I'd like to order a paper print from a TIFF/PDF file. Can you help?")}`} target="_blank" rel="noopener">Contact us for help</a>.</p>
           <p class="co-private" data-private>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
             <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically after 7 days.</span>
@@ -180,6 +187,26 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
           <!-- 2. Size -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
+            <div class="co-modes" role="radiogroup" aria-label="How to size your print">
+              <label><input type="radio" name="sizemode" value="fit" checked /><span><b>Fit my image</b><small>Sized to your image's shape</small></span></label>
+              <label><input type="radio" name="sizemode" value="standard" /><span><b>Standard paper size</b><small>A4 to A1, e.g. for a ready-made frame</small></span></label>
+            </div>
+            <div class="co-standard" data-standard hidden>
+              <p class="co-help co-help--tight">Pick the finished sheet size. We fit your whole image inside it, centred, with white margins where its shape differs. Nothing is cropped or stretched.</p>
+              <div class="co-sheets" role="radiogroup" aria-label="Paper size">
+                {(Object.keys(STANDARD_SHEETS) as (keyof typeof STANDARD_SHEETS)[]).map((k, i) => (
+                  <label class="co-opt co-sheet"><input type="radio" name="sheet" value={k} checked={k === "A3"} /><span><b>{k}</b><small>{String(STANDARD_SHEETS[k].widthCm)} × {String(STANDARD_SHEETS[k].heightCm)} cm</small><em class="co-delta" data-sheet-ppi={k}></em></span></label>
+                ))}
+              </div>
+              <div class="co-orient" role="radiogroup" aria-label="Orientation">
+                <span>Orientation</span>
+                <label><input type="radio" name="orient" value="portrait" checked /><span>Portrait</span></label>
+                <label><input type="radio" name="orient" value="landscape" /><span>Landscape</span></label>
+              </div>
+              <p class="co-fit" data-fit></p>
+              <p class="co-ppi" data-ppi-std></p>
+            </div>
+            <div data-fitmode>
             <p class="co-help co-help--tight">We've picked a size that prints sharply; choose any other. <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About sizes and PPI">i</button><span class="co-tip__pop" role="note" hidden>Sizes keep your image's shape, so nothing is cut off. This is the size of your image; a border adds to it. PPI (pixels per inch) shows how sharp each size prints: 300 or more is excellent, and 150 or more usually looks good at a normal viewing distance.</span></span></p>
             <div class="co-sizes" data-sizes></div>
             <div class="co-custom">
@@ -189,6 +216,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
               <p class="co-ppi" data-ppi></p>
             </div>
             <p class="co-preset-note" data-preset-note hidden></p>
+            </div>
             <div class="co-lowres" data-lowres hidden></div>
           </section>
 
@@ -198,21 +226,29 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
             <h3 class="co-sub">Paper <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our papers">i</button><span class="co-tip__pop" role="note" hidden>Archival fine art papers, mostly from Hahnemühle in Germany, printed on our 12-colour Canon Pro-566 with original Canon inks. Not sure which? <a href="/papers" target="_blank" rel="noopener">Compare our papers</a> or WhatsApp us.</span></span></h3>
             <div class="co-options co-options--canvas" data-papers></div>
 
-            <h3 class="co-sub">Border <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About borders">i</button><span class="co-tip__pop" role="note" hidden>A plain white margin round your image, on every side. It makes the sheet larger, so it's priced on the whole sheet. Handy for framing with a mat, signing, or pinning.</span></span></h3>
+            <h3 class="co-sub"><span data-border-title>Border</span> <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About borders">i</button><span class="co-tip__pop" role="note" hidden><span data-border-tip-fit>A plain white margin round your image, on every side. It makes the sheet larger, so it's priced on the whole sheet. Handy for framing with a mat, signing, or pinning.</span><span data-border-tip-std hidden>With a standard paper size the sheet stays the same size: a margin sits inside it, so the image prints a little smaller and the price doesn't change.</span></span></span></h3>
+            <p class="co-help co-help--tight" data-border-std-help hidden>Inside your sheet: the image shrinks to make room, and the sheet and price stay the same.</p>
             <div class="co-options co-options--4">
-              <label class="co-opt"><input type="radio" name="border" value="0" checked /><span><b>No border</b><small>Trimmed to your image.</small><em class="co-delta" data-delta="border:0"></em></span></label>
-              <label class="co-opt"><input type="radio" name="border" value="2" /><span><b>2 cm border</b><small>A slim white margin.</small><em class="co-delta" data-delta="border:2"></em></span></label>
-              <label class="co-opt"><input type="radio" name="border" value="5" /><span><b>5 cm border</b><small>A generous gallery margin.</small><em class="co-delta" data-delta="border:5"></em></span></label>
-              <label class="co-opt"><input type="radio" name="border" value="custom" /><span><b>Custom border</b><small>Choose the width.</small><em class="co-delta" data-delta="border:custom"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="0" checked /><span><b data-bl="0" data-fit-text="No border" data-std-text="No minimum">No border</b><small data-bs="0" data-fit-text="Trimmed to your image." data-std-text="Fitted to the sheet's edge.">Trimmed to your image.</small><em class="co-delta" data-delta="border:0"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="2" /><span><b data-fit-text="2 cm border" data-std-text="At least 2 cm">2 cm border</b><small data-fit-text="A slim white margin." data-std-text="A slim white margin.">A slim white margin.</small><em class="co-delta" data-delta="border:2"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="5" /><span><b data-fit-text="5 cm border" data-std-text="At least 5 cm">5 cm border</b><small data-fit-text="A generous gallery margin." data-std-text="A generous gallery margin.">A generous gallery margin.</small><em class="co-delta" data-delta="border:5"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="custom" /><span><b data-fit-text="Custom border" data-std-text="Custom margin">Custom border</b><small>Choose the width.</small><em class="co-delta" data-delta="border:custom"></em></span></label>
             </div>
             <label class="co-rollcustom" data-bordercustom-row hidden>
-              White border on each side
+              <span data-bordercustom-label>White border on each side</span>
               <input type="number" name="bordercustom" inputmode="decimal" min={BORDER_CUSTOM_MIN_CM} max={BORDER_CUSTOM_MAX_CM} step="0.5" value="3" data-bordercustom />
               cm <small>({BORDER_CUSTOM_MIN_CM} to {BORDER_CUSTOM_MAX_CM} cm)</small>
             </label>
             <div class="co-row co-qty">
               <label class="co-field co-field--sm">Copies of this print<input type="number" min="1" max="10" value="1" data-qty /></label>
             </div>
+
+            <h3 class="co-sub">How would you like to display it? <span class="co-sub__note" data-framing-scope hidden>For your whole order</span></h3>
+            <div class="co-options co-options--2" role="radiogroup" aria-label="Framing">
+              <label class="co-opt"><input type="radio" name="framing" value="no" checked /><span><b>Print only</b><small>Professionally printed, supplied unframed.</small></span></label>
+              <label class="co-opt"><input type="radio" name="framing" value="yes" /><span><b>Request a custom framing quote</b><small>We frame in the same studio. An optional enquiry, quoted separately.</small></span></label>
+            </div>
+            <p class="co-notice co-notice--info" data-framing-note hidden>Framing isn't included in this payment. You'll pay for the print now, and we'll send you a framing quote separately<span data-framing-all hidden>, covering the prints in this order</span>.</p>
           </section>
         </div>
 
@@ -237,6 +273,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
             </div>
 
             <h3 class="co-sub">Delivery <span class="co-sub__note">Rolled in a tube</span></h3>
+            <p class="co-help co-help--tight" data-framing-delivery hidden>Delivery and dates here are for the unframed print. If you go ahead with framing, we'll agree how and when the framed piece reaches you.</p>
             <p class="co-notice" data-delivery-notice role="status" hidden></p>
             <div class="co-options co-options--delivery">
               <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small><i class="co-when-off">Lower Delta Road, Singapore</i><i class="co-when-on">{studioShort} · {hoursText.replace("Saturday", "Sat")} · <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></i></small><em class="co-delta">Free</em></span></label>
@@ -261,10 +298,6 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
                 <label class="co-check">
                   <input type="checkbox" name="proof" data-proof />
                   <span><b>Send me a free digital proof first</b><small>See your image, size and border before we print. Dates assume you approve within a day.</small></span>
-                </label>
-                <label class="co-check">
-                  <input type="checkbox" name="framing" data-framing />
-                  <span><b>Quote me for framing too</b><small>We frame in the same studio, so the print never has to be rolled up. We'll send a framing quote separately; this order is for the print.</small></span>
                 </label>
               </div>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
@@ -312,3 +345,38 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
 <script>
   import "../../scripts/paper-order-client";
 </script>
+
+<style is:global>
+  /* Paper-only pieces: intro facts, size modes, standard sheets, framing choice. */
+  .co-hero__facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; color: #2f6b45; }
+  .co-hero__facts li { display: flex; align-items: center; gap: 6px; }
+  .co-hero__facts li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .co-hero__factsnote { margin: 4px 0 0; font-size: 13.5px; color: var(--color-muted); }
+  .co-drop__pro { margin: 8px 0 0; font-size: 13.5px; color: var(--color-muted); }
+  .co-drop__pro a { color: var(--color-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .co-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0 14px; padding: 4px; border-radius: 12px; background: #f1ede6; }
+  .co-modes label { position: relative; cursor: pointer; }
+  .co-modes input { position: absolute; opacity: 0; }
+  .co-modes span { display: grid; gap: 1px; padding: 8px 12px; border-radius: 9px; text-align: center; }
+  .co-modes b { font-size: 15px; color: var(--color-ink); }
+  .co-modes small { font-size: 12.5px; color: var(--color-muted); }
+  .co-modes input:checked + span { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .co-modes input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 1px; }
+  .co-sheets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  @media (max-width: 560px) { .co-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .co-sheet b { font-size: 17px; }
+  .co-sheet .co-delta { justify-self: start; }
+  .co-orient { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 14.5px; color: var(--color-subtle); }
+  .co-orient label { position: relative; cursor: pointer; }
+  .co-orient input { position: absolute; opacity: 0; }
+  .co-orient label span { display: inline-block; padding: 6px 14px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-ink); font-weight: 600; }
+  .co-orient input:checked + span { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-orient input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+  .co-fit { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: var(--color-ink); }
+  .co-fit b { font-size: 16.5px; }
+  .co-fit small { display: block; font-size: 13.5px; color: var(--color-muted); }
+  .co-options--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 560px) { .co-options--2 { grid-template-columns: 1fr; } }
+  .co-notice--info { margin-top: 10px; background: #eef5f0; border-color: #cfe3d5; color: #24543a; }
+  .co-summary__framing span { color: #2f6b45; font-weight: 600; }
+</style>

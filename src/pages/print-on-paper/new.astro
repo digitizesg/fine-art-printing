@@ -78,7 +78,8 @@ const sizeGroups = [
     h: h as number,
     value: price(value, w as number, h as number),
     fine: hahnemuhle && hahnemuhle !== value ? price(hahnemuhle, w as number, h as number) : null,
-    href: `${ORDER}?size=${w}x${h}`,
+    // A-sizes open standard paper sizing (the sheet is the size); others fit the image.
+    href: name ? `${ORDER}?sheet=${name}` : `${ORDER}?size=${w}x${h}`,
   })),
 }));
 

@@ -178,14 +178,25 @@ if (isCanvas) {
     const finishing = c.finishing as Finishing | undefined;
     const printed = printedSizeCm({ widthCm: w, heightCm: h, finishing: finishing ?? "1in", rollFor: (c.rollFor ?? null) as RollFor | null, rollCustomCm: c.rollCustomCm ?? null, fileWrapCm: c.fileWrapCm ?? 0 });
     const specs: Spec[] = [];
-    specs.push(["Image size", `${cm(w)} × ${cm(h)} cm`]);
+    if (li.substrate === "paper" && c.sizingMode === "standard" && c.sheetSizeCm) {
+      // Standard sheet: the finished sheet is fixed; the whole image is centred inside it, uncropped.
+      const m = c.marginsCm ?? { x: 0, y: 0 };
+      specs.push(["Sizing", `Standard sheet: ${c.sheetName} ${c.orientation}`]);
+      specs.push(["Finished sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm (trim to this)`]);
+      specs.push(["Image size", `${cm(w)} × ${cm(h)} cm, centred, not cropped`]);
+      specs.push(["Margins", `${cm(m.x)} cm left and right · ${cm(m.y)} cm top and bottom${Number(c.borderCm) ? ` (customer asked for at least ${cm(Number(c.borderCm))} cm)` : ""}`]);
+    } else {
+      specs.push(["Image size", `${cm(w)} × ${cm(h)} cm`]);
+    }
     if (li.substrate === "paper") {
       const b = Number(c.borderCm) || 0;
-      specs.push(["Border", b ? `${cm(b)} cm white, each side` : "None (trim to image)"]);
-      if (b && c.sheetSizeCm) specs.push(["Print sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm`]);
+      if (c.sizingMode !== "standard") {
+        specs.push(["Border", b ? `${cm(b)} cm white, each side` : "None (trim to image)"]);
+        if (b && c.sheetSizeCm) specs.push(["Print sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm`]);
+      }
       specs.push(["Paper", c.paperName ?? "—"]);
       if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);
-      if (c.framingQuote) specs.push(["Framing", "Customer wants a framing quote"]);
+      if (c.framingQuote) specs.push(["Framing", "Custom framing quote requested (not paid; quote separately)"]);
     } else {
     if (c.fileWrapCm) specs.push(["Sides", `Already in the file: ${c.fileWrapCm} cm each side (print as supplied)`]);
     if (printed.widthCm !== w || printed.heightCm !== h) specs.push(["Print sheet", `${cm(printed.widthCm)} × ${cm(printed.heightCm)} cm (extra canvas for stretching)`]);

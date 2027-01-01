@@ -1373,6 +1373,8 @@ const icons: Record<string, string> = {
     }
     const chosen = radio("delivery") as Delivery | "";
     if (chosen) deliveryBumped = null;
+    // A warning only while its reason still holds: once courier is possible again, ask neutrally.
+    if (!noCourier) deliveryBumped = null;
     const notice = $("[data-delivery-notice]");
     notice.hidden = !!chosen;
     notice.textContent = chosen

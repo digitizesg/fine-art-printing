@@ -27,7 +27,13 @@ import {
   BORDER_CUSTOM_MAX_CM,
   BORDER_CUSTOM_MIN_CM,
   cleanBorderCm,
+  fitImageCm,
   imageLimitsCm,
+  isSheetName,
+  marginsCm,
+  standardSheet,
+  type Orientation,
+  type SheetName,
   paperDeliveryQuote,
   pricePaperCart,
   pricePaperLine,
@@ -86,7 +92,8 @@ let pxH = 0;
 let previewUrl = "";
 let previewImg: HTMLImageElement | null = null;
 
-type ItemState = { w: string; h: string; paper: string; border: string; borderCustom: string; qty: string };
+/** mode: "fit" (sized to the image; border outside) or "standard" (fixed sheet; margin inside). Older drafts have no mode: fit. */
+type ItemState = { w: string; h: string; paper: string; border: string; borderCustom: string; qty: string; mode?: string; sheet?: string; orient?: string };
 type Item = {
   file: File; pxW: number; pxH: number;
   upload: { filePath: string; previewPath: string } | null;
@@ -119,6 +126,11 @@ const borderCustom = () =>
   Math.min(BORDER_CUSTOM_MAX_CM, Math.max(BORDER_CUSTOM_MIN_CM, Math.round((Number(borderCustomIn.value) || 3) * 10) / 10));
 const borderOf = (choice: string, custom: number) => (choice === "custom" ? custom : cleanBorderCm(choice));
 const border = () => borderOf(radio("border"), borderCustom());
+const isStandard = () => radio("sizemode") === "standard";
+const sheetName = (): SheetName => (isSheetName(radio("sheet")) ? (radio("sheet") as SheetName) : "A3");
+const orient = (): Orientation => (radio("orient") === "landscape" ? "landscape" : "portrait");
+/** End a message with one full stop, never two. */
+const sentence = (t: string) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
 
 /* ---------- preview panel ---------- */
 
@@ -167,7 +179,7 @@ function saveState() {
   if (!cur) return;
   cur.state = {
     w: wIn.value, h: hIn.value, paper: radio("paper"), border: radio("border"), borderCustom: borderCustomIn.value,
-    qty: $<HTMLInputElement>("[data-qty]").value,
+    qty: $<HTMLInputElement>("[data-qty]").value, mode: radio("sizemode") || "fit", sheet: sheetName(), orient: orient(),
   };
 }
 
@@ -205,9 +217,16 @@ function showItem(it: Item) {
     check("border", s.border);
     borderCustomIn.value = s.borderCustom || "3";
     $<HTMLInputElement>("[data-qty]").value = s.qty;
+    check("sizemode", s.mode === "standard" ? "standard" : "fit");
+    if (s.sheet && isSheetName(s.sheet)) check("sheet", s.sheet);
+    check("orient", s.orient === "landscape" ? "landscape" : s.orient === "portrait" ? "portrait" : it.pxW > it.pxH ? "landscape" : "portrait");
   } else {
-    // A new image keeps the paper and border just chosen (sets usually match), with its own size.
+    // A new image keeps the paper, border, sizing mode and sheet just chosen (sets usually match),
+    // with its own size and an orientation that matches its shape.
     $<HTMLInputElement>("[data-qty]").value = "1";
+    // A link's orientation applies to the first image only.
+    check("orient", presetOrient ?? (it.pxW > it.pxH ? "landscape" : "portrait"));
+    presetOrient = null;
     pickDefaultSize();
   }
   cur = lastCur = it;
@@ -219,6 +238,7 @@ function showItem(it: Item) {
     : `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${((it.bytes ?? it.file.size) / 1024 / 1024).toFixed(1)} MB`;
   renderUploadStatus(it);
   drop.hidden = true;
+  $("[data-pro]").hidden = true;
   $("[data-private]").hidden = true;
   $("[data-guide]").hidden = true;
   $("[data-cancel-add]").hidden = true;
@@ -237,6 +257,7 @@ function showUpload() {
   fileInput.value = "";
   showFileError("");
   drop.hidden = false;
+  $("[data-pro]").hidden = false;
   $("[data-private]").hidden = false;
   $("[data-guide]").hidden = false;
   fileCard.hidden = true;
@@ -529,18 +550,52 @@ hIn.addEventListener("input", () => {
 
 /* ---------- price + summary ---------- */
 
-function config(): PaperOrderConfig {
-  return {
-    widthCm: Math.round(Number(wIn.value) * 10) / 10,
-    heightCm: Math.round(Number(hIn.value) * 10) / 10,
-    borderCm: border(),
-    quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
-  };
+/**
+ * The choices as a config. Standard sizing: the sheet is fixed and the image
+ * is the whole picture fitted inside it (0 × 0 when the margin leaves no room).
+ */
+function buildConfig(s: { w: string; h: string; border: number; qty: string; mode?: string; sheet?: string; orient?: string }, px: [number, number]): PaperOrderConfig {
+  const quantity = Math.max(1, Math.min(10, Math.floor(Number(s.qty) || 1)));
+  if (s.mode === "standard") {
+    const sheet = standardSheet(isSheetName(s.sheet) ? s.sheet : "A3", s.orient === "landscape" ? "landscape" : "portrait");
+    const fit = fitImageCm(px[0], px[1], sheet, s.border) ?? { widthCm: 0, heightCm: 0 };
+    return { ...fit, borderCm: s.border, quantity, sheet };
+  }
+  return { widthCm: Math.round(Number(s.w) * 10) / 10, heightCm: Math.round(Number(s.h) * 10) / 10, borderCm: s.border, quantity };
 }
+function config(): PaperOrderConfig {
+  return buildConfig(
+    { w: wIn.value, h: hIn.value, border: border(), qty: $<HTMLInputElement>("[data-qty]").value, mode: radio("sizemode"), sheet: sheetName(), orient: orient() },
+    [pxW, pxH],
+  );
+}
+/** Short size text: "29.7 × 42 cm" (fit) or "A3 sheet, 29.7 × 42 cm" (standard). */
+const sizeLabel = (cfg: PaperOrderConfig) =>
+  cfg.sheet ? `${cfg.sheet.name} sheet, ${fmtCm(cfg.sheet.widthCm)} × ${fmtCm(cfg.sheet.heightCm)} cm` : `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
 
 const waLink = (text: string) => `${data.whatsapp}?text=${encodeURIComponent(text)}`;
 const ENHANCE_WA = waLink("Hi, I'd like to print my image larger on paper. Could you help improve the resolution?");
-const borderLabel = (cfg: PaperOrderConfig) => (cfg.borderCm ? `${fmtCm(cfg.borderCm)} cm white border` : "No border");
+const borderLabel = (cfg: PaperOrderConfig) =>
+  cfg.sheet
+    ? `image ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm${cfg.borderCm ? `, min ${fmtCm(cfg.borderCm)} cm margin` : ""}`
+    : cfg.borderCm ? `${fmtCm(cfg.borderCm)} cm white border` : "No border";
+function ppiHtml(ppi: number) {
+  const band = ppiBand(ppi);
+  return ppi < MIN_ORDER_PPI
+    ? `<b>Low resolution (${Math.round(ppi)} PPI).</b> At this size it would look noticeably soft.`
+    : `<b>${band.label} (${Math.round(ppi)} PPI).</b> ${
+        band.level === "great" ? "Crisp detail, even up close." : band.level === "good" ? "Suitable for normal viewing distances." : "Best viewed from further away; a little soft up close."
+      }`;
+}
+/** Border wording follows the sizing mode: a border outside the image, or a minimum margin inside the sheet. */
+function renderBorderWording(std: boolean) {
+  form.querySelectorAll<HTMLElement>("[data-fit-text]").forEach((el) => (el.textContent = (std ? el.dataset.stdText : el.dataset.fitText) ?? ""));
+  $("[data-border-title]").textContent = std ? "Minimum white margin" : "Border";
+  $("[data-border-tip-fit]").hidden = std;
+  $("[data-border-tip-std]").hidden = !std;
+  $("[data-border-std-help]").hidden = !std;
+  $("[data-bordercustom-label]").textContent = std ? "Minimum margin on each side" : "White border on each side";
+}
 
 function update() {
   saveState();
@@ -550,25 +605,30 @@ function update() {
 
 /** The image being edited: its size, options and preview. */
 function updateItem() {
-  renderSizes();
+  const std = isStandard();
+  $("[data-standard]").hidden = !std;
+  $("[data-fitmode]").hidden = std;
+  renderBorderWording(std);
   $("[data-bordercustom-row]").hidden = radio("border") !== "custom";
   const cfg = config();
   const lowres = $("[data-lowres]");
   let blocker = "";
-  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
+  if (std) {
+    updateStandard(cfg);
+    if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) blocker = "Pick a smaller margin";
+    else if (ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm) < MIN_ORDER_PPI) blocker = "Pick a smaller size";
+    lowres.hidden = true;
+  } else if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
+    renderSizes();
     ppiEl.textContent = "";
     lowres.hidden = true;
     blocker = "Pick a size";
   } else {
+    renderSizes();
     const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
     const band = ppiBand(ppi);
     ppiEl.className = `co-ppi co-ppi--${band.level}`;
-    ppiEl.innerHTML =
-      ppi < MIN_ORDER_PPI
-        ? `<b>Low resolution (${Math.round(ppi)} PPI).</b> At this size it would look noticeably soft.`
-        : `<b>${band.label} (${Math.round(ppi)} PPI).</b> ${
-            band.level === "great" ? "Crisp detail, even up close." : band.level === "good" ? "Suitable for normal viewing distances." : "Best viewed from further away; a little soft up close."
-          }`;
+    ppiEl.innerHTML = ppiHtml(ppi);
     if (ppi < MIN_ORDER_PPI) blocker = "Pick a smaller size";
     const l = limits();
     const list = suggestSizes(pxW, pxH, l.short, l.long);
@@ -582,23 +642,56 @@ function updateItem() {
          <p><b>Want it this big? We can help.</b> Our team can often improve a lower-resolution image, with careful upscaling and retouching, so it prints sharply at a larger size. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">WhatsApp us your image</a> with the size you'd like and we'll tell you what's possible.</p>`
       : `<p>Want it bigger? We can often improve your image's resolution. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.</p>`;
   }
-  renderDeltas(cfg, blocker ? null : pricePaperLine(cfg, paper()));
+  const linePrice = blocker ? null : pricePaperLine(cfg, paper());
+  if (!std && linePrice && !linePrice.ok) {
+    // Too large for this paper with this border: say so, and offer the largest size that fits.
+    const l = limits();
+    const list = suggestSizes(pxW, pxH, l.short, l.long);
+    const fit = list.length ? list.reduce((a, b) => (b.widthCm * b.heightCm > a.widthCm * a.heightCm ? b : a)) : null;
+    lowres.hidden = false;
+    lowres.classList.add("is-soft");
+    lowres.innerHTML = `<p><b>${esc(sentence(linePrice.message))}</b></p>${
+      fit ? `<button type="button" class="co-lowres__fix" data-size="${fit.widthCm}x${fit.heightCm}">Use ${fmtCm(fit.widthCm)} × ${fmtCm(fit.heightCm)} cm, the largest that fits <span>${Math.round(fit.ppi)} PPI</span></button>` : ""
+    }`;
+  }
+  renderDeltas(cfg, blocker ? null : linePrice);
   renderPreview(cfg);
+}
+
+/** Standard sizing: the finished sheet and the printed image, the PPI, and each sheet's PPI at this orientation and margin. */
+function updateStandard(cfg: PaperOrderConfig) {
+  const fitEl = $("[data-fit]");
+  const ppiStd = $("[data-ppi-std]");
+  const sheet = cfg.sheet!;
+  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
+    fitEl.innerHTML = `<b>Finished sheet: ${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm</b><small>With a ${fmtCm(cfg.borderCm)} cm margin there's no room for a 10 cm image. Pick a smaller margin or a larger sheet.</small>`;
+    ppiStd.textContent = "";
+  } else {
+    const m = marginsCm(cfg);
+    fitEl.innerHTML = `<b>Finished sheet: ${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm</b><small>Printed image: ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm, centred. White margins: ${fmtCm(m.x)} cm left and right, ${fmtCm(m.y)} cm top and bottom.</small>`;
+    const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
+    ppiStd.className = `co-ppi co-ppi--${ppiBand(ppi).level}`;
+    ppiStd.innerHTML = ppiHtml(ppi);
+  }
+  form.querySelectorAll<HTMLElement>("[data-sheet-ppi]").forEach((el) => {
+    const name = el.dataset.sheetPpi as SheetName;
+    const sh = standardSheet(name, orient());
+    const fit = fitImageCm(pxW, pxH, sh, cfg.borderCm);
+    if (!fit || fit.widthCm < 10 || fit.heightCm < 10) { el.innerHTML = `<small>Margin too big</small>`; return; }
+    if (!pricePaperLine({ ...fit, borderCm: cfg.borderCm, quantity: 1, sheet: sh }, paper()).ok) { el.innerHTML = `<small>Too large for this paper</small>`; return; }
+    const ppi = ppiAt(pxW, pxH, fit.widthCm, fit.heightCm);
+    el.innerHTML = `<span class="co-badge co-badge--${ppiBand(ppi).level}">${Math.round(ppi)} PPI</span>`;
+  });
 }
 
 /** An image's choices, from what it saved. */
 function lineOf(it: Item) {
   const s = it.state!;
   const custom = Math.min(BORDER_CUSTOM_MAX_CM, Math.max(BORDER_CUSTOM_MIN_CM, Number(s.borderCustom) || 3));
-  const cfg: PaperOrderConfig = {
-    widthCm: Math.round(Number(s.w) * 10) / 10,
-    heightCm: Math.round(Number(s.h) * 10) / 10,
-    borderCm: borderOf(s.border, custom),
-    quantity: Math.max(1, Math.min(10, Math.floor(Number(s.qty) || 1))),
-  };
+  const cfg = buildConfig({ ...s, border: borderOf(s.border, custom) }, [it.pxW, it.pxH]);
   const pp = data.papers.find((p) => p.id === s.paper) ?? data.papers[0]!;
   let issue = "";
-  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) issue = "Pick a size";
+  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) issue = cfg.sheet ? "The margin leaves no room for the image; pick a smaller margin" : "Pick a size";
   else if (ppiAt(it.pxW, it.pxH, cfg.widthCm, cfg.heightCm) < MIN_ORDER_PPI) issue = "Too large for this image; pick a smaller size";
   else {
     const p = pricePaperLine(cfg, pp);
@@ -652,6 +745,9 @@ function renderOrder() {
   }
   const chosen = radio("delivery") as Delivery | "";
   if (chosen) deliveryBumped = null;
+  // A warning only while its reason still holds: once courier is possible again, ask neutrally.
+  if (deliveryBumped === "size" && dq.courierSGD != null) deliveryBumped = null;
+  if (deliveryBumped === "express" && speed === "standard") deliveryBumped = null;
   const notice = $("[data-delivery-notice]");
   notice.hidden = !!chosen;
   notice.textContent = chosen
@@ -660,8 +756,14 @@ function renderOrder() {
       ? `Standard courier isn't available with express production. Please choose free studio collection or scheduled delivery (${money(dq.scheduledSGD)}).`
       : deliveryBumped === "size"
         ? `Your order is now too wide for standard courier. Please choose free studio collection or scheduled delivery (${money(dq.scheduledSGD)}).`
-        : "Please choose how you'd like to receive your order.";
+        : "Please choose a delivery option.";
   const delivery = (chosen || "self") as Delivery;
+
+  const framing = radio("framing") === "yes";
+  $("[data-framing-note]").hidden = !framing;
+  $("[data-framing-all]").hidden = items.length < 2;
+  $("[data-framing-scope]").hidden = items.length < 2;
+  $("[data-framing-delivery]").hidden = !framing;
 
   const ready = lines.every((l) => !l.issue);
   const price = ready ? pricePaperCart(lines, delivery, speed) : null;
@@ -681,7 +783,7 @@ function renderOrder() {
       return `<div class="co-cart__row ${editing ? "is-editing" : ""}">
         <img src="${l.it.previewUrl}" alt="" />
         <div class="co-cart__info">
-          <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
+          <b>${single ? "" : `${i + 1}. `}${sizeLabel(l.cfg)}${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
           <small>${esc(l.paper.name)} · ${borderLabel(l.cfg)}</small>
           ${status}
         </div>
@@ -716,7 +818,7 @@ function renderOrder() {
   const total = $("[data-total]");
   const firstIssue = lines.findIndex((l) => l.issue);
   if (!price || !price.ok) {
-    const msg = price && !price.ok ? price.message : firstIssue >= 0 ? `${single ? "" : `Image ${firstIssue + 1}: `}${lines[firstIssue]!.issue}.` : "";
+    const msg = price && !price.ok ? price.message : firstIssue >= 0 ? sentence(`${single ? "" : `Image ${firstIssue + 1}: `}${lines[firstIssue]!.issue}`) : "";
     sum.innerHTML = msg ? `<p class="co-error">${esc(msg)}</p>` : "";
     total.textContent = "—";
   } else {
@@ -724,13 +826,14 @@ function renderOrder() {
       lines
         .map((l, i) => {
           const sheet = sheetSizeCm(l.cfg);
-          return `<div><span>${single ? "Paper print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
-             <div class="co-summary__sub"><span>${esc(l.paper.name)} · ${borderLabel(l.cfg)}${l.cfg.borderCm ? ` (${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm sheet)` : ""}</span></div>`;
+          return `<div><span>${single ? "Paper print" : `Image ${i + 1}`}, ${sizeLabel(l.cfg)}${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
+             <div class="co-summary__sub"><span>${esc(l.paper.name)} · ${borderLabel(l.cfg)}${!l.cfg.sheet && l.cfg.borderCm ? ` (${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm sheet)` : ""}</span></div>`;
         })
         .join("") +
       (price.minimumTopUpSGD ? `<div><span>Minimum order top-up (orders start at S$30)</span><b>${money(price.minimumTopUpSGD)}</b></div>` : "") +
       `<div><span>${speed === "standard" ? "Standard production, 3 to 5 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
       (proofOn ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
+      (framing ? `<div class="co-summary__framing"><span>✓ Custom framing quote requested: not included in this payment</span><b></b></div>` : "") +
       (!chosen
         ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>`
         : `<div><span>${delivery === "courier" ? "Courier delivery, rolled in a tube" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`);
@@ -751,7 +854,7 @@ function renderOrder() {
 
   const totalText = price?.ok ? money(price.totalSGD) : "—";
   const dockLabel = single
-    ? `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm · ${lines[0]!.paper.name.replace("Hahnemühle ", "")}`
+    ? `${lines[0]!.cfg.sheet ? lines[0]!.cfg.sheet.name : `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm`} · ${lines[0]!.paper.name.replace("Hahnemühle ", "")}`
     : `${lines.length} images`;
   const label = chosen
     ? `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`
@@ -812,13 +915,8 @@ function renderDeltas(cfg: PaperOrderConfig, current: ReturnType<typeof pricePap
 form.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.name === "bordercustom") borderCustomIn.value = String(borderCustom());
-  if (t.name === "paper" || t.name === "border" || t.name === "bordercustom") {
-    // Keep the chosen size if it still fits; otherwise jump to the new recommendation.
-    const l = limits();
-    const w = Number(wIn.value);
-    const h = Number(hIn.value);
-    if (Math.min(w, h) > l.short || Math.max(w, h) > l.long) pickDefaultSize();
-  }
+  // A size that no longer fits the paper (e.g. after adding a border) is kept, never silently changed:
+  // updateItem explains why and offers the largest size that fits.
   update();
 });
 form.addEventListener("input", (e) => {
@@ -831,6 +929,8 @@ form.addEventListener("input", (e) => {
 const RESERVE_CM = 6;
 
 function scaleFor(cfg: PaperOrderConfig, availW: number, availH: number) {
+  // A fixed sheet fills the stage; otherwise room is kept round the image so a border never rescales it.
+  if (cfg.sheet) return Math.min(availW / (cfg.sheet.widthCm + 8), availH / (cfg.sheet.heightCm + 8));
   const r = Math.max(RESERVE_CM, cfg.borderCm + 1);
   return Math.min(availW / (cfg.widthCm + 2 * r), availH / (cfg.heightCm + 2 * r));
 }
@@ -839,12 +939,17 @@ function scaleFor(cfg: PaperOrderConfig, availW: number, availH: number) {
 function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   const img = previewImg!;
   const label = 34;
-  const overallRoom = cfg.borderCm ? label : 0;
+  const sheet = sheetSizeCm(cfg);
+  const m = marginsCm(cfg);
+  const hasSheet = !!cfg.sheet || cfg.borderCm > 0;
+  const overallRoom = hasSheet ? label : 0;
   const k = scaleFor(cfg, availW - 70 - overallRoom, availH - 60 - overallRoom);
-  const W = cfg.widthCm * k, H = cfg.heightCm * k, b = cfg.borderCm * k;
-  const reserve = Math.max(RESERVE_CM, cfg.borderCm + 1) * k;
-  const cw = Math.round(W + 2 * reserve + label + 10 + overallRoom);
-  const ch = Math.round(H + 2 * reserve + label + 10 + overallRoom);
+  const W = cfg.widthCm * k, H = cfg.heightCm * k, bx = m.x * k, by0 = m.y * k;
+  // Room round the image on each axis: a fixed sheet's own margins plus 4 cm, or the usual reserve.
+  const reserveX = cfg.sheet ? bx + 4 * k : Math.max(RESERVE_CM, cfg.borderCm + 1) * k;
+  const reserveY = cfg.sheet ? by0 + 4 * k : reserveX;
+  const cw = Math.round(W + 2 * reserveX + label + 10 + overallRoom);
+  const ch = Math.round(H + 2 * reserveY + label + 10 + overallRoom);
   const dpr = window.devicePixelRatio || 1;
   const c = document.createElement("canvas");
   c.width = cw * dpr; c.height = ch * dpr;
@@ -857,7 +962,7 @@ function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   x.save();
   x.shadowColor = "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
   x.fillStyle = "#fcfbf8";
-  x.fillRect(fx - b, fy - b, W + 2 * b, H + 2 * b);
+  x.fillRect(fx - bx, fy - by0, W + 2 * bx, H + 2 * by0);
   x.restore();
   x.drawImage(img, fx, fy, W, H);
 
@@ -873,32 +978,34 @@ function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   };
   const hLine = (x0: number, x1: number, y: number) => { x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.moveTo(x0, y - 5); x.lineTo(x0, y + 5); x.moveTo(x1, y - 5); x.lineTo(x1, y + 5); x.stroke(); };
   const vLine = (y0: number, y1: number, xx: number) => { x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx, y1); x.moveTo(xx - 5, y0); x.lineTo(xx + 5, y0); x.moveTo(xx - 5, y1); x.lineTo(xx + 5, y1); x.stroke(); };
-  const ty = fy - b - 16;
+  const ty = fy - by0 - 16;
   hLine(fx, fx + W, ty);
-  tag(`${fmtCm(cfg.widthCm)} cm${cfg.borderCm ? " image" : ""}`, fx + W / 2, ty, false, "#f3f0e9");
-  const tx = fx - b - 16;
+  tag(`${fmtCm(cfg.widthCm)} cm${hasSheet ? " image" : ""}`, fx + W / 2, ty, false, "#f3f0e9");
+  const tx = fx - bx - 16;
   vLine(fy, fy + H, tx);
-  tag(`${fmtCm(cfg.heightCm)} cm${cfg.borderCm ? " image" : ""}`, tx, fy + H / 2, true, "#f3f0e9");
-  if (cfg.borderCm) {
-    const sheet = sheetSizeCm(cfg);
-    const by = fy + H + b + 16;
-    hLine(fx - b, fx + W + b, by);
+  tag(`${fmtCm(cfg.heightCm)} cm${hasSheet ? " image" : ""}`, tx, fy + H / 2, true, "#f3f0e9");
+  if (hasSheet) {
+    const by = fy + H + by0 + 16;
+    hLine(fx - bx, fx + W + bx, by);
     tag(`${fmtCm(sheet.widthCm)} cm sheet`, fx + W / 2, by, false, "#fff");
-    const rx = fx + W + b + 16;
-    vLine(fy - b, fy + H + b, rx);
+    const rx = fx + W + bx + 16;
+    vLine(fy - by0, fy + H + by0, rx);
     tag(`${fmtCm(sheet.heightCm)} cm sheet`, rx, fy + H / 2, true, "#fff");
   }
   return c;
 }
 
 function renderPreview(cfg: PaperOrderConfig) {
-  if (!previewUrl || !previewImg?.complete || !(cfg.widthCm > 0 && cfg.heightCm > 0)) return;
+  if (!previewUrl || !previewImg?.complete) return;
+  if (!(cfg.widthCm > 0 && cfg.heightCm > 0)) { stage.replaceChildren(); caption.textContent = ""; return; }
   const availW = stage.clientWidth || 600;
   const availH = stage.clientHeight || 520;
   const sizeText = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
   const sheet = sheetSizeCm(cfg);
   stage.replaceChildren(drawSheet(cfg, availW, availH));
-  caption.textContent = cfg.borderCm
+  caption.textContent = cfg.sheet
+    ? `${cfg.sheet.name} ${cfg.sheet.orientation} sheet, ${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm: your whole image at ${sizeText}, centred with white margins, on ${paper().name}. Nothing is cropped.`
+    : cfg.borderCm
     ? `${sizeText} image with a ${fmtCm(cfg.borderCm)} cm white border: a ${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm sheet, on ${paper().name}.`
     : `${sizeText} on ${paper().name}, trimmed to the image.`;
 }
@@ -913,7 +1020,7 @@ window.addEventListener("resize", () => file && renderPreview(config()));
 const DRAFT_KEY = "fap-paper-draft";
 const DRAFT_MAX_MS = 6 * 24 * 60 * 60 * 1000;
 type DraftItem = { filePath: string; previewPath: string; fileName: string; bytes: number; pxW: number; pxH: number; uploadedAt: number; state: ItemState };
-type Draft = { v: 1; savedAt: number; items: DraftItem[]; speed: string; delivery: string };
+type Draft = { v: 1; savedAt: number; items: DraftItem[]; speed: string; delivery: string; framing?: string };
 let draftTimer = 0;
 let draftLoaded = false;
 function saveDraftSoon() {
@@ -934,6 +1041,7 @@ function saveDraft() {
       })),
       speed: radio("speed") || "standard",
       delivery: radio("delivery"),
+      framing: radio("framing") || "no",
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   } catch {}
@@ -962,12 +1070,21 @@ if (presetBorder) {
   if (["0", "2", "5"].includes(String(n))) check("border", String(n));
   else if (n) { check("border", "custom"); borderCustomIn.value = String(n); }
 }
+// ?sheet=A3 &orient=landscape opens standard paper sizing.
+let presetOrient: Orientation | null = null;
+const presetSheet = (params.get("sheet") ?? "").toUpperCase();
+if (isSheetName(presetSheet)) {
+  check("sizemode", "standard");
+  check("sheet", presetSheet);
+  if (params.get("orient") === "landscape" || params.get("orient") === "portrait") presetOrient = params.get("orient") as Orientation;
+}
 const sizeMatch = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(params.get("size") ?? "");
 let presetSize: { w: number; h: number } | null =
   sizeMatch && Number(sizeMatch[1]) >= 10 && Number(sizeMatch[2]) >= 10 ? { w: Number(sizeMatch[1]), h: Number(sizeMatch[2]) } : null;
 {
   const bits: string[] = [];
-  if (presetSize) bits.push(`${fmtCm(presetSize.w)} × ${fmtCm(presetSize.h)} cm`);
+  if (isSheetName(presetSheet)) bits.push(`${presetSheet} paper size`);
+  else if (presetSize) bits.push(`${fmtCm(presetSize.w)} × ${fmtCm(presetSize.h)} cm`);
   const pp = data.papers.find((p) => p.id === presetPaper);
   if (pp) bits.push(pp.name);
   if (presetBorder && cleanBorderCm(presetBorder)) bits.push(`${fmtCm(cleanBorderCm(presetBorder))} cm white border`);
@@ -1032,6 +1149,7 @@ $("[data-resume-go]").addEventListener("click", async () => {
   draftLoaded = true;
   if (d.speed) check("speed", d.speed);
   if (d.delivery) check("delivery", d.delivery);
+  if (d.framing === "yes") check("framing", "yes");
   if (items.length) {
     showItem(items[items.length - 1]!);
     track("draft resumed", { images: items.length });
@@ -1089,7 +1207,9 @@ form.addEventListener("change", (e) => {
   else if (t.name === "delivery") track("delivery selected", { delivery: t.value });
   else if (t.name === "speed") track("speed selected", { speed: t.value });
   else if (t.name === "proof" && t.checked) track("proof requested");
-  else if (t.name === "framing" && t.checked) track("framing quote requested");
+  else if (t.name === "framing" && t.value === "yes" && t.checked) track("framing quote requested");
+  else if (t.name === "sizemode") track("size mode selected", { mode: t.value });
+  else if (t.name === "sheet") track("paper size selected", { sheet: t.value });
   else if (t.matches("[data-w], [data-h]")) track("size selected", { size: `${wIn.value}x${hIn.value}` });
 });
 sizesEl.addEventListener("click", (e) => {
@@ -1113,6 +1233,8 @@ form.addEventListener("submit", async (e) => {
     images: lines.length,
     value: Math.round(Number(($("[data-total]").textContent || "").replace(/[^\d.]/g, "")) || 0),
     border: lines.some((l) => l.cfg.borderCm > 0) ? "yes" : "no",
+    sizing: lines.some((l) => l.cfg.sheet) ? "standard" : "fit",
+    framing: radio("framing") === "yes" ? "yes" : "no",
     speed: radio("speed") || "standard",
   });
   try {
@@ -1121,7 +1243,13 @@ form.addEventListener("submit", async (e) => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         items: lines.map((l) => ({
-          ...l.cfg,
+          widthCm: l.cfg.widthCm,
+          heightCm: l.cfg.heightCm,
+          borderCm: l.cfg.borderCm,
+          quantity: l.cfg.quantity,
+          sizeMode: l.cfg.sheet ? "standard" : "fit",
+          sheetName: l.cfg.sheet?.name ?? null,
+          orientation: l.cfg.sheet?.orientation ?? null,
           ...l.it.upload,
           fileName: l.it.file.name,
           pxW: l.it.pxW,
@@ -1131,7 +1259,7 @@ form.addEventListener("submit", async (e) => {
         delivery: radio("delivery") || "self",
         speed: radio("speed") || "standard",
         proof: $<HTMLInputElement>("[data-proof]").checked,
-        framingQuote: $<HTMLInputElement>("[data-framing]").checked,
+        framingQuote: radio("framing") === "yes",
         name: fd.get("name"),
         email: fd.get("email"),
         phone: fd.get("phone"),

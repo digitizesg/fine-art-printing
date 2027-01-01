@@ -30,9 +30,13 @@ import {
 import {
   cleanBorderCm,
   describePaperOrder,
+  fitImageCm,
+  isSheetName,
+  marginsCm,
   pricePaperCart,
   pricePaperLine,
   sheetSizeCm,
+  standardSheet,
   type PaperOrderConfig,
 } from "../../../lib/paper-order";
 import type { PaperFamily } from "../../../data/pricing/paper";
@@ -80,17 +84,25 @@ async function checkItem(
   if (listErr || !original) return "We couldn't find your uploaded image. Please upload it again.";
   const bytes = Number((original.metadata as { size?: number } | null)?.size ?? 0);
 
-  // Configuration
-  const cfg: PaperOrderConfig = {
-    widthCm: Math.round(num("widthCm") * 10) / 10,
-    heightCm: Math.round(num("heightCm") * 10) / 10,
-    borderCm: cleanBorderCm(raw.borderCm),
-    quantity: Math.floor(num("quantity")),
-  };
+  // Configuration. Fit sizing: the image size, with any border added outside.
+  // Standard sizing: a fixed sheet; we fit the whole image inside it ourselves
+  // (never trusting the browser's numbers), keeping the minimum margin.
+  const borderCm = cleanBorderCm(raw.borderCm);
+  const quantity = Math.floor(num("quantity"));
+  let cfg: PaperOrderConfig;
+  if (raw.sizeMode === "standard") {
+    if (!isSheetName(raw.sheetName)) return "Please pick the paper size again.";
+    const sheet = standardSheet(raw.sheetName, raw.orientation === "landscape" ? "landscape" : "portrait");
+    const fit = fitImageCm(pxW, pxH, sheet, borderCm);
+    if (!fit) return `A ${borderCm} cm margin leaves no room on ${sheet.name}. Pick a smaller margin.`;
+    cfg = { ...fit, borderCm, quantity, sheet };
+  } else {
+    cfg = { widthCm: Math.round(num("widthCm") * 10) / 10, heightCm: Math.round(num("heightCm") * 10) / 10, borderCm, quantity };
+  }
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return `Quantity 1 to ${MAX_QUANTITY}, please.`;
-  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return "The smallest print is 10 cm on each side.";
+  if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return cfg.sheet ? "With this margin the image would be under 10 cm. Pick a smaller margin or a larger sheet." : "The smallest print is 10 cm on each side.";
   // We print the whole image, uncropped, so the size must keep its shape.
-  if (!matchesFileShape(pxW, pxH, cfg.widthCm, cfg.heightCm)) return "That size doesn't match your image's shape. Please pick the size again.";
+  if (!cfg.sheet && !matchesFileShape(pxW, pxH, cfg.widthCm, cfg.heightCm)) return "That size doesn't match your image's shape. Please pick the size again.";
   const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
   if (ppi < MIN_ORDER_PPI - 0.5) {
     return `At this size your image is only ${Math.round(ppi)} PPI. Pick a smaller size, or WhatsApp us to talk it through.`;
@@ -144,8 +156,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   const email = str("email", 254);
   const phone = str("phone", 40);
   const framingQuote = b.framingQuote === true || b.framingQuote === "true";
-  const typedNotes = str("notes", 2000);
-  const notes = [framingQuote ? "Would like a framing quote for this print." : "", typedNotes].filter(Boolean).join("\n\n");
+  const notes = str("notes", 2000);
   if (!name) return bad("Please add your name.");
   if (!/.+@.+\..+/.test(email)) return bad("Please add a valid email.");
   if (phone.replace(/\D/g, "").length < 6) return bad("Please add a phone number we can reach you on.");
@@ -228,6 +239,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
         customer_email: email,
         line_items: stripeLineItems,
         shipping_address_collection: deliveryMethod === "local" ? { allowed_countries: ["SG"] } : undefined,
+        // Shown on Stripe's payment page, above the Pay button.
+        custom_text: framingQuote ? { submit: { message: "Custom framing quote requested: not included in this payment. We'll send a framing quote separately." } } : undefined,
         success_url: `${url.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${url.origin}/print-on-paper/order`,
         metadata: {
@@ -238,6 +251,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           delivery_name: deliveryName ?? "",
           speed,
           proof: proof ? "yes" : "no",
+          framing_quote: framingQuote ? "yes" : "no",
           flags,
         },
       },
@@ -267,6 +281,10 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     ...(proof
       ? [{ kind: "service", artworkTitle: "Digital proof before printing", artworkArtist: null, description: "We'll email you a proof to approve before we print.", quantity: 1, unitPriceSGD: 0 }]
       : []),
+    // An order-level request, covering every print in the order; staff see it in the order and the emails.
+    ...(framingQuote
+      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
+      : []),
   ];
 
   // This row must exist: it's the only place the file paths are kept. If it can't be written, stop before they pay.
@@ -295,8 +313,14 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
         config: {
           paperSlug: it.paper.slug,
           paperName: it.paper.name,
+          sizingMode: it.cfg.sheet ? "standard" : "fit",
+          sheetName: it.cfg.sheet?.name ?? null,
+          orientation: it.cfg.sheet?.orientation ?? (it.cfg.widthCm >= it.cfg.heightCm ? "landscape" : "portrait"),
+          imageSizeCm: { widthCm: it.cfg.widthCm, heightCm: it.cfg.heightCm },
           borderCm: it.cfg.borderCm,
           sheetSizeCm: sheetSizeCm(it.cfg),
+          marginsCm: marginsCm(it.cfg),
+          crop: false,
           ppi: Math.round(it.ppi),
           priceLines: it.priceLines,
           deliveryOption,
