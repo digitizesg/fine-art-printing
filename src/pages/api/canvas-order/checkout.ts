@@ -102,6 +102,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   if (cfg.fileWrapCm) cfg.wrap = "image";
   if (!FINISHINGS.includes(cfg.finishing)) return bad("Pick a finishing.");
   if (!WRAPS.includes(cfg.wrap)) cfg.wrap = "mirror";
+  // Float frames hide the sides, so image wrap isn't offered there (unless the file has its own wrap).
+  if (cfg.finishing === "float" && cfg.wrap === "image" && !cfg.fileWrapCm) cfg.wrap = "mirror";
   cfg.edgeColour = cfg.wrap === "colour" ? cleanHexColour(b.edgeColour) : null;
   if (cfg.wrap === "colour" && !cfg.edgeColour && cfg.finishing !== "rolled") return bad("Pick a colour for the edges.");
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return bad(`Quantity 1 to ${MAX_QUANTITY}, please.`);

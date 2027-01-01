@@ -146,9 +146,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             </dialog>
             <div data-wrap-row>
               <h3 class="co-sub">Edges</h3>
+              <p class="co-help" data-float-edge-hint hidden>In a float frame the sides only show through the shadow gap, so your whole photo stays on the front. Mirror or black edges work best.</p>
               <div class="co-options co-options--4">
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Sides mirror your edges; the whole photo stays on the front.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>Your photo continues round; its outer 2.5–4 cm is on the sides.</small></span></label>
+                <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>Your photo continues round; its outer 2.5–4 cm is on the sides.</small></span></label>
                 <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><b>Colour edges</b><small>Plain sides in any colour you like; the whole photo stays on the front.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
@@ -734,6 +735,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       if (f) el.style.background = `linear-gradient(135deg, ${frameLook(f).light}, ${frameLook(f).face} 45%, ${frameLook(f).dark})`;
     });
     $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
+    // Float frame: the sides barely show, so image wrap would only lose part of the photo.
+    const isFloat = finishing() === "float";
+    $("[data-image-wrap-opt]").hidden = isFloat;
+    $("[data-float-edge-hint]").hidden = !isFloat;
+    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat);
+    if (isFloat && radio("wrap") === "image") {
+      form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
+    }
     $("[data-edge-row]").hidden = radio("wrap") !== "colour";
 
     let cfg = config();
