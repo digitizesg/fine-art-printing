@@ -548,16 +548,82 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   /** Room kept round the canvas in every view, so changing finishing never rescales it. */
   const RESERVE_CM = 3.8 + FLOAT_GAP_CM + FLOAT_LIP_CM;
 
-  /** A rough on-screen colour for a float frame, from its name. */
-  function frameColour(label: string): string {
-    const l = label.toLowerCase();
-    if (l.includes("white")) return "#efece4";
-    if (l.includes("black")) return "#1f1f1f";
-    if (l.includes("walnut") || l.includes("dark") || l.includes("brown")) return "#5b3b24";
-    if (l.includes("gold")) return "#b8963e";
-    if (l.includes("silver") || l.includes("grey") || l.includes("gray")) return "#a7a7a7";
-    if (l.includes("oak") || l.includes("natural") || l.includes("wood")) return "#c59b6a";
-    return "#8b6b4a";
+  /**
+   * On-screen look of each float frame, sampled from the frame's own sample
+   * photo (public/photos/float-frames and the Gold photo in admin): the face
+   * colour, its lit outer edge and shaded inner edge, and whether it is wood.
+   */
+  type FrameLook = { face: string; light: string; dark: string; grain: boolean };
+  const FRAME_LOOKS: Record<string, FrameLook> = {
+    "smooth-white": { face: "#eae9e6", light: "#f4f3f1", dark: "#d3d1cd", grain: false },
+    "smooth-black": { face: "#1f2025", light: "#2c2d33", dark: "#131418", grain: false },
+    champagne: { face: "#aea094", light: "#c4b8ad", dark: "#8f8173", grain: false },
+    "glossy-light-brown-pine": { face: "#e2bb91", light: "#efd1ae", dark: "#b88c62", grain: true },
+    "natural-brown-oak": { face: "#d6a475", light: "#e6bd92", dark: "#a97b50", grain: true },
+    "natural-dark-brown-oak": { face: "#5a4943", light: "#6f5a53", dark: "#3f322e", grain: true },
+    "natural-black-oak": { face: "#35333a", light: "#45424a", dark: "#242228", grain: true },
+    gold: { face: "#8d6a35", light: "#bfa169", dark: "#5e4218", grain: false },
+  };
+  /** Look for a frame: by its id, else a best guess from its name (for frames added later). */
+  function frameLook(fr: FrameOpt): FrameLook {
+    if (FRAME_LOOKS[fr.id]) return FRAME_LOOKS[fr.id]!;
+    const l = fr.label.toLowerCase();
+    const key =
+      l.includes("white") ? "smooth-white" :
+      l.includes("black") ? (l.includes("oak") ? "natural-black-oak" : "smooth-black") :
+      l.includes("dark") ? "natural-dark-brown-oak" :
+      l.includes("gold") ? "gold" :
+      l.includes("champagne") || l.includes("silver") ? "champagne" :
+      l.includes("pine") ? "glossy-light-brown-pine" : "natural-brown-oak";
+    return FRAME_LOOKS[key]!;
+  }
+
+  /** Draw a float frame round (fx, fy, W, H): mitred arms shaded light outside to dark inside, with grain for wood. */
+  function drawFrame(x: CanvasRenderingContext2D, fx: number, fy: number, W: number, H: number, lip: number, gap: number, look: FrameLook) {
+    const o = gap + lip;
+    const L = fx - o, T = fy - o, R = fx + W + o, B = fy + H + o; // outer
+    const l = fx - gap, t = fy - gap, r = fx + W + gap, b = fy + H + gap; // inner (frame meets the gap)
+    x.save();
+    x.shadowColor = "rgba(0,0,0,.28)"; x.shadowBlur = 20; x.shadowOffsetY = 8;
+    x.fillStyle = look.face;
+    x.fillRect(L, T, R - L, B - T);
+    x.restore();
+    const arms: [number[][], [number, number, number, number]][] = [
+      [[[L, T], [R, T], [r, t], [l, t]], [0, T, 0, t]], // top
+      [[[R, T], [R, B], [r, b], [r, t]], [R, 0, r, 0]], // right
+      [[[R, B], [L, B], [l, b], [r, b]], [0, B, 0, b]], // bottom
+      [[[L, B], [L, T], [l, t], [l, b]], [L, 0, l, 0]], // left
+    ];
+    arms.forEach(([pts, [x0, y0, x1, y1]], i) => {
+      x.save();
+      x.beginPath(); pts.forEach(([px, py], j) => (j ? x.lineTo(px!, py!) : x.moveTo(px!, py!))); x.closePath(); x.clip();
+      const g = x.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, look.light); g.addColorStop(0.45, look.face); g.addColorStop(1, look.dark);
+      x.fillStyle = g; x.fillRect(L, T, R - L, B - T);
+      if (look.grain) {
+        // Fine lines running along the arm, a little uneven, like the oak and pine samples.
+        const horiz = i % 2 === 0;
+        let seed = 7 + i * 13;
+        const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+        x.lineWidth = 0.6;
+        for (let n = 0; n < lip * 1.6; n++) {
+          const p = rnd();
+          x.strokeStyle = `rgba(${rnd() < 0.5 ? "0,0,0" : "255,255,255"},${0.05 + rnd() * 0.08})`;
+          x.beginPath();
+          if (horiz) { const y = i === 0 ? T + p * lip : B - p * lip; x.moveTo(L, y); x.bezierCurveTo(L + (R - L) / 3, y + (rnd() - 0.5) * 1.5, L + (2 * (R - L)) / 3, y + (rnd() - 0.5) * 1.5, R, y); }
+          else { const xx = i === 1 ? R - p * lip : L + p * lip; x.moveTo(xx, T); x.bezierCurveTo(xx + (rnd() - 0.5) * 1.5, T + (B - T) / 3, xx + (rnd() - 0.5) * 1.5, T + (2 * (B - T)) / 3, xx, B); }
+          x.stroke();
+        }
+      }
+      x.restore();
+    });
+    // Mitre lines and a fine outer edge.
+    x.strokeStyle = "rgba(0,0,0,.14)"; x.lineWidth = 0.8;
+    x.beginPath(); x.moveTo(L, T); x.lineTo(l, t); x.moveTo(R, T); x.lineTo(r, t); x.moveTo(R, B); x.lineTo(r, b); x.moveTo(L, B); x.lineTo(l, b); x.stroke();
+    x.strokeStyle = "rgba(0,0,0,.2)"; x.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1);
+    // The dark float gap.
+    x.fillStyle = "#151515";
+    x.fillRect(l, t, r - l, b - t);
   }
 
   /** Pixels per cm for a print of this size: depends on the size only, never on finishing. */
@@ -571,7 +637,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
    * wraps round the sides (mirrored, image, or plain colour); the corners
    * are folded away behind.
    */
-  function drawLayout(cfg: ReturnType<typeof config>, availW: number, availH: number, frameCol = "") {
+  function drawLayout(cfg: ReturnType<typeof config>, availW: number, availH: number, look: FrameLook | null = null) {
+    const frameCol = look?.face ?? "";
     const img = previewImg!;
     const fin = cfg.finishing;
     const wrap: WrapStyle = cfg.wrap;
@@ -595,19 +662,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const fx = label + (cw - label - W) / 2 - 5, fy = label + (ch - label - H) / 2 - 5;
     const iw = img.naturalWidth, ih = img.naturalHeight;
 
-    if (frameCol) {
-      const gap = FLOAT_GAP_CM * k, lip = FLOAT_LIP_CM * k, o = gap + lip;
-      x.save();
-      x.shadowColor = "rgba(0,0,0,.28)"; x.shadowBlur = 20; x.shadowOffsetY = 8;
-      x.fillStyle = frameCol;
-      x.fillRect(fx - o, fy - o, W + 2 * o, H + 2 * o);
-      x.restore();
-      // A hint of depth on the frame face, then the dark float gap.
-      x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 1;
-      x.strokeRect(fx - o + 0.5, fy - o + 0.5, W + 2 * o - 1, H + 2 * o - 1);
-      x.fillStyle = "#151515";
-      x.fillRect(fx - gap, fy - gap, W + 2 * gap, H + 2 * gap);
-    }
+    if (look) drawFrame(x, fx, fy, W, H, FLOAT_LIP_CM * k, FLOAT_GAP_CM * k, look);
     x.save();
     x.shadowColor = frameCol ? "transparent" : "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
     x.fillStyle = "#fff";
@@ -700,14 +755,15 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const sideCm = SIDE_CM[fin] ?? 0;
     const fr = frame();
     const float = fin === "float" && fr;
-    const frameCol = float ? frameColour(fr.label) : "";
+    const look = float ? frameLook(fr) : null;
+    const frameCol = look?.face ?? "";
     const availW = stage.clientWidth || 600;
     const availH = stage.clientHeight || 520;
     const url = `url('${previewUrl}')`;
     const sizeText = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
 
     if (view === "front") {
-      stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, frameCol));
+      stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, look));
       const sides =
         fin === "rolled" ? "" :
         wrap === "image" ? "The outer edge of your photo wraps round the sides, so keep faces and lettering inside the dashed line." :
@@ -745,7 +801,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       const front = wrap === "image" ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`;
       stage.innerHTML = `
         <div class="co-wall" style="width:${wallW * k}px;height:${wallH * k}px">
-          <div class="co-wall__art" style="width:${outerW * k}px;height:${outerH * k}px;bottom:${bottom * k}px;${float ? `background:${frameCol};` : ""}">
+          <div class="co-wall__art" style="width:${outerW * k}px;height:${outerH * k}px;bottom:${bottom * k}px;${float ? `background:linear-gradient(135deg, ${look!.light}, ${look!.face} 45%, ${look!.dark});` : ""}">
             <div style="position:absolute;inset:${inset}px;${float ? `box-shadow:0 0 0 ${Math.max(1, FLOAT_GAP_CM * k)}px #1a1a1a;` : ""}${front}"></div>
           </div>
           <div class="co-sofa" style="width:${sofaW * k}px;height:${sofaH * k}px">
@@ -782,8 +838,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       const fd = d + 0.5 * k;
       inner = `
         <div class="co-face" style="width:${oW}px;height:${oH}px;box-shadow:inset 0 0 0 ${lip}px ${frameCol}, inset 0 0 0 ${lip + gap}px #141414, 14px 18px 26px rgba(0,0,0,.22)"></div>
-        <div class="co-face co-face--side" style="left:${oW}px;width:${fd}px;height:${oH}px;transform-origin:left;transform:rotateY(90deg);background:${frameCol}"></div>
-        <div class="co-face co-face--top" style="top:${-fd}px;width:${oW}px;height:${fd}px;transform-origin:bottom;transform:rotateX(90deg);background:${frameCol}"></div>
+        <div class="co-face co-face--side" style="left:${oW}px;width:${fd}px;height:${oH}px;transform-origin:left;transform:rotateY(90deg);background:${look?.dark}"></div>
+        <div class="co-face co-face--top" style="top:${-fd}px;width:${oW}px;height:${fd}px;transform-origin:bottom;transform:rotateX(90deg);background:${look?.light}"></div>
         <div style="position:absolute;left:${gap + lip}px;top:${gap + lip}px;transform-style:preserve-3d;transform:translateZ(${-0.2 * k}px)">${canvasBox}</div>`;
     }
     stage.innerHTML = `<div class="co-3d"><div class="co-3d__box" style="width:${oW}px;height:${oH}px">${inner}</div></div>`;
