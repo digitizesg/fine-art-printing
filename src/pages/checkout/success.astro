@@ -3,6 +3,7 @@ export const prerender = false;
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Eyebrow from "../../components/Eyebrow.astro";
 import { business } from "../../data/business";
+import Stripe from "stripe";
 import { createSupabaseAdminClient } from "../../lib/supabase-server";
 
 // Anyone with an order's stripe_session_id can hit this page. Session
@@ -15,20 +16,32 @@ const sessionId = Astro.url.searchParams.get("session_id");
 let reference: string | null = null;
 let deliveryMethod: "self" | "local" | null = null;
 let totalSGD: number | null = null;
-let kind: "shop" | "custom_payment" | "valuation" | null = null;
+let kind: "shop" | "custom_payment" | "valuation" | "canvas_print" | null = null;
+// Conversions only count a session Stripe says is paid (or an order the webhook already marked paid).
+let paid = false;
 
 if (sessionId) {
   const supabase = createSupabaseAdminClient();
   if (supabase) {
     const { data } = await supabase
       .from("orders")
-      .select("reference, delivery_method, total_sgd, kind")
+      .select("reference, delivery_method, total_sgd, kind, status")
       .eq("stripe_session_id", sessionId)
       .maybeSingle();
     reference = data?.reference ?? null;
     deliveryMethod = (data?.delivery_method as "self" | "local") ?? null;
     totalSGD = data?.total_sgd != null ? Number(data.total_sgd) : null;
     kind = (data?.kind as typeof kind) ?? null;
+    paid = data?.status === "paid";
+  }
+  const stripeKey = import.meta.env.STRIPE_SECRET_KEY;
+  if (!paid && reference && stripeKey) {
+    try {
+      const session = await new Stripe(stripeKey).checkout.sessions.retrieve(sessionId);
+      paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+    } catch {
+      paid = false;
+    }
   }
 }
 
@@ -89,7 +102,10 @@ const description = "Thanks for your order at Fine Art Printing.";
     </div>
   </section>
 
-  {sessionId && reference && (
+  {sessionId && reference && kind === "canvas_print" && (
+    <script is:inline>try { localStorage.removeItem("fap-canvas-draft") } catch (e) {}</script>
+  )}
+  {sessionId && reference && paid && (
     <script is:inline define:vars={{ kind, reference, totalSGD }}>
       // Conversion event for GTM/GA4. Fires only on a real completed payment
       // (Stripe redirects here with a session_id that resolves to a paid
@@ -104,7 +120,7 @@ const description = "Thanks for your order at Fine Art Printing.";
         else sessionStorage.setItem(guardKey, '1')
       } catch (e) {}
       if (fire) {
-        if (kind === 'shop') {
+        if (kind === 'shop' || kind === 'canvas_print') {
           window.dataLayer.push({ ecommerce: null }) // clear any prior ecommerce object
           window.dataLayer.push({
             event: 'purchase',
@@ -128,9 +144,11 @@ const description = "Thanks for your order at Fine Art Printing.";
         // Vercel Web Analytics (insights dashboard): the order type only, no
         // reference or amount. fapTrack is defined further down the page, so
         // it is queued until the page has loaded.
-        var orderType = kind === 'shop' ? 'Shop order' : kind === 'valuation' ? 'Valuation' : 'Custom payment'
+        var orderType = kind === 'shop' ? 'Shop order' : kind === 'canvas_print' ? 'Canvas order' : kind === 'valuation' ? 'Valuation' : 'Custom payment'
         window.addEventListener('DOMContentLoaded', function () {
           if (window.fapTrack) window.fapTrack('Order placed', { type: orderType })
+          // Canvas funnel: the last step, with the order value (no reference or personal details).
+          if (kind === 'canvas_print' && window.fapTrack) window.fapTrack('Canvas order: purchase completed', { value: Math.round(Number(totalSGD) || 0) })
         })
         // OpenAI (ChatGPT) Ads: every paid order counts as a purchase.
         // amount is in cents, matching OpenAI's example (2599 = 25.99).

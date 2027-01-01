@@ -8,7 +8,6 @@
  */
 export const prerender = true;
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import Eyebrow from "../../components/Eyebrow.astro";
 import { listCanvases } from "../../lib/canvases";
 import { listFloatFrames } from "../../lib/float-frames";
 import { business } from "../../data/business";
@@ -73,23 +72,38 @@ const icons: Record<string, string> = {
   noindex
 >
   <section class="bg-white">
-    <div class="mx-auto max-w-[1180px] px-6 pt-14 pb-24 md:pt-20">
+    <div class="mx-auto max-w-[1180px] px-6 pt-6 pb-24 md:pt-8">
       <p class="text-[15.5px] text-muted">
         <a href="/canvas-printing" class="hover:text-ink hover:underline underline-offset-2">Canvas printing</a>
         <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
         <span class="text-ink">Order online</span>
       </p>
-      <Eyebrow class="mt-5">Order online</Eyebrow>
-      <h1 class="mt-3 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
-        Print your image on canvas.
-      </h1>
-      <p class="mt-5 max-w-[680px] text-[19px] leading-relaxed text-muted">
-        Upload your image and we'll check how large it can print sharply. Choose a size and finishing, pay online,
-        and we'll be in touch when it's ready.
-      </p>
+      <div class="co-hero">
+        <div>
+          <h1 class="mt-4 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
+            Print your image on canvas.
+          </h1>
+          {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> <span>(30 × 20 cm, stretched)</span></p>}
+          <p class="co-hero__intro">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</p>
+        </div>
+        <div class="co-hero__ctas" data-hero-ctas>
+          <button type="button" class="co-cta" data-hero-upload>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5v3.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
+            Upload your image
+          </button>
+          <button type="button" class="co-cta co-cta--ghost" data-hero-sample>Explore sizes &amp; prices</button>
+          <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a>
+        </div>
+      </div>
 
       <script type="application/json" id="co-data" set:html={JSON.stringify(data)} />
 
+      <div class="co-proofline">
+        <p class="co-made"><b>{printsMade}</b> prints made in our Singapore studio</p>
+        <a class="co-rating" href={business.googleReviewsUrl} target="_blank" rel="noopener">
+          <span class="co-rating__stars" aria-hidden="true">★★★★★</span> Rated {rating}
+        </a>
+      </div>
       <ul class="co-promises" aria-label="Why order from us">
         {promises.map((p) => (
           <li>
@@ -98,17 +112,18 @@ const icons: Record<string, string> = {
           </li>
         ))}
       </ul>
-      <div class="co-proofline">
-        <p class="co-made"><b>{printsMade}</b> prints made in our Singapore studio</p>
-        <a class="co-rating" href={business.googleReviewsUrl} target="_blank" rel="noopener">
-          <span class="co-rating__stars" aria-hidden="true">★★★★★</span> Rated {rating}
-        </a>
-      </div>
 
       <form class="co-layout" data-co novalidate>
        <div class="co">
         <!-- 1. Upload -->
         <section class="co-step">
+          <div class="co-resume" data-resume hidden>
+            <p><b>Welcome back.</b> <span data-resume-text></span></p>
+            <div>
+              <button type="button" class="co-own" data-resume-go>Resume your order</button>
+              <button type="button" class="co-link" data-resume-new>Start a new order</button>
+            </div>
+          </div>
           <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Start here: upload your image</span></h2>
           <label class="co-drop" data-drop>
             <input type="file" accept="image/jpeg,image/png" class="co-vh" data-file aria-label="Choose your image to upload" />
@@ -117,11 +132,7 @@ const icons: Record<string, string> = {
             <span class="co-drop__main">or drag and drop it here</span>
             <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
           </label>
-          <div class="co-explore" data-explore>
-            <span class="co-explore__or">or</span>
-            <button type="button" class="co-explore__btn" data-sample>Explore sizes and prices first</button>
-            <p>Try every option with our sample image{fromPrice && <>. Canvas prints from <b>{fromPrice}</b> (30 × 20 cm, stretched)</>}.</p>
-          </div>
+          <span data-explore hidden></span>
           <p class="co-private" data-private>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
             <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically after 7 days.</span>
@@ -204,12 +215,20 @@ const icons: Record<string, string> = {
           <!-- 3. Canvas + finishing -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
+            <div class="co-packs" data-packs>
+              <p class="co-packs__label">Not sure? Start with one of these, then change anything you like:</p>
+              <div class="co-packs__row">
+                <button type="button" class="co-pack" data-pack="everyday"><b>Everyday Canvas</b><small>Datajet Polycotton · stretched 1"</small><em data-pack-price="everyday"></em></button>
+                <button type="button" class="co-pack" data-pack="fineart"><b>Fine Art Canvas</b><small>Hahnemühle Daguerre · stretched 1"</small><em data-pack-price="fineart"></em></button>
+                <button type="button" class="co-pack" data-pack="gallery"><b>Gallery Canvas</b><small>Hahnemühle Daguerre · float frame</small><em data-pack-price="gallery"></em></button>
+              </div>
+            </div>
             <p class="co-help co-help--tight">All five print beautifully. Each step up in price buys a finer surface and richer detail; <b>Daguerre</b> is our pick for photographs and artwork you want to look their best.</p>
             <p class="co-assure"><b>Varnish included.</b> Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus.</p>
             <div class="co-options" data-canvases></div>
 
             <h3 class="co-sub">Finishing</h3>
-            <p class="co-help co-help--tight">Stretched and framed in our own studio in Singapore, on solid pine bars.</p>
+            <p class="co-help co-help--tight">Stretched and framed in our own studio in Singapore on solid pine bars, with extra corner reinforcement, and cross bars added on larger pieces, for a canvas that stays flat and true.</p>
             <div class="co-options co-options--4">
               <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M10 8h36v30H10z" fill="#e9e4da"/><path d="M46 8l6 -3v30l-6 3z" fill="#c9c0b0"/><path d="M10 8l6-3h36l-6 3z" fill="#f3efe7"/><path d="M14 30c8-10 14-4 20-12s10 0 12 4v16H10z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1"</b><small>About 2.5 cm deep. Classic gallery profile, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
               <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 10h34v30H8z" fill="#e9e4da"/><path d="M42 10l11-5v30l-11 5z" fill="#c9c0b0"/><path d="M8 10l11-5h34l-11 5z" fill="#f3efe7"/><path d="M12 32c8-10 12-4 18-12s10 0 12 4v16H8z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1.5"</b><small>About 3.8 cm deep. Bolder, more contemporary sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
@@ -276,6 +295,7 @@ const icons: Record<string, string> = {
             </div>
 
             <h3 class="co-sub">Delivery</h3>
+            <p class="co-notice" data-delivery-notice role="status" hidden></p>
             <div class="co-options co-options--delivery">
               <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></small><em class="co-delta">Free</em></span></label>
               <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered to you once it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
@@ -338,11 +358,13 @@ const icons: Record<string, string> = {
           <p class="co-preview__note">A guide to the look and scale. Colours on screen vary; we print from your original file.</p>
           <div class="co-dock" data-dock hidden>
             <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
+            <a class="co-wa-mini" href={business.whatsappLink} target="_blank" rel="noopener" aria-label="Questions? WhatsApp us"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></a>
             <button type="button" class="co-dock__btn" data-go-checkout>Continue to checkout</button>
           </div>
         </aside>
         <div class="co-mbar" data-mbar hidden>
           <div><span data-mbar-label>Total</span><b data-mbar-total>—</b></div>
+          <a class="co-wa-mini" href={business.whatsappLink} target="_blank" rel="noopener" aria-label="Questions? WhatsApp us"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></a>
           <button type="button" data-go-checkout>Continue</button>
         </div>
       </form>
@@ -515,6 +537,10 @@ const icons: Record<string, string> = {
     state: ItemState | null;
     /** Our sample image, for exploring before uploading: can't be ordered. */
     sample?: boolean;
+    /** File size, for an image restored from a saved draft (its File is a stand-in). */
+    bytes?: number;
+    /** When it finished uploading (ms), so a draft knows when the file will be cleaned up. */
+    uploadedAt?: number;
   };
   /** Funnel events for /admin/insights (Vercel Analytics). Never personal details, file names or images. */
   const track = (name: string, data: Record<string, string | number> = {}) => {
@@ -522,6 +548,8 @@ const icons: Record<string, string> = {
   };
   track("viewed");
   let summaryInView = false;
+  /** Why the delivery choice was cleared (courier stopped being possible), until they choose again. */
+  let deliveryBumped: "express" | "size" | null = null;
   let typing = false;
   const items: Item[] = [];
   let cur: Item | null = null;
@@ -783,7 +811,7 @@ const icons: Record<string, string> = {
     $("[data-file-name]").textContent = it.sample ? "Sample image" : it.file.name;
     $("[data-file-sub]").textContent = it.sample
       ? "Explore sizes, canvases, frames and prices. Upload your own image when you're ready to order; your choices carry over."
-      : `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${(it.file.size / 1024 / 1024).toFixed(1)} MB`;
+      : `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${((it.bytes ?? it.file.size) / 1024 / 1024).toFixed(1)} MB`;
     renderUploadStatus(it);
     renderPhotoSwatches(it);
     drop.hidden = true;
@@ -843,7 +871,14 @@ const icons: Record<string, string> = {
     showItem(it);
     track("sample mode");
   }
-  $("[data-sample]").addEventListener("click", startSample);
+  document.querySelector("[data-hero-sample]")!.addEventListener("click", () => {
+    if (!items.length) startSample();
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.querySelector("[data-hero-upload]")!.addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
   $("[data-use-own]").addEventListener("click", () => {
     replacing = cur;
     fileInput.value = "";
@@ -870,6 +905,7 @@ const icons: Record<string, string> = {
       });
       it.upload = { filePath: j.filePath, previewPath: j.previewPath };
       it.uploadDone = true;
+      it.uploadedAt = Date.now();
       it.progress = 1;
       track("upload completed");
     } catch (e) {
@@ -1149,6 +1185,7 @@ const icons: Record<string, string> = {
 
     const price = blocker ? null : priceCanvasOrder({ ...cfg, delivery: "self" }, canvas(), frame());
     renderDeltas(cfg, price);
+    renderPacks();
     renderPreview(cfg);
   }
 
@@ -1193,6 +1230,8 @@ const icons: Record<string, string> = {
     $("[data-add-help]").hidden = addBtn.hidden || items.length > 1;
     if (!items.length) {
       $("[data-dock]").hidden = true;
+      document.body.classList.remove("co-active");
+      (document.querySelector("[data-hero-ctas]") as HTMLElement).hidden = false;
       syncMobileBar();
       return;
     }
@@ -1222,8 +1261,24 @@ const icons: Record<string, string> = {
     $("[data-scheduled-text]").textContent = dq.oversized
       ? "For pieces over 230 × 120 cm. Choose a date and time; we'll arrange it with you."
       : "Choose a date and time; we'll arrange it with you.";
-    if (courierInput.checked && courierInput.disabled) check("delivery", "scheduled");
-    const delivery = (radio("delivery") || "self") as Delivery;
+    // Courier no longer possible (express, or too large): never switch to a dearer option for them.
+    // Clear the choice and ask, and hold checkout until they pick.
+    if (courierInput.checked && courierInput.disabled) {
+      courierInput.checked = false;
+      deliveryBumped = speed !== "standard" ? "express" : "size";
+    }
+    const chosen = radio("delivery") as Delivery | "";
+    if (chosen) deliveryBumped = null;
+    const notice = $("[data-delivery-notice]");
+    notice.hidden = !!chosen;
+    notice.textContent = chosen
+      ? ""
+      : deliveryBumped === "express"
+        ? `Standard courier isn't available with express production. Please choose free studio collection or scheduled delivery (${money(dq.scheduledSGD)}).`
+        : deliveryBumped === "size"
+          ? `Your order is now too large for standard courier. Please choose free studio collection or scheduled delivery (${money(dq.scheduledSGD)}).`
+          : "Please choose how you'd like to receive your order.";
+    const delivery = (chosen || "self") as Delivery;
 
     const ready = lines.every((l) => !l.issue);
     const price = ready ? priceCanvasCart(lines, delivery, speed) : null;
@@ -1298,15 +1353,17 @@ const icons: Record<string, string> = {
           .join("") +
         `<div><span>${speed === "standard" ? "Standard production, 5 to 7 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
         (proof ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
-        `<div><span>${delivery === "courier" ? "Courier delivery" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${
+        (!chosen ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>` : `<div><span>${delivery === "courier" ? "Courier delivery" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${
           price.deliverySGD ? money(price.deliverySGD) : "Free"
-        }</b></div>`;
+        }</b></div>`);
       total.textContent = money(price.totalSGD);
     }
     const allUploaded = items.every((it) => it.uploadDone);
-    payBtn.disabled = hasSample || !allUploaded || !price?.ok;
+    payBtn.disabled = hasSample || !allUploaded || !price?.ok || !chosen;
     payBtn.textContent = hasSample
       ? "Upload your own image to order"
+      : !chosen
+        ? "Choose a delivery option"
       : !allUploaded
         ? "Waiting for upload…"
         : price?.ok
@@ -1328,6 +1385,9 @@ const icons: Record<string, string> = {
       b.textContent = hasSample ? "Upload your image" : b.closest("[data-mbar]") ? "Continue" : "Continue to checkout";
     });
     syncMobileBar();
+    saveDraftSoon();
+    document.body.classList.toggle("co-active", items.length > 0);
+    (document.querySelector("[data-hero-ctas]") as HTMLElement).hidden = items.length > 0;
   }
 
   /**
@@ -1865,6 +1925,154 @@ const icons: Record<string, string> = {
   });
   window.addEventListener("resize", () => file && renderPreview(config()));
 
+  /* ---------- saved draft: resume an unfinished order ----------
+   * Kept in this browser only: the choices and the private storage paths of
+   * uploads already made, plus file name, size and pixel dimensions. Never
+   * the image itself or any contact details. Uploads are cleaned up after 7
+   * days, so a draft only keeps images uploaded in the last 6.
+   */
+  const DRAFT_KEY = "fap-canvas-draft";
+  const DRAFT_MAX_MS = 6 * 24 * 60 * 60 * 1000;
+  type DraftItem = {
+    filePath: string; previewPath: string; fileName: string; bytes: number; pxW: number; pxH: number;
+    uploadedAt: number; state: ItemState;
+  };
+  type Draft = { v: 1; savedAt: number; items: DraftItem[]; speed: string; delivery: string };
+  let draftTimer = 0;
+  let draftLoaded = false; // don't overwrite a waiting draft before they choose
+  function saveDraftSoon() {
+    clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(saveDraft, 400);
+  }
+  function saveDraft() {
+    if (!draftLoaded) return;
+    const keep = items.filter((it) => !it.sample && it.uploadDone && it.upload && it.state);
+    try {
+      if (!keep.length) return localStorage.removeItem(DRAFT_KEY);
+      const d: Draft = {
+        v: 1,
+        savedAt: Date.now(),
+        items: keep.map((it) => ({
+          filePath: it.upload!.filePath, previewPath: it.upload!.previewPath, fileName: it.file.name,
+          bytes: it.bytes ?? it.file.size, pxW: it.pxW, pxH: it.pxH, uploadedAt: it.uploadedAt ?? Date.now(), state: it.state!,
+        })),
+        speed: radio("speed") || "standard",
+        delivery: radio("delivery"),
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch {}
+  }
+  function readDraft(): Draft | null {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") as Draft | null;
+      if (!d || d.v !== 1 || !Array.isArray(d.items)) return null;
+      d.items = d.items.filter((x) => Date.now() - x.uploadedAt < DRAFT_MAX_MS);
+      return d.items.length ? d : null;
+    } catch {
+      return null;
+    }
+  }
+  const waiting = readDraft();
+  if (waiting) {
+    const n = waiting.items.length;
+    $("[data-resume-text]").textContent = `You have an unfinished order with ${n === 1 ? "1 image" : `${n} images`}.`;
+    $("[data-resume]").hidden = false;
+  } else {
+    draftLoaded = true;
+  }
+  $("[data-resume-new]").addEventListener("click", () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    $("[data-resume]").hidden = true;
+    draftLoaded = true;
+  });
+  $("[data-resume-go]").addEventListener("click", async () => {
+    const d = waiting!;
+    const btn = $<HTMLButtonElement>("[data-resume-go]");
+    btn.disabled = true;
+    btn.textContent = "Restoring…";
+    let urls: Record<string, string | null> = {};
+    try {
+      const res = await fetch("/api/canvas-order/draft-preview", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ items: d.items.map((x) => ({ filePath: x.filePath, previewPath: x.previewPath })) }),
+      });
+      if (res.ok) urls = (await res.json()).urls ?? {};
+    } catch {}
+    let missing = 0;
+    for (const x of d.items) {
+      const url = urls[x.previewPath];
+      if (!url) { missing++; continue; }
+      let blobUrl = "";
+      try { blobUrl = URL.createObjectURL(await (await fetch(url)).blob()); } catch { missing++; continue; }
+      const img = new Image();
+      const it: Item = {
+        file: new File([], x.fileName, { type: "image/jpeg" }), pxW: x.pxW, pxH: x.pxH,
+        upload: { filePath: x.filePath, previewPath: x.previewPath }, uploadDone: true, progress: 1, error: "",
+        previewUrl: blobUrl, previewImg: img, cols: null, state: x.state, bytes: x.bytes, uploadedAt: x.uploadedAt,
+      };
+      img.onload = () => {
+        it.cols = photoColours(img);
+        if (it === cur) { renderPhotoSwatches(it); setEdge(edgeHex); }
+      };
+      img.src = blobUrl;
+      items.push(it);
+    }
+    $("[data-resume]").hidden = true;
+    draftLoaded = true;
+    if (d.speed) check("speed", d.speed);
+    if (d.delivery) check("delivery", d.delivery);
+    if (items.length) {
+      showItem(items[items.length - 1]!);
+      track("draft resumed", { images: items.length });
+    }
+    if (missing) {
+      showFileError(
+        missing === d.items.length
+          ? "Sorry, your saved images are no longer available (uploads are kept for 7 days). Please upload them again."
+          : `${missing === 1 ? "One of your saved images is" : `${missing} of your saved images are`} no longer available and ${missing === 1 ? "was" : "were"} removed from the order.`,
+      );
+    }
+    saveDraft();
+  });
+
+  /* ---------- package shortcuts (just preset choices; every option stays editable) ---------- */
+
+  const PACKS: Record<string, { canvas: string; finishing: Finishing }> = {
+    everyday: { canvas: "datajet-polycotton-canvas", finishing: "1in" },
+    fineart: { canvas: "hahnemuhle-daguerre-canvas", finishing: "1in" },
+    gallery: { canvas: "hahnemuhle-daguerre-canvas", finishing: "float" },
+  };
+  // Only offer packages whose canvas is on sale.
+  for (const [k, p] of Object.entries(PACKS)) {
+    if (!data.canvases.some((c) => c.id === p.canvas)) form.querySelector<HTMLElement>(`[data-pack="${k}"]`)!.hidden = true;
+  }
+  function renderPacks() {
+    const cfg = config();
+    const ok = cfg.widthCm >= 10 && cfg.heightCm >= 10;
+    for (const [k, p] of Object.entries(PACKS)) {
+      const cv = data.canvases.find((c) => c.id === p.canvas);
+      const el = form.querySelector<HTMLElement>(`[data-pack-price="${k}"]`)!;
+      const btn = form.querySelector<HTMLElement>(`[data-pack="${k}"]`)!;
+      btn.classList.toggle("is-on", radio("canvas") === p.canvas && cfg.finishing === p.finishing);
+      if (!cv || !ok) { el.textContent = ""; continue; }
+      const fr = p.finishing === "float" ? frame() ?? data.frames[0] ?? null : null;
+      const q = priceCanvasOrder({ ...cfg, finishing: p.finishing, delivery: "self" }, cv, fr);
+      el.textContent = q.ok ? money(q.subtotalSGD) : "";
+    }
+  }
+  form.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-pack]");
+    if (!b) return;
+    const p = PACKS[b.dataset.pack!]!;
+    check("canvas", p.canvas);
+    check("finishing", p.finishing);
+    track("package selected", { pack: b.dataset.pack! });
+    const l = limits();
+    if (Math.min(Number(wIn.value), Number(hIn.value)) > l.short || Math.max(Number(wIn.value), Number(hIn.value)) > l.long) pickDefaultSize();
+    update();
+  });
+
   /* ---------- live total: dock and mobile bar ---------- */
 
   const mq = window.matchMedia("(max-width: 979px)");
@@ -2030,16 +2238,55 @@ const icons: Record<string, string> = {
   .co-mbar span { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .co-mbar b { font-family: var(--font-serif, serif); font-size: 21px; font-weight: 500; }
   .co-mbar button { flex: none; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
-  body.co-has-mbar .fap-fab-wa { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
-  .co-thumb { display: block; width: 64px; height: 42px; margin-bottom: 4px; }
+  /* The floating WhatsApp button would cover the configurator's controls: it hides once an order is
+     under way (WhatsApp moves into the price panel and bar), and on phones this page never shows it. */
+  body.co-active .fap-fab-wa { display: none !important; }
+  @media (max-width: 979px) { .fap-fab-wa { display: none !important; } }
+  .co-wa-mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #25d366; color: #fff; }
+  .co-hero { display: grid; gap: 18px; align-items: end; }
+  @media (min-width: 900px) { .co-hero { grid-template-columns: minmax(0, 1fr) auto; } }
+  .co-hero__from { margin: 10px 0 0; font-size: 18px; color: var(--color-muted); }
+  .co-hero__from b { font-family: var(--font-serif, serif); font-size: 24px; font-weight: 500; color: var(--color-ink); }
+  .co-hero__from span { font-size: 14.5px; }
+  .co-hero__intro { margin: 8px 0 0; max-width: 560px; font-size: 16.5px; line-height: 1.5; color: var(--color-muted); }
+  .co-hero__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .co-hero__ctas[hidden] { display: none; }
+  .co-cta { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 26px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 16.5px; font-weight: 600; cursor: pointer; }
+  .co-cta:hover { background: var(--color-petrol); border-color: var(--color-petrol); }
+  .co-cta--ghost { background: #fff; color: var(--color-ink); }
+  .co-cta--ghost:hover { background: #f4f1ea; border-color: var(--color-ink); }
+  .co-cta:focus-visible, .co-pack:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
+  .co-hero__wa { flex-basis: 100%; font-size: 13.5px; color: var(--color-muted); text-decoration: underline; }
+  @media (min-width: 900px) { .co-hero__wa { text-align: right; } }
+  @media (max-width: 560px) { .co-cta { flex: 1 1 100%; } }
+  .co-notice { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; border: 1px solid #f0d9a8; font-size: 13.5px; line-height: 1.5; color: var(--color-ink); }
+  .co-notice[hidden] { display: none; }
+  .co-summary__need span { color: #8a5a12; font-weight: 600; }
+  .co-packs { margin: 0 0 16px; }
+  .co-packs__label { margin: 0 0 8px; font-size: 13.5px; color: var(--color-muted); }
+  .co-packs__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .co-packs__row { grid-template-columns: 1fr; } }
+  .co-pack { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .co-pack[hidden] { display: none; }
+  .co-pack:hover { border-color: var(--color-ink); }
+  .co-pack.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-pack b { font-size: 14px; }
+  .co-pack small { font-size: 12px; color: var(--color-muted); }
+  .co-pack em { font-style: normal; font-size: 13.5px; font-weight: 600; margin-top: 2px; }
+  .co-thumb { display: block; width: 92px; height: 62px; margin-bottom: 6px; }
   .co-thumb svg { width: 100%; height: 100%; }
-  .co-thumb--edge { width: 60px; height: 38px; }
+  .co-thumb--edge { width: 84px; height: 52px; }
   .co-opt--canvas.is-recommended > span { border-color: #b08a3e; box-shadow: 0 0 0 1px #b08a3e inset; }
   .co-tag--rec { background: #b08a3e !important; color: #fff !important; }
   .co-confidence { padding: 16px 18px; border-radius: 14px; background: #f1f6f2; border: 1px solid #cfe3d5; }
   .co-confidence__title { margin: 0 0 4px !important; font-family: var(--font-serif, serif); font-size: 19px; color: var(--color-ink); }
   .co-confidence p { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: var(--color-muted); }
   .co-confidence b { color: var(--color-ink); }
+  .co-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; padding: 14px 16px; border-radius: 12px; background: #f1f6f2; border: 1px solid #cfe3d5; }
+  .co-resume[hidden] { display: none; }
+  .co-resume p { margin: 0; font-size: 14.5px; color: var(--color-ink); }
+  .co-resume > div { display: flex; align-items: center; gap: 14px; }
+  .co-resume .co-own { margin: 0; }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
@@ -2075,14 +2322,14 @@ const icons: Record<string, string> = {
   .co-checked li::before { content: ""; position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%; background: #e3f0e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m6 10.2 2.6 2.6L14.2 7' fill='none' stroke='%231e6b3a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat; }
   .co-checked b { color: var(--color-ink); }
   .co-small a { color: inherit; text-decoration: underline; }
-  .co-promises { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 28px 0 0; padding: 0; }
+  .co-promises { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; }
   @media (max-width: 900px) { .co-promises { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .co-promises li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--color-border-soft); border-radius: 14px; background: #faf8f4; }
+  .co-promises li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--color-border-soft); border-radius: 14px; background: #faf8f4; }
   .co-promises svg { flex: none; color: #9a7a3a; }
   .co-promises span { display: grid; gap: 3px; }
   .co-promises b { font-size: 14.5px; color: var(--color-ink); }
   .co-promises small { font-size: 13px; line-height: 1.4; color: var(--color-muted); }
-  .co-proofline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 14px; }
+  .co-proofline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 18px; }
   .co-made { margin: 0; font-size: 14px; color: var(--color-muted); }
   .co-made b { font-family: var(--font-serif, serif); font-size: 20px; font-weight: 500; color: var(--color-ink); margin-right: 2px; }
   .co-rating { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
@@ -2098,7 +2345,7 @@ const icons: Record<string, string> = {
   .co-check small { color: var(--color-muted); font-size: 13px; line-height: 1.45; }
   .co-ownwrap__cm { display: flex; align-items: center; gap: 10px; margin-left: 27px; font-size: 13.5px; color: var(--color-muted); }
   .co-ownwrap__cm input { width: 84px; height: 38px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-ink); font-size: 15px; }
-  .co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 36px; align-items: start; max-width: 860px; }
+  .co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 24px; align-items: start; max-width: 860px; }
   .co-layout.has-preview { max-width: none; }
   @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }
   .co { display: grid; gap: 22px; min-width: 0; }
