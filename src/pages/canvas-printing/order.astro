@@ -537,7 +537,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-link { background: none; border: 0; padding: 0; color: var(--color-petrol); text-decoration: underline; text-underline-offset: 2px; font-size: 14.5px; cursor: pointer; }
 
   .co-sizes { display: flex; flex-wrap: wrap; gap: 10px; }
-  .co-size { display: grid; gap: 4px; justify-items: start; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font-size: 15px; color: var(--color-ink); }
+  .co-size { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font-size: 15px; color: var(--color-ink); }
   .co-size:hover { border-color: var(--color-petrol); }
   .co-size.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
   .co-size b { font-variant-numeric: tabular-nums; }
@@ -561,7 +561,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-options--4 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
   .co-opt { position: relative; cursor: pointer; }
   .co-opt input { position: absolute; opacity: 0; }
-  .co-opt span { display: grid; gap: 3px; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
+  .co-opt span { display: grid; gap: 3px; align-content: start; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
   .co-opt b { font-size: 15.5px; color: var(--color-ink); }
   .co-opt small { font-size: 13.5px; line-height: 1.45; color: var(--color-subtle); }
   .co-opt:hover span { border-color: var(--color-petrol); }
@@ -575,7 +575,18 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-field--sm input { width: 100px; }
   .co input:not([type=radio]):not([type=file]), .co select, .co textarea { padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: 10px; font: inherit; font-size: 16px; color: var(--color-ink); background: #fff; }
   .co-turnstile { margin-top: 14px; }
-  @media (max-width: 640px) { .co-grid { grid-template-columns: 1fr; } .co-step { padding: 18px; } .co-file img { width: 96px; height: 96px; } }
+  @media (max-width: 640px) {
+    .co-grid { grid-template-columns: 1fr; }
+    .co-step { padding: 18px; }
+    .co-file img { width: 96px; height: 96px; }
+    .co-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .co-sizes > p { grid-column: 1 / -1; }
+    .co-custom { padding: 14px; gap: 8px; }
+    .co-custom input { width: 100%; }
+    .co-custom label { flex: 1 1 0; min-width: 0; }
+    .co-options--4 { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .co-opt span { padding: 10px 12px; }
+  }
 
   .co-summary { border-radius: 16px; padding: 20px 24px; background: #fff; border: 1px solid var(--color-border); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
   .co-summary__lines > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; color: var(--color-ink); padding: 3px 0; }
