@@ -289,3 +289,85 @@ export function describeCanvasOrder(
 }
 
 const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/* ---------------------------------------------------------------------------
+ * Several images in one order, production speed, proofs
+ * ------------------------------------------------------------------------- */
+
+/** Most images in one order. */
+export const MAX_CART_ITEMS = 10;
+
+export type Speed = "standard" | "2day" | "nextday";
+
+/**
+ * Production speed, the same tiers as artframing.com.sg: a surcharge on the
+ * prints (not delivery). Express can't go by courier.
+ */
+export const SPEEDS: Record<Speed, { label: string; note: string; pct: number }> = {
+  standard: { label: "Standard", note: "Ready in 5 to 7 working days.", pct: 0 },
+  "2day": { label: "Express, within 2 working days", note: "Ready within 2 working days.", pct: 30 },
+  nextday: { label: "Express, next working day", note: "Ready the next working day when ordered by 6 pm.", pct: 60 },
+};
+
+export function normaliseSpeed(v: unknown): Speed {
+  return v === "2day" || v === "nextday" ? v : "standard";
+}
+
+export interface CartLine {
+  cfg: CanvasOrderConfig;
+  canvas: CanvasSubstrate;
+  frame: FloatFrameColour | null;
+}
+
+/** Delivery for a whole order: decided by its largest piece. */
+export function cartDeliveryQuote(cfgs: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing">[]): DeliveryQuote {
+  const qs = cfgs.map((c) => deliveryQuote(c));
+  if (!qs.length) return { longCm: 0, shortCm: 0, courierSGD: DELIVERY_COURIER_SGD, scheduledSGD: DELIVERY_SCHEDULED_SGD, oversized: false };
+  const oversized = qs.some((q) => q.oversized);
+  return {
+    longCm: Math.max(...qs.map((q) => q.longCm)),
+    shortCm: Math.max(...qs.map((q) => q.shortCm)),
+    courierSGD: qs.every((q) => q.courierSGD != null) ? DELIVERY_COURIER_SGD : null,
+    scheduledSGD: oversized ? DELIVERY_OVERSIZED_SGD : DELIVERY_SCHEDULED_SGD,
+    oversized,
+  };
+}
+
+export type CanvasCartPrice =
+  | {
+      ok: true;
+      /** Each image's price (its quantity included), in order. */
+      lineSGD: number[];
+      itemsSGD: number;
+      expressSGD: number;
+      deliverySGD: number;
+      totalSGD: number;
+      delivery: DeliveryQuote;
+    }
+  | { ok: false; message: string; index?: number };
+
+/** Price a whole order: every image, express, and one delivery charge. */
+export function priceCanvasCart(lines: CartLine[], delivery: Delivery, speed: Speed): CanvasCartPrice {
+  if (!lines.length) return { ok: false, message: "Add an image to your order." };
+  if (lines.length > MAX_CART_ITEMS) return { ok: false, message: `Up to ${MAX_CART_ITEMS} images per order, please.` };
+  const lineSGD: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!;
+    const p = priceCanvasOrder({ ...l.cfg, delivery: "self" }, l.canvas, l.frame);
+    if (!p.ok) return { ok: false, message: p.message, index: i };
+    lineSGD.push(p.subtotalSGD);
+  }
+  const itemsSGD = lineSGD.reduce((a, b) => a + b, 0);
+  const expressSGD = Math.ceil((itemsSGD * SPEEDS[speed].pct) / 100);
+  const dq = cartDeliveryQuote(lines.map((l) => l.cfg));
+  const d = normaliseDelivery(delivery);
+  if (d === "courier" && speed !== "standard") return { ok: false, message: "Express orders can't go by courier. Please pick scheduled delivery or collection." };
+  if (d === "courier" && dq.courierSGD == null) return { ok: false, message: "Your order is too large to courier. Please pick scheduled delivery or collection." };
+  const deliverySGD = d === "courier" ? dq.courierSGD! : d === "scheduled" ? dq.scheduledSGD : 0;
+  return { ok: true, lineSGD, itemsSGD, expressSGD, deliverySGD, totalSGD: itemsSGD + expressSGD + deliverySGD, delivery: dq };
+}
+
+/** The largest size at or above a PPI, for the "print smaller" suggestion. */
+export function largestSizeAt(list: SizeSuggestion[], ppi: number): SizeSuggestion | undefined {
+  return [...list].reverse().find((s) => s.ppi >= ppi);
+}

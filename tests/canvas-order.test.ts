@@ -13,6 +13,7 @@ import {
   ppiForFront,
   cleanHexColour,
   deliveryQuote,
+  priceCanvasCart,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -181,5 +182,39 @@ describe("delivery tiers (artframing.com.sg rates)", () => {
     expect(priceCanvasOrder({ ...cfg, delivery: "courier" }, polycotton, null).ok).toBe(false);
     const small = priceCanvasOrder({ ...cfg, widthCm: 40, heightCm: 60, delivery: "courier" }, polycotton, null);
     expect(small.ok && small.deliverySGD).toBe(20);
+  });
+});
+
+describe("orders with several images", () => {
+  const base = { finishing: "1in" as const, wrap: "mirror" as const, quantity: 1, delivery: "self" as const };
+  const small = { cfg: { ...base, widthCm: 40, heightCm: 60 }, canvas: polycotton, frame: null };
+  const big = { cfg: { ...base, widthCm: 100, heightCm: 150 }, canvas: polycotton, frame: null };
+  it("adds up the images and charges delivery once, by the largest", () => {
+    const one = priceCanvasCart([small], "scheduled", "standard");
+    const two = priceCanvasCart([small, big], "scheduled", "standard");
+    expect(one.ok && two.ok).toBe(true);
+    if (one.ok && two.ok) {
+      expect(two.itemsSGD).toBe(two.lineSGD[0]! + two.lineSGD[1]!);
+      expect(two.deliverySGD).toBe(50);
+      expect(two.totalSGD).toBe(two.itemsSGD + 50);
+    }
+  });
+  it("only couriers when every piece fits", () => {
+    expect(priceCanvasCart([small], "courier", "standard").ok).toBe(true);
+    expect(priceCanvasCart([small, big], "courier", "standard").ok).toBe(false);
+  });
+  it("express adds a percentage of the prints, rounded up, and rules out courier", () => {
+    const p = priceCanvasCart([small, big], "self", "2day");
+    expect(p.ok).toBe(true);
+    if (p.ok) expect(p.expressSGD).toBe(Math.ceil(p.itemsSGD * 0.3));
+    const n = priceCanvasCart([small], "self", "nextday");
+    if (n.ok) expect(n.expressSGD).toBe(Math.ceil(n.itemsSGD * 0.6));
+    expect(priceCanvasCart([small], "courier", "2day").ok).toBe(false);
+  });
+  it("points at the image that can't be priced", () => {
+    const tooBig = { cfg: { ...base, widthCm: 400, heightCm: 600 }, canvas: polycotton, frame: null };
+    const p = priceCanvasCart([small, tooBig], "self", "standard");
+    expect(p.ok).toBe(false);
+    if (!p.ok) expect(p.index).toBe(1);
   });
 });

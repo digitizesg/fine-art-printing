@@ -12,7 +12,7 @@ import Eyebrow from "../../components/Eyebrow.astro";
 import { listCanvases } from "../../lib/canvases";
 import { listFloatFrames } from "../../lib/float-frames";
 import { business } from "../../data/business";
-import { MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
+import { MAX_UPLOAD_BYTES, SPEEDS } from "../../lib/canvas-order";
 
 const canvases = (await listCanvases())
   .filter((c) => c.featured)
@@ -68,12 +68,13 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
        <div class="co">
         <!-- 1. Upload -->
         <section class="co-step">
-          <h2 class="co-step__title"><span class="co-step__n">1</span> Your image</h2>
+          <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Your image</span></h2>
           <label class="co-drop" data-drop>
             <input type="file" accept="image/jpeg,image/png" hidden data-file />
             <span class="co-drop__main">Drop your image here, or <u>choose a file</u></span>
             <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file.</span>
           </label>
+          <button type="button" class="co-link co-back" data-cancel-add hidden>← Back to your order</button>
           <div class="co-file" data-file-card hidden>
             <img data-thumb alt="" />
             <div class="co-file__meta">
@@ -112,6 +113,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
               <label>Height (cm)<input type="number" min="10" step="any" inputmode="decimal" data-h /></label>
               <p class="co-ppi" data-ppi></p>
             </div>
+            <div class="co-lowres" data-lowres hidden></div>
           </section>
 
           <!-- 3. Canvas + finishing -->
@@ -159,14 +161,33 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
                 </label>
               </div>
             </div>
-          </section>
-
-          <!-- 4. Quantity + delivery -->
-          <section class="co-step">
-            <h2 class="co-step__title"><span class="co-step__n">4</span> Quantity and delivery</h2>
-            <div class="co-row">
-              <label class="co-field co-field--sm">Quantity<input type="number" min="1" max="10" value="1" data-qty /></label>
+            <div class="co-row co-qty">
+              <label class="co-field co-field--sm">Copies of this print<input type="number" min="1" max="10" value="1" data-qty /></label>
             </div>
+          </section>
+        </div>
+
+        <div class="co-order" data-order-steps hidden>
+          <!-- 4. Order, speed, delivery -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">4</span> Your order</h2>
+            <div class="co-cart" data-cart></div>
+            <button type="button" class="co-add" data-add>
+              <span aria-hidden="true">+</span> Add another image
+            </button>
+            <p class="co-help co-add__help" data-add-help>Ordering a set or a gallery wall? Add each image with its own size and finishing. Delivery is charged once for the whole order.</p>
+
+            <h3 class="co-sub">When do you need it?</h3>
+            <div class="co-options co-options--delivery">
+              {(["standard", "2day", "nextday"] as const).map((k, i) => (
+                <label class="co-opt">
+                  <input type="radio" name="speed" value={k} checked={i === 0} />
+                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{SPEEDS[k].note}</small><em class="co-delta" data-speed-price={k}></em></span>
+                </label>
+              ))}
+            </div>
+
+            <h3 class="co-sub">Delivery</h3>
             <div class="co-options co-options--delivery">
               <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre, when it's ready.</small><em class="co-delta">Free</em></span></label>
               <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered, 5 to 7 working days.</small><em class="co-delta" data-courier-price></em></span></label>
@@ -181,6 +202,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
               <label class="co-field">Name<input name="name" autocomplete="name" required /></label>
               <label class="co-field">Phone<input name="phone" type="tel" autocomplete="tel" required /></label>
               <label class="co-field co-field--full">Email<input name="email" type="email" autocomplete="email" required /></label>
+              <label class="co-check co-proof co-field--full">
+                <input type="checkbox" name="proof" data-proof />
+                <span><b>Send me a proof before printing</b><small>We'll email you a digital proof showing the front and the wrapped sides, and start printing once you approve it. No charge.</small></span>
+              </label>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
             </div>
             {turnstileSiteKey && <div class="cf-turnstile co-turnstile" data-sitekey={turnstileSiteKey}></div>}
@@ -190,8 +215,12 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             <div class="co-summary__lines" data-summary-lines></div>
             <div class="co-summary__total"><span>Total</span><b data-total>—</b></div>
             <p class="co-error" data-pay-error hidden></p>
+            <div class="co-checked">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="m6 10.2 2.6 2.6L14.2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <p><b>We check every file before printing.</b> A person looks at sharpness, colour and the wrapped sides. If anything looks off, we'll contact you before we print.</p>
+            </div>
             <button type="submit" class="co-pay" data-pay disabled>Pay</button>
-            <p class="co-small">You'll pay securely on Stripe. Prices in SGD. We check every file before printing and will contact you if anything looks off.</p>
+            <p class="co-small">You'll pay securely on Stripe. Prices in SGD.</p>
           </aside>
         </div>
        </div>
@@ -238,6 +267,12 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     deliveryQuote,
     COURIER_MAX_LONG_CM,
     COURIER_MAX_ROLL_CM,
+    priceCanvasCart,
+    cartDeliveryQuote,
+    largestSizeAt,
+    MAX_CART_ITEMS,
+    SPEEDS,
+    type Speed,
   } from "../../lib/canvas-order";
   import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
 
@@ -358,10 +393,29 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   let pxH = 0;
   let upload: { filePath: string; previewPath: string } | null = null;
   let uploadDone = false;
-  let uploadToken = 0;
   let previewUrl = "";
   let view: "angled" | "front" | "wall" = "front";
   let previewImg: HTMLImageElement | null = null;
+
+  /*
+   * The order can hold several images. The form always edits one of them
+   * (cur); the others keep their choices in .state. The globals above
+   * (file, pxW, upload...) mirror cur, so the single-image code reads them.
+   */
+  type ItemState = {
+    w: string; h: string; canvas: string; finishing: string; wrap: string; frame: string;
+    edgeHex: string; ownWrap: boolean; ownWrapCm: string; qty: string;
+  };
+  type Item = {
+    file: File; pxW: number; pxH: number;
+    upload: { filePath: string; previewPath: string } | null;
+    uploadDone: boolean; progress: number; error: string;
+    previewUrl: string; previewImg: HTMLImageElement; cols: string[] | null;
+    state: ItemState | null;
+  };
+  const items: Item[] = [];
+  let cur: Item | null = null;
+  let lastCur: Item | null = null;
   const ownWrapBox = $<HTMLInputElement>("[data-ownwrap]");
   const ownWrapCm = $<HTMLInputElement>("[data-ownwrap-cm]");
   /** Wrap (cm per side) already in the customer's file; 0 when they want us to add the sides. */
@@ -545,52 +599,146 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     });
   }
 
+  /** Remember the form's choices for the image being edited. */
+  function saveState() {
+    if (!cur) return;
+    cur.state = {
+      w: wIn.value, h: hIn.value, canvas: radio("canvas"), finishing: radio("finishing"), wrap: radio("wrap"),
+      frame: radio("frame"), edgeHex, ownWrap: ownWrapBox.checked, ownWrapCm: ownWrapCm.value,
+      qty: $<HTMLInputElement>("[data-qty]").value,
+    };
+  }
+  const check = (name: string, value: string) => {
+    const el = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
+    if (el) el.checked = true;
+  };
+
+  function renderPhotoSwatches(it: Item) {
+    const cols = it.cols ?? [];
+    $("[data-photo-swatches]").innerHTML = cols.map((h) => swatchBtn("From your photo", h)).join("");
+    $("[data-photo-swatches-label]").hidden = !cols.length;
+  }
+
+  function renderUploadStatus(it: Item) {
+    const bar = $("[data-progress-bar]");
+    const status = $("[data-upload-status]");
+    $("[data-progress]").hidden = it.uploadDone || !!it.error;
+    bar.style.width = `${Math.round(it.progress * 100)}%`;
+    status.textContent = it.uploadDone ? "Uploaded ✓" : it.error ? "" : "Uploading…";
+    showFileError(it.error);
+  }
+
+  /** Put an image into the form: its file, its choices (or sensible ones for a new image), its preview. */
+  function showItem(it: Item) {
+    file = it.file;
+    pxW = it.pxW;
+    pxH = it.pxH;
+    upload = it.upload;
+    uploadDone = it.uploadDone;
+    previewUrl = it.previewUrl;
+    previewImg = it.previewImg;
+    const s = it.state;
+    if (s) {
+      wIn.value = s.w;
+      hIn.value = s.h;
+      check("canvas", s.canvas);
+      check("finishing", s.finishing);
+      check("wrap", s.wrap);
+      if (s.frame) check("frame", s.frame);
+      edgeHex = s.edgeHex;
+      ownWrapBox.checked = s.ownWrap;
+      ownWrapCm.value = s.ownWrapCm;
+      $<HTMLInputElement>("[data-qty]").value = s.qty;
+    } else {
+      // A new image keeps the canvas and finishing just chosen (sets usually match), with its own size.
+      ownWrapBox.checked = false;
+      ownWrapCm.value = "";
+      $<HTMLInputElement>("[data-qty]").value = "1";
+      pickDefaultSize();
+    }
+    $("[data-ownwrap-cm-row]").hidden = !ownWrapBox.checked;
+    cur = lastCur = it;
+
+    $<HTMLImageElement>("[data-thumb]").src = it.previewUrl;
+    $("[data-file-name]").textContent = it.file.name;
+    $("[data-file-sub]").textContent = `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${(it.file.size / 1024 / 1024).toFixed(1)} MB`;
+    renderUploadStatus(it);
+    renderPhotoSwatches(it);
+    drop.hidden = true;
+    $("[data-cancel-add]").hidden = true;
+    fileCard.hidden = false;
+    after.hidden = false;
+    $("[data-ownwrap-row]").hidden = false;
+    previewEl.hidden = false;
+    form.classList.add("has-preview");
+    setEdge(edgeHex); // also runs update()
+  }
+
+  /** Back to the upload box, for another image (or the first). */
+  function showUpload() {
+    saveState();
+    cur = null;
+    file = null;
+    upload = null;
+    uploadDone = false;
+    fileInput.value = "";
+    showFileError("");
+    drop.hidden = false;
+    fileCard.hidden = true;
+    after.hidden = true;
+    $("[data-ownwrap-row]").hidden = true;
+    previewEl.hidden = true;
+    form.classList.remove("has-preview");
+    $("[data-cancel-add]").hidden = !items.length;
+    update();
+  }
+
+  let replacing: Item | null = null;
+
   async function handleFile(f: File) {
     showFileError("");
     if (!["image/jpeg", "image/png"].includes(f.type)) return showFileError("Please choose a JPG or PNG file.");
     if (f.size > MAX_UPLOAD_BYTES) {
       return showFileError(`That file is over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. WhatsApp us and we'll arrange another way to send it.`);
     }
-    const token = ++uploadToken;
     let img: Awaited<ReturnType<typeof readImage>>;
     try {
       img = await readImage(f);
     } catch {
       return showFileError("We couldn't read that image. Try exporting it again as a JPG.");
     }
-    file = f;
-    pxW = img.w;
-    pxH = img.h;
-    upload = null;
-    uploadDone = false;
-
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(img.preview);
-    $<HTMLImageElement>("[data-thumb]").src = previewUrl;
-    previewEl.hidden = false;
-    $("[data-ownwrap-row]").hidden = false;
-    form.classList.add("has-preview");
-    previewImg = new Image();
-    previewImg.onload = () => {
-      const cols = photoColours(previewImg!);
-      $("[data-photo-swatches]").innerHTML = cols.map((h) => swatchBtn("From your photo", h)).join("");
-      $("[data-photo-swatches-label]").hidden = !cols.length;
-      setEdge(edgeHex);
+    const url = URL.createObjectURL(img.preview);
+    const it: Item = {
+      file: f, pxW: img.w, pxH: img.h, upload: null, uploadDone: false, progress: 0, error: "",
+      previewUrl: url, previewImg: new Image(), cols: null, state: null,
     };
-    previewImg.src = previewUrl;
-    $("[data-file-name]").textContent = f.name;
-    $("[data-file-sub]").textContent = `${pxW.toLocaleString()} × ${pxH.toLocaleString()} px · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
-    drop.hidden = true;
-    fileCard.hidden = false;
-    after.hidden = false;
-    pickDefaultSize();
-    update();
+    it.previewImg.onload = () => {
+      it.cols = photoColours(it.previewImg);
+      if (it === cur) {
+        renderPhotoSwatches(it);
+        setEdge(edgeHex);
+      }
+    };
+    it.previewImg.src = url;
 
-    const bar = $("[data-progress-bar]");
-    const status = $("[data-upload-status]");
-    $("[data-progress]").hidden = false;
-    bar.style.width = "0%";
-    status.textContent = "Uploading…";
+    // "Use a different image" swaps the file but keeps that image's choices (apart from its size).
+    const old = replacing;
+    replacing = null;
+    if (old && items.includes(old)) {
+      saveState();
+      if (old.state) it.state = { ...old.state, w: "", h: "" };
+      items[items.indexOf(old)] = it;
+      URL.revokeObjectURL(old.previewUrl);
+    } else {
+      saveState();
+      items.push(it);
+    }
+    showItem(it);
+    if (it.state && !it.state.w) {
+      pickDefaultSize();
+      update();
+    }
+
     try {
       const res = await fetch("/api/canvas-order/upload-url", {
         method: "POST",
@@ -601,18 +749,19 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       if (!res.ok) throw new Error(j.error || "Could not start the upload.");
       await put(j.previewUrl, img.preview, "image/jpeg");
       await put(j.fileUrl, f, f.type, (p) => {
-        if (token === uploadToken) bar.style.width = `${Math.round(p * 100)}%`;
+        it.progress = p;
+        if (it === cur) $("[data-progress-bar]").style.width = `${Math.round(p * 100)}%`;
       });
-      if (token !== uploadToken) return;
-      upload = { filePath: j.filePath, previewPath: j.previewPath };
-      uploadDone = true;
-      bar.style.width = "100%";
-      status.textContent = "Uploaded ✓";
-      $("[data-progress]").hidden = true;
+      it.upload = { filePath: j.filePath, previewPath: j.previewPath };
+      it.uploadDone = true;
+      it.progress = 1;
     } catch (e) {
-      if (token !== uploadToken) return;
-      status.textContent = "";
-      showFileError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+      it.error = e instanceof Error ? e.message : "Upload failed. Please try again.";
+    }
+    if (it === cur) {
+      upload = it.upload;
+      uploadDone = it.uploadDone;
+      renderUploadStatus(it);
     }
     update();
   }
@@ -630,9 +779,37 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     if (f) handleFile(f);
   });
   $("[data-replace]").addEventListener("click", () => {
-    uploadToken++;
+    replacing = cur;
     fileInput.value = "";
     fileInput.click();
+  });
+  $("[data-add]").addEventListener("click", () => {
+    showUpload();
+    form.querySelector(".co-step")!.scrollIntoView({ behavior: "smooth", block: "start" });
+    fileInput.click();
+  });
+  $("[data-cancel-add]").addEventListener("click", () => {
+    const back = lastCur && items.includes(lastCur) ? lastCur : items[items.length - 1];
+    if (back) showItem(back);
+  });
+  $("[data-cart]").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-cart-edit], [data-cart-remove]");
+    if (!b) return;
+    const it = items[Number(b.dataset.cartEdit ?? b.dataset.cartRemove)];
+    if (!it) return;
+    if (b.dataset.cartEdit != null) {
+      saveState();
+      showItem(it);
+      form.querySelector(".co-step")!.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    items.splice(items.indexOf(it), 1);
+    URL.revokeObjectURL(it.previewUrl);
+    if (it === cur || !cur) {
+      cur = null;
+      if (items.length) showItem(items[items.length - 1]!);
+      else showUpload();
+    } else update();
   });
 
   /* ---------- size ---------- */
@@ -671,9 +848,16 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             </button>`;
           })
           .join("")
-      : `<p class="co-error">This image is too small to print sharply on canvas. <a href="${data.whatsapp}" target="_blank" rel="noopener">WhatsApp us</a> and we'll see what we can do.</p>`;
+      : `<p class="co-error">This image is too small to print sharply on canvas as it is. Our team can often improve the resolution, so <a href="${data.whatsapp}?text=${encodeURIComponent("Hi, my image is too small to print on canvas. Could you help improve the resolution?")}" target="_blank" rel="noopener">WhatsApp us your image</a> and we'll see what we can do.</p>`;
   }
 
+  $("[data-lowres]").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-size]");
+    if (!b) return;
+    const [w, h] = b.dataset.size!.split("x").map(Number);
+    setSize(w!, h!);
+    update();
+  });
   sizesEl.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-size]");
     if (!b) return;
@@ -722,8 +906,18 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     };
   }
 
+  const waLink = (text: string) => `${data.whatsapp}?text=${encodeURIComponent(text)}`;
+  const ENHANCE_WA = waLink("Hi, I'd like to print my image larger on canvas. Could you help improve the resolution?");
+  const finishingName = (f: string) => form.querySelector(`input[name="finishing"][value="${f}"] + span b`)?.textContent ?? f;
+
   function update() {
-    if (!file) return;
+    saveState();
+    if (file) updateItem();
+    renderOrder();
+  }
+
+  /** The image being edited: its size, options and preview. */
+  function updateItem() {
     renderSizes();
     $("[data-frame-row]").hidden = finishing() !== "float";
     form.querySelectorAll<HTMLElement>("[data-swatch]").forEach((el) => {
@@ -738,70 +932,184 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat);
     if (isFloat && radio("wrap") === "image") {
       form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
+      saveState();
     }
     $("[data-edge-row]").hidden = radio("wrap") !== "colour";
 
-    let cfg = config();
-    // Delivery options depend on the finished size (same rates as artframing.com.sg).
-    if (cfg.widthCm > 0 && cfg.heightCm > 0) {
-      const dq = deliveryQuote(cfg);
-      const courierInput = form.querySelector<HTMLInputElement>('input[name="delivery"][value="courier"]')!;
-      courierInput.disabled = dq.courierSGD == null;
-      $("[data-courier-opt]").classList.toggle("is-off", dq.courierSGD == null);
-      $("[data-courier-price]").textContent = dq.courierSGD == null ? "Not for this size" : money(dq.courierSGD);
-      $("[data-courier-text]").textContent =
-        dq.courierSGD == null
-          ? cfg.finishing === "rolled"
-            ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
-            : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
-          : "Boxed and couriered, 5 to 7 working days.";
-      $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
-      $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
-      $("[data-scheduled-text]").textContent = dq.oversized
-        ? "For pieces over 230 × 120 cm. Choose a date and time; we'll arrange it with you."
-        : "Choose a date and time; we'll arrange it with you.";
-      if (courierInput.checked && courierInput.disabled) {
-        form.querySelector<HTMLInputElement>('input[name="delivery"][value="scheduled"]')!.checked = true;
-        cfg = config();
-      }
-    }
+    const cfg = config();
+    const lowres = $("[data-lowres]");
     let blocker = "";
     if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
       ppiEl.textContent = "";
-      blocker = "Pick a size, at least 10 cm on each side.";
+      lowres.hidden = true;
+      blocker = "Pick a size";
     } else {
       const ppi = ppiForFront(pxW, pxH, cfg.widthCm, cfg.heightCm, cfg.fileWrapCm);
       const band = ppiBand(ppi);
       ppiEl.className = `co-ppi co-ppi--${band.level}`;
       ppiEl.innerHTML =
         ppi < MIN_ORDER_PPI
-          ? `<b>${Math.round(ppi)} PPI, too low.</b> This would print blurry. Pick a smaller size, or <a href="${data.whatsapp}" target="_blank" rel="noopener">WhatsApp us</a>.`
+          ? `<b>${Math.round(ppi)} PPI, too low.</b> At this size it would print blurry.`
           : `<b>${Math.round(ppi)} PPI · ${band.label}.</b> ${
               band.level === "great" ? "Sharp, even up close." : band.level === "good" ? "Looks great at normal viewing distance." : "Fine from a few steps back; a little soft up close."
             }`;
-      if (ppi < MIN_ORDER_PPI) blocker = "Pick a smaller size to continue.";
+      if (ppi < MIN_ORDER_PPI) blocker = "Pick a smaller size";
+      // Soft or too low: offer the largest sharp size in one click, and our help to go bigger.
+      const l = limits();
+      const list = suggestSizes(pxW, pxH, l.short, l.long, ownWrap());
+      const best = largestSizeAt(list, 150) ?? (ppi < MIN_ORDER_PPI ? largestSizeAt(list, MIN_ORDER_PPI) : undefined);
+      const sharp = best && !(Math.abs(best.widthCm - cfg.widthCm) < 0.05 && Math.abs(best.heightCm - cfg.heightCm) < 0.05) ? best : undefined;
+      const soft = band.level === "borderline" || band.level === "poor";
+      lowres.hidden = false;
+      lowres.classList.toggle("is-soft", soft);
+      lowres.innerHTML = soft
+        ? `${sharp ? `<button type="button" class="co-lowres__fix" data-size="${sharp.widthCm}x${sharp.heightCm}">Print at ${fmtCm(sharp.widthCm)} × ${fmtCm(sharp.heightCm)} cm ${sharp.ppi >= 150 ? "for sharp results" : "instead, the largest we can print"} <span>${Math.round(sharp.ppi)} PPI</span></button>` : ""}
+           <p><b>Want it this big? We can help.</b> Our team can often improve a lower-resolution image, with careful upscaling and retouching, so it prints sharply at a larger size. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">WhatsApp us your image</a> with the size you'd like and we'll tell you what's possible.</p>`
+        : `<p>Want it bigger than this? Our team can often improve your image's resolution so it prints sharply larger. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.</p>`;
     }
 
-    const lines = $("[data-summary-lines]");
+    const price = blocker ? null : priceCanvasOrder({ ...cfg, delivery: "self" }, canvas(), frame());
+    renderDeltas(cfg, price);
+    renderPreview(cfg);
+  }
+
+  /* ---------- the whole order ---------- */
+
+  /** An image's choices, from the form if it's the one being edited, else from what it saved. */
+  function lineOf(it: Item) {
+    const s = it.state!;
+    const cm = Number(s.ownWrapCm);
+    const fileWrapCm = s.ownWrap && cm > 0 ? Math.min(MAX_FILE_WRAP_CM, Math.round(cm * 10) / 10) : 0;
+    const fin = s.finishing as Finishing;
+    const cfg = {
+      widthCm: Math.round(Number(s.w) * 10) / 10,
+      heightCm: Math.round(Number(s.h) * 10) / 10,
+      finishing: fin,
+      wrap: (fileWrapCm ? "image" : fin === "float" && s.wrap === "image" ? "mirror" : s.wrap) as WrapStyle,
+      edgeColour: s.edgeHex,
+      fileWrapCm,
+      quantity: Math.max(1, Math.min(10, Math.floor(Number(s.qty) || 1))),
+      delivery: "self" as Delivery,
+    };
+    const cv = data.canvases.find((c) => c.id === s.canvas) ?? data.canvases[0]!;
+    const fr = fin === "float" ? data.frames.find((f) => f.id === s.frame) ?? data.frames[0] ?? null : null;
+    let issue = "";
+    if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) issue = "Pick a size";
+    else if (ppiForFront(it.pxW, it.pxH, cfg.widthCm, cfg.heightCm, cfg.fileWrapCm) < MIN_ORDER_PPI) issue = "Too large for this image; pick a smaller size";
+    else {
+      const p = priceCanvasOrder(cfg, cv, fr);
+      if (!p.ok) issue = p.message;
+    }
+    if (it.error) issue = `Upload failed: ${it.error}`;
+    return { it, cfg, canvas: cv, frame: fr, issue };
+  }
+
+  function renderOrder() {
+    $("[data-order-steps]").hidden = !items.length;
+    $("[data-item-label]").textContent =
+      items.length > 1 || (!cur && items.length) ? `Image ${cur ? items.indexOf(cur) + 1 : items.length + 1}` : "Your image";
+    const addBtn = $<HTMLButtonElement>("[data-add]");
+    addBtn.hidden = items.length >= MAX_CART_ITEMS || !cur;
+    $("[data-add-help]").hidden = addBtn.hidden || items.length > 1;
+    if (!items.length) return;
+
+    const lines = items.filter((it) => it.state).map(lineOf);
+    const sized = lines.filter((l) => l.cfg.widthCm >= 10 && l.cfg.heightCm >= 10).map((l) => l.cfg);
+    const speed = (radio("speed") || "standard") as Speed;
+
+    // Delivery options depend on the largest piece (same rates as artframing.com.sg); express can't be couriered.
+    const dq = cartDeliveryQuote(sized);
+    const courierInput = form.querySelector<HTMLInputElement>('input[name="delivery"][value="courier"]')!;
+    const noCourier = dq.courierSGD == null || speed !== "standard";
+    courierInput.disabled = noCourier;
+    $("[data-courier-opt]").classList.toggle("is-off", noCourier);
+    $("[data-courier-price]").textContent = noCourier ? "Not available" : money(dq.courierSGD!);
+    const anyRolled = lines.some((l) => l.cfg.finishing === "rolled");
+    $("[data-courier-text]").textContent =
+      speed !== "standard"
+        ? "Not with express; pick scheduled delivery or collection."
+        : dq.courierSGD == null
+          ? anyRolled && lines.every((l) => l.cfg.finishing === "rolled")
+            ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
+            : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
+          : "Boxed and couriered, 5 to 7 working days.";
+    $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
+    $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
+    $("[data-scheduled-text]").textContent = dq.oversized
+      ? "For pieces over 230 × 120 cm. Choose a date and time; we'll arrange it with you."
+      : "Choose a date and time; we'll arrange it with you.";
+    if (courierInput.checked && courierInput.disabled) check("delivery", "scheduled");
+    const delivery = (radio("delivery") || "self") as Delivery;
+
+    const ready = lines.every((l) => !l.issue);
+    const price = ready ? priceCanvasCart(lines, delivery, speed) : null;
+
+    // Each image, with its price, and buttons to edit or remove it.
+    const single = items.length === 1;
+    $("[data-cart]").innerHTML = lines
+      .map((l, i) => {
+        const editing = l.it === cur;
+        const status = l.issue
+          ? `<span class="co-cart__issue">${esc(l.issue)}</span>`
+          : !l.it.uploadDone
+            ? `<span class="co-cart__wait">Uploading ${Math.round(l.it.progress * 100)}%</span>`
+            : "";
+        const lineTotal = price?.ok ? money(price.lineSGD[i]!) : "";
+        return `<div class="co-cart__row ${editing ? "is-editing" : ""}">
+          <img src="${l.it.previewUrl}" alt="" />
+          <div class="co-cart__info">
+            <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
+            <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? `Float frame, ${esc(l.frame?.label ?? "")}` : esc(finishingName(l.cfg.finishing))}${
+              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> edges` : ""
+            }</small>
+            ${status}
+          </div>
+          <div class="co-cart__side">
+            <b>${lineTotal}</b>
+            ${single ? "" : editing ? `<span class="co-cart__editing">Editing above</span>` : `<button type="button" class="co-link" data-cart-edit="${i}">Edit</button>`}
+            ${single ? "" : `<button type="button" class="co-link co-link--quiet" data-cart-remove="${i}">Remove</button>`}
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    // Speed prices: a percentage of the prints.
+    const itemsSGD = price?.ok ? price.itemsSGD : null;
+    form.querySelectorAll<HTMLElement>("[data-speed-price]").forEach((el) => {
+      const k = el.dataset.speedPrice as Speed;
+      el.textContent = k === "standard" ? "Included" : itemsSGD == null ? `+${SPEEDS[k].pct}%` : `+${money(Math.ceil((itemsSGD * SPEEDS[k].pct) / 100))}`;
+    });
+
+    // Summary and pay.
+    const sum = $("[data-summary-lines]");
     const total = $("[data-total]");
-    const price = blocker ? null : priceCanvasOrder(cfg, canvas(), frame());
-    if (price && !price.ok) blocker = price.message;
+    const firstIssue = lines.findIndex((l) => l.issue);
     if (!price || !price.ok) {
-      lines.innerHTML = blocker ? `<p class="co-error">${blocker}</p>` : "";
+      const msg = price && !price.ok ? price.message : firstIssue >= 0 ? `${single ? "" : `Image ${firstIssue + 1}: `}${lines[firstIssue]!.issue}.` : "";
+      sum.innerHTML = msg ? `<p class="co-error">${esc(msg)}</p>` : "";
       total.textContent = "—";
     } else {
-      lines.innerHTML = `
-        <div><span>Canvas print, ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm${cfg.quantity > 1 ? ` × ${cfg.quantity}` : ""}</span><b>${money(price.subtotalSGD)}</b></div>
-        <div class="co-summary__sub"><span>${canvas().name} · ${
-          cfg.finishing === "float" ? `Float frame (${frame()?.label ?? ""})` : form.querySelector(`input[name="finishing"]:checked + span b`)?.textContent
-        }${cfg.fileWrapCm ? " · Wrap in your file" : cfg.finishing !== "rolled" && cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${cfg.edgeColour}"></i> edges` : ""}</span></div>
-        <div><span>${cfg.delivery === "courier" ? "Courier" : cfg.delivery === "scheduled" ? "Scheduled delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
+      sum.innerHTML =
+        lines
+          .map(
+            (l, i) =>
+              `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>`,
+          )
+          .join("") +
+        (single
+          ? `<div class="co-summary__sub"><span>${esc(lines[0]!.canvas.name)} · ${
+              lines[0]!.cfg.finishing === "float" ? `Float frame (${esc(lines[0]!.frame?.label ?? "")})` : esc(finishingName(lines[0]!.cfg.finishing))
+            }</span></div>`
+          : "") +
+        (price.expressSGD ? `<div><span>${SPEEDS[speed].label}</span><b>${money(price.expressSGD)}</b></div>` : "") +
+        `<div><span>${delivery === "courier" ? "Courier" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collection"}</span><b>${
+          price.deliverySGD ? money(price.deliverySGD) : "Free"
+        }</b></div>`;
       total.textContent = money(price.totalSGD);
     }
-    renderDeltas(cfg, blocker ? null : price);
-    renderPreview(cfg);
-    payBtn.disabled = !!blocker || !price?.ok || !uploadDone;
-    payBtn.textContent = !uploadDone ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
+    const allUploaded = items.every((it) => it.uploadDone);
+    payBtn.disabled = !cur && !items.length ? true : !allUploaded || !price?.ok;
+    payBtn.textContent = !allUploaded ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
   }
 
   /**
@@ -1344,9 +1652,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     payError.hidden = true;
-    if (!form.reportValidity() || !upload || !file) return;
+    saveState();
+    if (!form.reportValidity() || !items.length || !items.every((it) => it.upload)) return;
     const fd = new FormData(form);
-    const cfg = config();
+    const lines = items.map(lineOf);
     payBtn.disabled = true;
     const label = payBtn.textContent;
     payBtn.textContent = "Opening secure payment…";
@@ -1355,13 +1664,18 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          ...cfg,
-          ...upload,
-          fileName: file.name,
-          pxW,
-          pxH,
-          canvasSlug: canvas().id,
-          frameSlug: frame()?.id ?? "",
+          items: lines.map((l) => ({
+            ...l.cfg,
+            ...l.it.upload,
+            fileName: l.it.file.name,
+            pxW: l.it.pxW,
+            pxH: l.it.pxH,
+            canvasSlug: l.canvas.id,
+            frameSlug: l.frame?.id ?? "",
+          })),
+          delivery: radio("delivery") || "self",
+          speed: radio("speed") || "standard",
+          proof: $<HTMLInputElement>("[data-proof]").checked,
           name: fd.get("name"),
           email: fd.get("email"),
           phone: fd.get("phone"),
@@ -1383,6 +1697,40 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 </script>
 
 <style is:global>
+  .co-order { display: grid; gap: 22px; }
+  .co-order[hidden] { display: none; }
+  .co-back { margin-top: 10px; }
+  .co-qty { margin-top: 18px; }
+  .co-cart { display: grid; gap: 8px; }
+  .co-cart__row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--color-border-soft); border-radius: 12px; background: #fff; }
+  .co-cart__row.is-editing { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+  .co-cart__row img { width: 64px; height: 64px; object-fit: contain; background: #f4f1ea; border-radius: 8px; }
+  .co-cart__info { display: grid; gap: 2px; min-width: 0; }
+  .co-cart__info b { font-size: 15px; }
+  .co-cart__info small { font-size: 13px; color: var(--color-muted); line-height: 1.4; }
+  .co-cart__issue { font-size: 13px; color: #b42318; font-weight: 600; }
+  .co-cart__wait { font-size: 13px; color: var(--color-petrol); }
+  .co-cart__side { display: grid; justify-items: end; gap: 2px; font-size: 14px; }
+  .co-cart__side b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .co-cart__editing { font-size: 12.5px; color: var(--color-subtle); }
+  .co-link--quiet { color: var(--color-subtle); font-size: 13px; }
+  .co-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 13px; border: 1.5px dashed var(--color-border); border-radius: 12px; background: #faf8f4; font: inherit; font-size: 15px; font-weight: 600; color: var(--color-ink); cursor: pointer; }
+  .co-add:hover { border-color: var(--color-ink); background: #fff; }
+  .co-add span { font-size: 20px; line-height: 1; }
+  .co-add[hidden], .co-add__help[hidden] { display: none; }
+  .co-add__help { margin-top: 8px; }
+  .co-lowres { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
+  .co-lowres[hidden] { display: none; }
+  .co-lowres.is-soft { background: #fff6e6; border: 1px solid #f0d9a8; color: var(--color-ink); }
+  .co-lowres p { margin: 0; }
+  .co-lowres a { color: var(--color-ink); font-weight: 600; text-decoration: underline; }
+  .co-lowres__fix { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-bottom: 10px; padding: 11px 14px; border: 0; border-radius: 10px; background: var(--color-ink); color: #fff; font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+  .co-lowres__fix span { flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: 12.5px; }
+  .co-proof { padding: 12px 14px; border: 1px solid var(--color-border-soft); border-radius: 12px; background: #faf8f4; }
+  .co-checked { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 12px; color: #1e6b3a; }
+  .co-checked svg { flex: none; margin-top: 1px; }
+  .co-checked p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
+  .co-checked b { color: var(--color-ink); }
   .co-ownwrap { margin-top: 14px; display: grid; gap: 10px; }
   .co-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; }
   .co-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--color-ink); flex: none; }
