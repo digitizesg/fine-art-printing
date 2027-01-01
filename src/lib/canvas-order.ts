@@ -30,8 +30,8 @@ export type PpiLevel = "great" | "good" | "borderline" | "poor";
 export function ppiBand(ppi: number): { level: PpiLevel; label: string } {
   if (ppi >= 300) return { level: "great", label: "Excellent" };
   if (ppi >= 150) return { level: "good", label: "Good" };
-  if (ppi >= 100) return { level: "borderline", label: "Borderline" };
-  return { level: "poor", label: "Too low" };
+  if (ppi >= 100) return { level: "borderline", label: "Acceptable" };
+  return { level: "poor", label: "Low resolution" };
 }
 
 /** Pixels per inch when an image of pxW × pxH is printed at widthCm × heightCm. */
@@ -126,10 +126,15 @@ export function suggestSizes(pxW: number, pxH: number, maxShortCm: number, maxLo
   return out;
 }
 
-/** The size the page opens on: 60 cm long edge, or the largest the image allows below that. */
+/**
+ * The size the page opens on (and calls "Recommended"): the largest up to a
+ * 60 cm long edge that still prints at Good quality (150+ PPI). If none of
+ * those is that sharp, the largest up to 60 cm the image allows.
+ */
 export function defaultSize(list: SizeSuggestion[]): SizeSuggestion | undefined {
   const upTo = list.filter((s) => Math.max(s.widthCm, s.heightCm) <= DEFAULT_LONG_EDGE_CM);
-  return upTo[upTo.length - 1] ?? list[0];
+  const good = upTo.filter((s) => s.ppi >= GOOD_PPI);
+  return good[good.length - 1] ?? upTo[upTo.length - 1] ?? list[0];
 }
 
 /* ---------------------------------------------------------------------------
@@ -304,9 +309,9 @@ export type Speed = "standard" | "2day" | "nextday";
  * prints (not delivery). Express can't go by courier.
  */
 export const SPEEDS: Record<Speed, { label: string; note: string; pct: number }> = {
-  standard: { label: "Standard", note: "Ready in 5 to 7 working days.", pct: 0 },
-  "2day": { label: "Express, within 2 working days", note: "Ready within 2 working days.", pct: 30 },
-  nextday: { label: "Express, next working day", note: "Ready the next working day when ordered by 6 pm.", pct: 60 },
+  standard: { label: "Standard", note: "Ready to collect or send out in 5 to 7 working days.", pct: 0 },
+  "2day": { label: "Express, within 2 working days", note: "Ready to collect or send out within 2 working days.", pct: 30 },
+  nextday: { label: "Express, next working day", note: "Ready the next working day when you order by 6 pm.", pct: 60 },
 };
 
 export function normaliseSpeed(v: unknown): Speed {

@@ -12,7 +12,7 @@ import Eyebrow from "../../components/Eyebrow.astro";
 import { listCanvases } from "../../lib/canvases";
 import { listFloatFrames } from "../../lib/float-frames";
 import { business } from "../../data/business";
-import { MAX_UPLOAD_BYTES, SPEEDS } from "../../lib/canvas-order";
+import { MAX_UPLOAD_BYTES, SPEEDS, priceCanvasOrder } from "../../lib/canvas-order";
 import reviewsData from "../../data/reviews.json";
 
 const canvases = (await listCanvases())
@@ -39,6 +39,15 @@ const data = {
   frames: frames.map((f) => ({ id: f.slug, label: f.label, sellPerM: f.sellPerM, image: f.imageUrl })),
   whatsapp: business.whatsappLink,
 };
+// "From" price for the entry screen, from the real pricing: the cheapest canvas at 30 x 20 cm, stretched 1".
+const cheapest = [...canvases].sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
+const fromQuote = cheapest
+  ? priceCanvasOrder({ widthCm: 30, heightCm: 20, finishing: "1in", wrap: "mirror", quantity: 1, delivery: "self" }, cheapest, null)
+  : null;
+const fromPrice = fromQuote?.ok ? `S$${Math.round(fromQuote.subtotalSGD)}` : null;
+const studioAddress = `${business.address.line2}, ${business.address.line3}, ${business.address.line1}, ${business.address.postcode}`;
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Fine Art Printing, ${business.address.line2}, ${business.address.postcode}`)}&query_place_id=${business.placeId}`;
+const hoursText = business.hours.filter((h) => h.time !== "Closed").map((h) => `${h.day.replace(" - ", "–")} ${h.time.replace(" - ", "–")}`).join(", ");
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 // Prints made over the years (the owner's figure, Jan 2027; the ops system alone holds 800+ since it started).
@@ -102,15 +111,20 @@ const icons: Record<string, string> = {
         <section class="co-step">
           <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Start here: upload your image</span></h2>
           <label class="co-drop" data-drop>
-            <input type="file" accept="image/jpeg,image/png" hidden data-file />
+            <input type="file" accept="image/jpeg,image/png" class="co-vh" data-file aria-label="Choose your image to upload" />
             <svg class="co-drop__icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5v3.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
             <span class="co-drop__btn">Choose your image</span>
             <span class="co-drop__main">or drag and drop it here</span>
             <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
           </label>
+          <div class="co-explore" data-explore>
+            <span class="co-explore__or">or</span>
+            <button type="button" class="co-explore__btn" data-sample>Explore sizes and prices first</button>
+            <p>Try every option with our sample image{fromPrice && <>. Canvas prints from <b>{fromPrice}</b> (30 × 20 cm, stretched)</>}.</p>
+          </div>
           <p class="co-private" data-private>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
-            <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically.</span>
+            <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically after 7 days.</span>
           </p>
           <details class="co-guide" data-guide>
             <summary>What makes a good file? <span>A one-minute guide</span></summary>
@@ -150,11 +164,14 @@ const icons: Record<string, string> = {
               <p class="co-file__sub" data-file-sub></p>
               <div class="co-progress" data-progress><span data-progress-bar></span></div>
               <p class="co-file__status" data-upload-status></p>
+              <button type="button" class="co-link" data-retry hidden>Try the upload again</button>
               <button type="button" class="co-link" data-replace>Use a different image</button>
+              <button type="button" class="co-own" data-use-own hidden>Upload your own image</button>
             </div>
           </div>
           <p class="co-error" data-file-error hidden></p>
-          <div class="co-ownwrap" data-ownwrap-row hidden>
+          <details class="co-ownwrap co-advanced" data-ownwrap-row hidden>
+            <summary>Advanced options</summary>
             <label class="co-check">
               <input type="checkbox" data-ownwrap />
               <span><b>My file already includes the wrap</b><small>Tick this if you've already added the sides to your file yourself. We'll print it as supplied, with nothing added.</small></span>
@@ -163,7 +180,7 @@ const icons: Record<string, string> = {
               Wrap in your file, each side (cm)
               <input type="number" min="1" max="10" step="any" inputmode="decimal" data-ownwrap-cm />
             </label>
-          </div>
+          </details>
         </section>
 
         <div data-after-upload hidden>
@@ -171,8 +188,8 @@ const icons: Record<string, string> = {
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
             <p class="co-help">
-              Sizes keep your image's shape, so nothing is cropped. The PPI is how sharp the print will be: 300 and up is crisp
-              even up close, and 150 and up looks great at a normal viewing distance.
+              Sizes keep your image's shape, so nothing is cut off. (With image wrap, the outer edge of your image goes round the
+              sides.) We've picked a recommended size that prints sharply; you can choose any other. PPI shows how sharp it will be.
             </p>
             <div class="co-sizes" data-sizes></div>
             <div class="co-custom">
@@ -259,8 +276,8 @@ const icons: Record<string, string> = {
 
             <h3 class="co-sub">Delivery</h3>
             <div class="co-options co-options--delivery">
-              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre, when it's ready.</small><em class="co-delta">Free</em></span></label>
-              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered, 5 to 7 working days.</small><em class="co-delta" data-courier-price></em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></small><em class="co-delta">Free</em></span></label>
+              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered to you once it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
               <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>Choose a date and time; we'll arrange it with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
             </div>
           </section>
@@ -290,7 +307,7 @@ const icons: Record<string, string> = {
               <li><b>Premium Hahnemühle varnish</b> included on every canvas.</li>
               <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified, with {printsMade} prints made.</li>
             </ul>
-            <button type="submit" class="co-pay" data-pay disabled>Pay</button>
+            <button type="submit" class="co-pay" data-pay disabled>Continue to secure payment</button>
             <p class="co-small">You'll pay securely on Stripe. Prices in SGD. <a href={business.googleReviewsUrl} target="_blank" rel="noopener">Rated {rating}</a>.</p>
           </aside>
         </div>
@@ -314,7 +331,15 @@ const icons: Record<string, string> = {
           </div>
           <p class="co-preview__caption" data-caption></p>
           <p class="co-preview__note">A guide to the look and scale. Colours on screen vary; we print from your original file.</p>
+          <div class="co-dock" data-dock hidden>
+            <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
+            <button type="button" class="co-dock__btn" data-go-checkout>Continue to checkout</button>
+          </div>
         </aside>
+        <div class="co-mbar" data-mbar hidden>
+          <div><span data-mbar-label>Total</span><b data-mbar-total>—</b></div>
+          <button type="button" data-go-checkout>Continue</button>
+        </div>
       </form>
     </div>
   </section>
@@ -483,7 +508,16 @@ const icons: Record<string, string> = {
     uploadDone: boolean; progress: number; error: string;
     previewUrl: string; previewImg: HTMLImageElement; cols: string[] | null;
     state: ItemState | null;
+    /** Our sample image, for exploring before uploading: can't be ordered. */
+    sample?: boolean;
   };
+  /** Funnel events for /admin/insights (Vercel Analytics). Never personal details, file names or images. */
+  const track = (name: string, data: Record<string, string | number> = {}) => {
+    try { (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.(`Canvas order: ${name}`, data); } catch {}
+  };
+  track("viewed");
+  let summaryInView = false;
+  let typing = false;
   const items: Item[] = [];
   let cur: Item | null = null;
   let lastCur: Item | null = null;
@@ -693,6 +727,15 @@ const icons: Record<string, string> = {
   function renderUploadStatus(it: Item) {
     const bar = $("[data-progress-bar]");
     const status = $("[data-upload-status]");
+    $("[data-retry]").hidden = !it.error || !!it.sample;
+    $("[data-replace]").hidden = !!it.sample;
+    $("[data-use-own]").hidden = !it.sample;
+    if (it.sample) {
+      $("[data-progress]").hidden = true;
+      status.textContent = "";
+      showFileError("");
+      return;
+    }
     $("[data-progress]").hidden = it.uploadDone || !!it.error;
     bar.style.width = `${Math.round(it.progress * 100)}%`;
     status.textContent = it.uploadDone ? "Uploaded ✓" : it.error ? "" : "Uploading…";
@@ -728,20 +771,25 @@ const icons: Record<string, string> = {
       pickDefaultSize();
     }
     $("[data-ownwrap-cm-row]").hidden = !ownWrapBox.checked;
+    ($("[data-ownwrap-row]") as HTMLDetailsElement).open = ownWrapBox.checked;
     cur = lastCur = it;
 
     $<HTMLImageElement>("[data-thumb]").src = it.previewUrl;
-    $("[data-file-name]").textContent = it.file.name;
-    $("[data-file-sub]").textContent = `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${(it.file.size / 1024 / 1024).toFixed(1)} MB`;
+    $("[data-file-name]").textContent = it.sample ? "Sample image" : it.file.name;
+    $("[data-file-sub]").textContent = it.sample
+      ? "Explore sizes, canvases, frames and prices. Upload your own image when you're ready to order; your choices carry over."
+      : `${it.pxW.toLocaleString()} × ${it.pxH.toLocaleString()} px · ${(it.file.size / 1024 / 1024).toFixed(1)} MB`;
     renderUploadStatus(it);
     renderPhotoSwatches(it);
     drop.hidden = true;
     $("[data-private]").hidden = true;
     $("[data-guide]").hidden = true;
+    $("[data-explore]").hidden = true;
     $("[data-cancel-add]").hidden = true;
     fileCard.hidden = false;
     after.hidden = false;
-    $("[data-ownwrap-row]").hidden = false;
+    $("[data-ownwrap-row]").hidden = !!it.sample;
+    $("[data-explore]").hidden = true;
     previewEl.hidden = false;
     form.classList.add("has-preview");
     setEdge(edgeHex); // also runs update()
@@ -759,6 +807,7 @@ const icons: Record<string, string> = {
     drop.hidden = false;
     $("[data-private]").hidden = false;
     $("[data-guide]").hidden = false;
+    $("[data-explore]").hidden = items.length > 0;
     fileCard.hidden = true;
     after.hidden = true;
     $("[data-ownwrap-row]").hidden = true;
@@ -770,8 +819,77 @@ const icons: Record<string, string> = {
 
   let replacing: Item | null = null;
 
+  /** Our sample image, as if it were a 24 MP camera file, so the sizes and prices are realistic. */
+  function startSample() {
+    const img = new Image();
+    const it: Item = {
+      file: new File([], "sample.jpg", { type: "image/jpeg" }), pxW: 4200, pxH: 6000, upload: null, uploadDone: false,
+      progress: 0, error: "", previewUrl: "/photos/canvas-order-sample.jpg", previewImg: img, cols: null, state: null, sample: true,
+    };
+    img.onload = () => {
+      it.cols = photoColours(img);
+      if (it === cur) {
+        renderPhotoSwatches(it);
+        setEdge(edgeHex);
+      }
+    };
+    img.src = it.previewUrl;
+    items.push(it);
+    showItem(it);
+    track("sample mode");
+  }
+  $("[data-sample]").addEventListener("click", startSample);
+  $("[data-use-own]").addEventListener("click", () => {
+    replacing = cur;
+    fileInput.value = "";
+    fileInput.click();
+  });
+
+  async function uploadItem(it: Item, f: File, preview: Blob) {
+    it.error = "";
+    it.progress = 0;
+    if (it === cur) renderUploadStatus(it);
+    track("upload started", { type: f.type === "image/png" ? "PNG" : "JPG", sizeMB: Math.round(f.size / 1024 / 1024) });
+    try {
+      const res = await fetch("/api/canvas-order/upload-url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: f.type, size: f.size }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Could not start the upload.");
+      await put(j.previewUrl, preview, "image/jpeg");
+      await put(j.fileUrl, f, f.type, (p) => {
+        it.progress = p;
+        if (it === cur) $("[data-progress-bar]").style.width = `${Math.round(p * 100)}%`;
+      });
+      it.upload = { filePath: j.filePath, previewPath: j.previewPath };
+      it.uploadDone = true;
+      it.progress = 1;
+      track("upload completed");
+    } catch (e) {
+      it.error = e instanceof Error ? e.message : "Upload failed. Please try again.";
+      track("upload failed");
+    }
+    if (it === cur) {
+      upload = it.upload;
+      uploadDone = it.uploadDone;
+      renderUploadStatus(it);
+    }
+    update();
+  }
+  const previews = new WeakMap<Item, Blob>();
+  $("[data-retry]").addEventListener("click", () => {
+    const it = cur;
+    const pv = it && previews.get(it);
+    if (it && pv) uploadItem(it, it.file, pv);
+  });
+
   async function handleFile(f: File) {
     showFileError("");
+    if (/heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name)) {
+      return showFileError("That's an iPhone HEIC photo. Please save it as a JPG first: on a Mac, open it in Preview and choose File › Export › JPEG. Choosing the photo straight from your iPhone's library converts it for you.");
+    }
     if (!["image/jpeg", "image/png"].includes(f.type)) return showFileError("Please choose a JPG or PNG file.");
     if (f.size > MAX_UPLOAD_BYTES) {
       return showFileError(`That file is over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. WhatsApp us and we'll arrange another way to send it.`);
@@ -814,31 +932,9 @@ const icons: Record<string, string> = {
       update();
     }
 
-    try {
-      const res = await fetch("/api/canvas-order/upload-url", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: f.type, size: f.size }),
-      });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error || "Could not start the upload.");
-      await put(j.previewUrl, img.preview, "image/jpeg");
-      await put(j.fileUrl, f, f.type, (p) => {
-        it.progress = p;
-        if (it === cur) $("[data-progress-bar]").style.width = `${Math.round(p * 100)}%`;
-      });
-      it.upload = { filePath: j.filePath, previewPath: j.previewPath };
-      it.uploadDone = true;
-      it.progress = 1;
-    } catch (e) {
-      it.error = e instanceof Error ? e.message : "Upload failed. Please try again.";
-    }
-    if (it === cur) {
-      upload = it.upload;
-      uploadDone = it.uploadDone;
-      renderUploadStatus(it);
-    }
-    update();
+    previews.set(it, img.preview);
+    if (old?.sample) track("sample replaced with own image");
+    await uploadItem(it, f, img.preview);
   }
 
   fileInput.addEventListener("change", () => fileInput.files?.[0] && handleFile(fileInput.files[0]));
@@ -859,6 +955,7 @@ const icons: Record<string, string> = {
     fileInput.click();
   });
   $("[data-add]").addEventListener("click", () => {
+    track("additional image added", { images: items.length + 1 });
     showUpload();
     form.querySelector(".co-step")!.scrollIntoView({ behavior: "smooth", block: "start" });
     fileInput.click();
@@ -912,14 +1009,16 @@ const icons: Record<string, string> = {
     const list = suggestSizes(pxW, pxH, l.short, l.long, ownWrap());
     const w = Number(wIn.value);
     const h = Number(hIn.value);
+    const recommended = defaultSize(list);
     sizesEl.innerHTML = list.length
       ? list
           .map((s) => {
             const on = Math.abs(s.widthCm - w) < 0.05 && Math.abs(s.heightCm - h) < 0.05;
+            const rec = s === recommended;
             return `<button type="button" class="co-size ${on ? "is-on" : ""}" data-size="${s.widthCm}x${s.heightCm}">
               <b>${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm</b>
               <span class="co-badge co-badge--${s.level}">${Math.round(s.ppi)} PPI</span>
-              <span class="co-size__rec">${s.tag === "sharpest" ? "Largest at 300+ PPI" : s.tag === "largest" ? "Largest at 150+ PPI" : "&nbsp;"}</span>
+              <span class="co-size__rec ${rec ? "is-rec" : ""}">${rec ? "★ Recommended" : s.tag === "sharpest" ? "Largest at 300+ PPI" : s.tag === "largest" ? "Largest at 150+ PPI" : "&nbsp;"}</span>
             </button>`;
           })
           .join("")
@@ -1024,9 +1123,9 @@ const icons: Record<string, string> = {
       ppiEl.className = `co-ppi co-ppi--${band.level}`;
       ppiEl.innerHTML =
         ppi < MIN_ORDER_PPI
-          ? `<b>${Math.round(ppi)} PPI, too low.</b> At this size it would print blurry.`
-          : `<b>${Math.round(ppi)} PPI · ${band.label}.</b> ${
-              band.level === "great" ? "Sharp, even up close." : band.level === "good" ? "Looks great at normal viewing distance." : "Fine from a few steps back; a little soft up close."
+          ? `<b>Low resolution (${Math.round(ppi)} PPI).</b> At this size it would look noticeably soft.`
+          : `<b>${band.label} (${Math.round(ppi)} PPI).</b> ${
+              band.level === "great" ? "Crisp detail, even up close." : band.level === "good" ? "Suitable for normal viewing distances." : "Best viewed from further away; a little soft up close."
             }`;
       if (ppi < MIN_ORDER_PPI) blocker = "Pick a smaller size";
       // Soft or too low: offer the largest sharp size in one click, and our help to go bigger.
@@ -1084,9 +1183,14 @@ const icons: Record<string, string> = {
     $("[data-item-label]").textContent =
       items.length > 1 || (!cur && items.length) ? `Image ${cur ? items.indexOf(cur) + 1 : items.length + 1}` : cur ? "Your image" : "Start here: upload your image";
     const addBtn = $<HTMLButtonElement>("[data-add]");
-    addBtn.hidden = items.length >= MAX_CART_ITEMS || !cur;
+    const hasSample = items.some((it) => it.sample);
+    addBtn.hidden = items.length >= MAX_CART_ITEMS || !cur || hasSample;
     $("[data-add-help]").hidden = addBtn.hidden || items.length > 1;
-    if (!items.length) return;
+    if (!items.length) {
+      $("[data-dock]").hidden = true;
+      syncMobileBar();
+      return;
+    }
 
     const lines = items.filter((it) => it.state).map(lineOf);
     const sized = lines.filter((l) => l.cfg.widthCm >= 10 && l.cfg.heightCm >= 10).map((l) => l.cfg);
@@ -1124,7 +1228,9 @@ const icons: Record<string, string> = {
     $("[data-cart]").innerHTML = lines
       .map((l, i) => {
         const editing = l.it === cur;
-        const status = l.issue
+        const status = l.it.sample
+          ? `<span class="co-cart__wait">Sample image: upload your own to order</span>`
+          : l.issue
           ? `<span class="co-cart__issue">${esc(l.issue)}</span>`
           : !l.it.uploadDone
             ? `<span class="co-cart__wait">Uploading ${Math.round(l.it.progress * 100)}%</span>`
@@ -1183,8 +1289,30 @@ const icons: Record<string, string> = {
       total.textContent = money(price.totalSGD);
     }
     const allUploaded = items.every((it) => it.uploadDone);
-    payBtn.disabled = !cur && !items.length ? true : !allUploaded || !price?.ok;
-    payBtn.textContent = !allUploaded ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
+    payBtn.disabled = hasSample || !allUploaded || !price?.ok;
+    payBtn.textContent = hasSample
+      ? "Upload your own image to order"
+      : !allUploaded
+        ? "Waiting for upload…"
+        : price?.ok
+          ? `Continue to secure payment · ${money(price.totalSGD)}`
+          : "Continue to secure payment";
+
+    // The live total, always in view: under the preview on desktop, a bar along the bottom on phones.
+    const totalText = price?.ok ? money(price.totalSGD) : "—";
+    const dockLabel = single
+      ? `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm · ${lines[0]!.canvas.name.replace("Hahnemühle ", "")}`
+      : `${lines.length} images`;
+    const label = `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`;
+    $("[data-dock]").hidden = false;
+    $("[data-dock-label]").textContent = label;
+    $("[data-dock-total]").textContent = totalText;
+    $("[data-mbar-label]").textContent = label;
+    $("[data-mbar-total]").textContent = totalText;
+    form.querySelectorAll<HTMLButtonElement>("[data-go-checkout]").forEach((b) => {
+      b.textContent = hasSample ? "Upload your image" : b.closest("[data-mbar]") ? "Continue" : "Continue to checkout";
+    });
+    syncMobileBar();
   }
 
   /**
@@ -1722,6 +1850,58 @@ const icons: Record<string, string> = {
   });
   window.addEventListener("resize", () => file && renderPreview(config()));
 
+  /* ---------- live total: dock and mobile bar ---------- */
+
+  const mq = window.matchMedia("(max-width: 979px)");
+  function syncMobileBar() {
+    const show = window.matchMedia("(max-width: 979px)").matches && items.length > 0 && !summaryInView && !typing;
+    $("[data-mbar]").hidden = !show;
+    document.body.classList.toggle("co-has-mbar", show);
+  }
+  new IntersectionObserver((entries) => {
+    summaryInView = entries.some((e) => e.isIntersecting);
+    syncMobileBar();
+  }).observe($("[data-summary]"));
+  mq.addEventListener("change", syncMobileBar);
+  // Hide the bar while the keyboard is up.
+  form.addEventListener("focusin", (e) => {
+    if ((e.target as HTMLElement).matches("input:not([type=radio]):not([type=checkbox]):not([type=file]), textarea")) {
+      typing = true;
+      syncMobileBar();
+    }
+  });
+  form.addEventListener("focusout", () => {
+    typing = false;
+    setTimeout(syncMobileBar, 150);
+  });
+  form.addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest("[data-go-checkout]")) return;
+    if (items.some((it) => it.sample)) {
+      replacing = cur;
+      fileInput.value = "";
+      fileInput.click();
+      return;
+    }
+    const target = payBtn.disabled ? $("[data-order-steps]") : form.querySelector<HTMLElement>('input[name="name"]')!.closest("section")!;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // Choices, for the funnel (no personal details).
+  form.addEventListener("change", (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === "canvas") track("canvas selected", { canvas: t.value });
+    else if (t.name === "finishing") track("finishing selected", { finishing: t.value });
+    else if (t.name === "frame") track("frame selected", { frame: t.value });
+    else if (t.name === "delivery") track("delivery selected", { delivery: t.value });
+    else if (t.name === "speed") track("speed selected", { speed: t.value });
+    else if (t.name === "proof" && t.checked) track("proof requested");
+    else if (t.matches("[data-w], [data-h]")) track("size selected", { size: `${wIn.value}x${hIn.value}` });
+  });
+  sizesEl.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-size]");
+    if (b) track("size selected", { size: b.dataset.size! });
+  });
+
   /* ---------- pay ---------- */
 
   form.addEventListener("submit", async (e) => {
@@ -1734,6 +1914,13 @@ const icons: Record<string, string> = {
     payBtn.disabled = true;
     const label = payBtn.textContent;
     payBtn.textContent = "Opening secure payment…";
+    track("checkout started", {
+      images: lines.length,
+      value: Math.round(Number(($("[data-total]").textContent || "").replace(/[^\d.]/g, "")) || 0),
+      premiumCanvas: lines.some((l) => l.canvas.id !== "datajet-polycotton-canvas") ? "yes" : "no",
+      framed: lines.some((l) => l.cfg.finishing === "float") ? "yes" : "no",
+      speed: radio("speed") || "standard",
+    });
     try {
       const res = await fetch("/api/canvas-order/checkout", {
         method: "POST",
@@ -1800,6 +1987,35 @@ const icons: Record<string, string> = {
   .co-guide__small { font-size: 12.5px !important; }
   .co-guide__more { padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
   @media (max-width: 560px) { .co-guide__body { padding-left: 16px; } }
+  .co-vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .co-drop:focus-within { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
+  .co-explore { display: grid; justify-items: center; gap: 8px; margin-top: 14px; text-align: center; }
+  .co-explore[hidden] { display: none; }
+  .co-explore__or { font-size: 13px; color: var(--color-subtle); }
+  .co-explore__btn { padding: 11px 22px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: var(--color-ink); cursor: pointer; }
+  .co-explore__btn:hover { background: #f4f1ea; }
+  .co-explore p { margin: 0; font-size: 13.5px; color: var(--color-muted); }
+  .co-own { display: inline-block; margin-top: 6px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  .co-own[hidden] { display: none; }
+  .co-advanced { margin-top: 14px; }
+  .co-advanced summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--color-muted); }
+  .co-advanced[open] summary { margin-bottom: 10px; }
+  .co-size__rec.is-rec { color: #1e6b3a; font-weight: 700; }
+  .co-maplink { color: var(--color-ink); text-decoration: underline; font-weight: 600; }
+  .co-dock { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; }
+  .co-dock[hidden] { display: none; }
+  .co-dock > div { display: grid; gap: 1px; min-width: 0; }
+  .co-dock__label { font-size: 12.5px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-dock b { font-family: var(--font-serif, serif); font-size: 22px; font-weight: 500; }
+  .co-dock__btn { flex: none; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  @media (max-width: 979px) { .co-dock { display: none !important; } }
+  .co-mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-border-soft); box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
+  .co-mbar[hidden] { display: none; }
+  .co-mbar > div { display: grid; min-width: 0; }
+  .co-mbar span { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-mbar b { font-family: var(--font-serif, serif); font-size: 21px; font-weight: 500; }
+  .co-mbar button { flex: none; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
+  body.co-has-mbar .fap-fab-wa { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
@@ -1858,7 +2074,7 @@ const icons: Record<string, string> = {
   .co-check small { color: var(--color-muted); font-size: 13px; line-height: 1.45; }
   .co-ownwrap__cm { display: flex; align-items: center; gap: 10px; margin-left: 27px; font-size: 13.5px; color: var(--color-muted); }
   .co-ownwrap__cm input { width: 84px; height: 38px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-ink); font-size: 15px; }
-  .co-layout { display: grid; gap: 28px; margin-top: 36px; align-items: start; max-width: 860px; }
+  .co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 36px; align-items: start; max-width: 860px; }
   .co-layout.has-preview { max-width: none; }
   @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }
   .co { display: grid; gap: 22px; min-width: 0; }
@@ -1869,7 +2085,7 @@ const icons: Record<string, string> = {
   .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
   .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
   .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .co-preview__stage { display: grid; place-items: center; height: clamp(360px, calc(100vh - 310px), 700px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
+  .co-preview__stage { display: grid; place-items: center; height: clamp(320px, calc(100vh - 390px), 680px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
   .co-wallpick { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .co-wallpick__label { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-right: 2px; }
   .co-wallpick__swatches { display: flex; flex-wrap: wrap; gap: 6px; }

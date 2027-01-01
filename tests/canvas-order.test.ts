@@ -218,3 +218,16 @@ describe("orders with several images", () => {
     if (!p.ok) expect(p.index).toBe(1);
   });
 });
+
+describe("recommended size", () => {
+  it("opens on a size that prints at Good quality when the image allows (3000 x 2000 px)", () => {
+    const list = suggestSizes(3000, 2000, 150, 300);
+    const d = defaultSize(list)!;
+    expect(d.ppi).toBeGreaterThanOrEqual(150);
+    expect(Math.max(d.widthCm, d.heightCm)).toBe(50);
+  });
+  it("still opens at 60 cm when that is sharp enough", () => {
+    const d = defaultSize(suggestSizes(6000, 4000, 150, 300))!;
+    expect(Math.max(d.widthCm, d.heightCm)).toBe(60);
+  });
+});
