@@ -306,7 +306,7 @@ const description =
               <h3 class="font-serif text-[21px] font-medium text-ink">{f.name}</h3>
               <p class="mt-2 text-[15.5px] leading-relaxed text-subtle">{f.body}</p>
               {f.from && <p class="mt-3 text-[15px] text-ink">From <b>{money(f.from)}</b> <span class="text-muted">at 30 × 20 cm</span></p>}
-              <a class="lp-link mt-4" href={`${ORDER}?finish=${f.key}`} data-lp-cta={`finish-${f.key}`}>Order {f.name.toLowerCase()} <span aria-hidden="true">→</span></a>
+              <a class="lp-link mt-4" href={`${ORDER}?finish=${f.key}`} data-lp-cta={`finish-${f.key}`}>Order {f.name.toLowerCase()}<span aria-hidden="true">→</span></a>
             </div>
           </article>
         ))}
@@ -448,7 +448,7 @@ const description =
                 <p class="mt-3 text-[13.5px] text-muted">{c.gsm}gsm · {c.texture} · {c.tone}</p>
                 {c.notice && <p class="mt-2 text-[13.5px] text-[#9a5b12]">{c.notice}</p>}
                 <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-                  <a class="lp-link" href={`${ORDER}?canvas=${c.slug}&finish=1in`} data-lp-cta="canvas">Order on {c.shortName} <span aria-hidden="true">→</span></a>
+                  <a class="lp-link" href={`${ORDER}?canvas=${c.slug}&finish=1in`} data-lp-cta="canvas">Order on {c.shortName}<span aria-hidden="true">→</span></a>
                   <a class="lp-link lp-link--quiet" href={`/canvases/${c.slug}`}>Details</a>
                 </div>
               </div>
