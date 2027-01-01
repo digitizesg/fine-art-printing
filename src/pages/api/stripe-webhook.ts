@@ -11,6 +11,7 @@ import {
 } from "../../lib/emails";
 import { extractShippingAddress } from "../../lib/stripe-shipping";
 import { DELIVERY_LOCAL_SELL } from "../../data/pricing/canvas";
+import { SPEEDS, estimateDates, estimateText, formatEstimateDay, normaliseSpeed, type Delivery } from "../../lib/canvas-order";
 
 export const prerender = false;
 
@@ -343,6 +344,22 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
     studioCtx = { ...ctx, files, customerNotes, customerPhone };
+  }
+  if (kind === "canvas_print") {
+    // Dates as the order page showed them, counted from when checkout began.
+    const md = fullSession.metadata ?? {};
+    const speed = normaliseSpeed(md.speed);
+    const proof = md.proof === "yes";
+    const delivery = String(md.delivery_option || (md.delivery === "self" ? "self" : "scheduled")) as Delivery;
+    const placed = new Date((fullSession.created ?? Math.floor(Date.now() / 1000)) * 1000);
+    const est = estimateDates(placed, speed, delivery, proof);
+    const extra = {
+      estimate: estimateText(placed, speed, delivery, proof),
+      express: speed === "standard" ? null : { label: SPEEDS[speed].label, dueBy: formatEstimateDay(est.readyTo) },
+      proof,
+    };
+    Object.assign(ctx, extra);
+    studioCtx = { ...studioCtx, ...extra };
   }
 
   // Fire and forget the emails (errors logged but don't fail the webhook).

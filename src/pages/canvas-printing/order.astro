@@ -386,6 +386,7 @@ const icons: Record<string, string> = {
     cartDeliveryQuote,
     estimateDates,
     formatEstimateDay,
+    estimateText,
     floatOuterCm,
     largestSizeAt,
     MAX_CART_ITEMS,
@@ -1344,18 +1345,11 @@ const icons: Record<string, string> = {
     // Estimated dates (Monday to Saturday working days; see estimateDates).
     const proofOn = $<HTMLInputElement>("[data-proof]").checked;
     const now = new Date();
-    const range = (a: Date, b: Date) => (a.getTime() === b.getTime() ? formatEstimateDay(a) : `${formatEstimateDay(a)} to ${formatEstimateDay(b)}`);
     form.querySelectorAll<HTMLElement>("[data-speed-eta]").forEach((el) => {
       const e = estimateDates(now, el.dataset.speedEta as Speed, "self", proofOn);
       el.textContent = ` · est. ${formatEstimateDay(e.readyTo)}`;
     });
-    const eta = estimateDates(now, speed, chosen, proofOn);
-    const etaText =
-      chosen === "courier" && eta.deliveredBy
-        ? `Ready ${range(eta.readyFrom, eta.readyTo)}, delivered by ${formatEstimateDay(eta.deliveredBy)}`
-        : chosen === "scheduled"
-          ? `Ready ${range(eta.readyFrom, eta.readyTo)}, then delivered on a date we arrange with you`
-          : `Ready to collect ${range(eta.readyFrom, eta.readyTo)}`;
+    const etaText = estimateText(now, speed, chosen, proofOn);
     $("[data-eta]").hidden = !chosen;
     $("[data-eta-main]").textContent = `Estimated: ${etaText.charAt(0).toLowerCase()}${etaText.slice(1)}.`;
     $("[data-eta-proof]").hidden = !proofOn;

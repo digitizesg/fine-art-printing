@@ -12,6 +12,8 @@ import { Resend } from "resend";
 import { business } from "../data/business";
 
 interface OrderEmailLine {
+  /** "service" for express production and proofs: shown as plain lines, no quantity. */
+  kind?: string;
   artworkTitle: string;
   artworkArtist?: string | null;
   description: string;
@@ -43,6 +45,11 @@ export interface OrderEmailContext {
   customerPhone?: string | null;
   /** How it's being delivered, when the order chose a specific option (e.g. "Standard courier delivery"). */
   deliveryName?: string | null;
+  /** Canvas orders: estimated dates as the order page showed them, e.g. "ready Thu 7 Jan to Sat 9 Jan". */
+  estimate?: string | null;
+  /** Canvas orders: express production label (e.g. "Express, within 2 working days"), and the latest ready date. */
+  express?: { label: string; dueBy: string } | null;
+  proof?: boolean;
 }
 
 const fmtSGD = (n: number) => `S$${n.toLocaleString("en-SG")}`;
@@ -64,8 +71,17 @@ function formatAddress(addr: OrderEmailContext["shippingAddress"]): string {
 
 function lineItemsHtml(lines: OrderEmailLine[]): string {
   return lines
-    .map(
-      (l) => `
+    .map((l) =>
+      l.kind === "service"
+        ? `
+      <tr>
+        <td colspan="2" style="padding:10px 12px;border-bottom:1px solid #eee;font-size:14.5px;color:#1a1a1a;">
+          ${escapeHtml(l.artworkTitle)}
+          <br><span style="font-size:13.5px;color:#666;">${escapeHtml(l.description)}</span>
+        </td>
+        <td style="padding:10px 12px;border-bottom:1px solid #eee;font-size:15.5px;color:#1a1a1a;text-align:right;font-variant-numeric:tabular-nums;">${l.unitPriceSGD ? fmtSGD(l.unitPriceSGD * l.quantity) : "Free"}</td>
+      </tr>`
+        : `
       <tr>
         <td style="padding:10px 12px;border-bottom:1px solid #eee;font-family:'Lora',Georgia,serif;font-size:15.5px;color:#1a1a1a;">
           <strong>${escapeHtml(l.artworkTitle)}</strong>
@@ -81,6 +97,10 @@ function lineItemsHtml(lines: OrderEmailLine[]): string {
 
 const STUDIO_ADDRESS_HTML =
   "120 Lower Delta Road, 08-01/02 Cendex Centre, Singapore 169208";
+const STUDIO_HOURS = business.hours
+  .filter((h) => h.time !== "Closed")
+  .map((h) => `${h.day.replace(" - ", "–")} ${h.time.replace(" - ", "–")}`)
+  .join(", ");
 
 function shellHtml(opts: {
   heading: string;
@@ -92,7 +112,7 @@ function shellHtml(opts: {
   const addressLine =
     ctx.deliveryMethod === "local"
       ? formatAddress(ctx.shippingAddress)
-      : `Self-collection from our studio · ${STUDIO_ADDRESS_HTML}`;
+      : `Self-collection from our studio · ${STUDIO_ADDRESS_HTML} · ${STUDIO_HOURS}`;
 
   return `<!doctype html>
 <html>
@@ -126,6 +146,8 @@ function shellHtml(opts: {
       <tr><td style="padding:10px 12px;text-align:right;font-family:'Lora',Georgia,serif;font-size:16px;color:#1a1a1a;border-top:1px solid #eee;font-weight:500;">Total</td><td style="padding:10px 12px;text-align:right;width:90px;font-family:'Lora',Georgia,serif;font-size:16px;color:#1a1a1a;border-top:1px solid #eee;font-weight:500;font-variant-numeric:tabular-nums;">${fmtSGD(ctx.totalSGD)}</td></tr>
     </table>
     <div style="padding:20px 28px 28px;border-top:1px solid #eee;background:#faf7f1;">
+      ${ctx.estimate ? `<p style="margin:0 0 4px;font-size:13.5px;color:#888;letter-spacing:0.06em;text-transform:uppercase;">Estimated</p>
+      <p style="margin:0 0 14px;font-size:15px;color:#1a1a1a;line-height:1.5;">${escapeHtml(ctx.estimate.charAt(0).toUpperCase() + ctx.estimate.slice(1))}</p>` : ""}
       <p style="margin:0 0 4px;font-size:13.5px;color:#888;letter-spacing:0.06em;text-transform:uppercase;">Order reference</p>
       <p style="margin:0 0 14px;font-family:ui-monospace,Menlo,monospace;font-size:15.5px;color:#1a1a1a;">${escapeHtml(ctx.reference)}</p>
       <p style="margin:0 0 4px;font-size:13.5px;color:#888;letter-spacing:0.06em;text-transform:uppercase;">${ctx.deliveryMethod === "local" ? "Delivery to" : "Collection"}</p>
@@ -157,12 +179,18 @@ export async function sendCustomerOrderConfirmation(ctx: OrderEmailContext): Pro
   }
 
   const heading = "Order confirmed.";
-  const intro = `Thanks${ctx.customerName ? `, ${escapeHtml(ctx.customerName.split(" ")[0] ?? "")}` : ""}. We've received your order and the studio is queueing it up. We'll be in touch with a production ETA within one business day.`;
+  const thanks = `Thanks${ctx.customerName ? `, ${escapeHtml(ctx.customerName.split(" ")[0] ?? "")}` : ""}.`;
+  const intro = ctx.estimate
+    ? `${thanks} We've received your order and a member of our team will check your file${ctx.lines.filter((l) => l.kind !== "service").length > 1 ? "s" : ""} before we print. ` +
+      (ctx.proof
+        ? "We'll email you a digital proof first; we start printing once you approve it, and the dates below assume you reply within a day."
+        : "If anything needs attention, we'll contact you before we print.")
+    : `${thanks} We've received your order and the studio is queueing it up. We'll be in touch with a production ETA within one business day.`;
   // Local delivery is charged as a from-price, so flag that a bigger or more
   // fragile piece may need a top-up we'll agree with the customer first.
   const deliveryNote =
     ctx.deliveryName && /courier/i.test(ctx.deliveryName)
-      ? "We'll courier your order, boxed, once it's ready; it usually arrives within 5 to 7 working days. "
+      ? "We'll courier your order, boxed, once it's ready; it usually arrives within 2 working days after that. "
       : ctx.deliveryName
         ? "We'll contact you to arrange a delivery date and time once your order is ready. "
         : ctx.deliveryMethod === "local"
@@ -195,8 +223,14 @@ export async function sendStudioOrderNotification(ctx: OrderEmailContext): Promi
   }
 
   const customerLine = [ctx.customerName, ctx.customerEmail, ctx.customerPhone].filter(Boolean).join(" · ");
-  const heading = `New order · ${ctx.reference}`;
-  let intro = `New order from ${escapeHtml(customerLine || "(unknown customer)")}. Details below.`;
+  const heading = `${ctx.express ? "EXPRESS · " : ""}New order · ${ctx.reference}`;
+  const flags = [
+    ctx.express ? `<strong>EXPRESS</strong>: ${escapeHtml(ctx.express.label)}, ready by ${escapeHtml(ctx.express.dueBy)}` : "",
+    ctx.proof ? "<strong>Proof requested</strong>: email a digital proof and wait for approval before printing" : "",
+  ].filter(Boolean);
+  let intro =
+    (flags.length ? `<span style="display:block;margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdf1e4;color:#7a3e0c;">${flags.join("<br>")}</span>` : "") +
+    `New order from ${escapeHtml(customerLine || "(unknown customer)")}. Details below.`;
   if (ctx.files?.length) {
     intro +=
       `<br><br><strong>Print file${ctx.files.length > 1 ? "s" : ""}</strong> (links work for 7 days; also on the order in admin):<br>` +
@@ -217,7 +251,7 @@ export async function sendStudioOrderNotification(ctx: OrderEmailContext): Promi
     await resend.emails.send({
       from: `Fine Art Printing orders <${from}>`,
       to,
-      subject: `New order · ${ctx.reference} · ${fmtSGD(ctx.totalSGD)}`,
+      subject: `${ctx.express ? "EXPRESS · " : ""}${ctx.proof ? "Proof · " : ""}New order · ${ctx.reference} · ${fmtSGD(ctx.totalSGD)}`,
       html: shellHtml({ heading, intro, ctx, footer }),
     });
   } catch (e) {

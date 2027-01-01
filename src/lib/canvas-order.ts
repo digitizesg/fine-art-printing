@@ -489,3 +489,15 @@ export function floatOuterCm(widthCm: number, heightCm: number, frameSlug: strin
   const r = (n: number) => Math.round(n * 10) / 10;
   return { widthCm: r(widthCm + add), heightCm: r(heightCm + add) };
 }
+
+/** The estimate as a phrase: "ready to collect Thu, 7 Jan to Sat, 9 Jan", "ready …, delivered by Tue, 12 Jan". */
+export function estimateText(now: Date, speed: Speed, delivery: Delivery | "", proof: boolean): string {
+  const e = estimateDates(now, speed, delivery, proof);
+  const range = e.readyFrom.getTime() === e.readyTo.getTime() ? formatEstimateDay(e.readyTo) : `${formatEstimateDay(e.readyFrom)} to ${formatEstimateDay(e.readyTo)}`;
+  const d = normaliseDelivery(delivery || "self");
+  return d === "courier" && e.deliveredBy
+    ? `ready ${range}, delivered by ${formatEstimateDay(e.deliveredBy)}`
+    : d === "scheduled"
+      ? `ready ${range}, then delivered on a date we arrange with you`
+      : `ready to collect ${range}`;
+}

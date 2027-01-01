@@ -15,6 +15,7 @@ import {
   deliveryQuote,
   priceCanvasCart,
   estimateDates,
+  estimateText,
   floatOuterCm,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
@@ -287,5 +288,14 @@ describe("float frame outer size", () => {
   it("shows nothing for a frame without measurements", () => {
     expect(floatOuterCm(40, 60, "new-frame")).toBeNull();
     expect(floatOuterCm(40, 60, null)).toBeNull();
+  });
+});
+
+describe("estimate wording", () => {
+  const sg = (iso: string) => new Date(`${iso}+08:00`);
+  it("reads the same on the page and in emails", () => {
+    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "self", false)).toBe("ready to collect Sat, 9 Jan to Tue, 12 Jan");
+    expect(estimateText(sg("2027-01-04T10:00:00"), "2day", "scheduled", true)).toBe("ready Tue, 5 Jan to Thu, 7 Jan, then delivered on a date we arrange with you");
+    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "courier", false)).toBe("ready Sat, 9 Jan to Tue, 12 Jan, delivered by Thu, 14 Jan");
   });
 });

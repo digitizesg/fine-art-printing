@@ -272,7 +272,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       ? [{ kind: "service", artworkTitle: SPEEDS[speed].label, artworkArtist: null, description: SPEEDS[speed].note, quantity: 1, unitPriceSGD: price.expressSGD }]
       : []),
     ...(proof
-      ? [{ kind: "service", artworkTitle: "Proof before printing", artworkArtist: null, description: "Email the customer a digital proof to approve before printing.", quantity: 1, unitPriceSGD: 0 }]
+      ? [{ kind: "service", artworkTitle: "Digital proof before printing", artworkArtist: null, description: "We'll email you a proof to approve before we print.", quantity: 1, unitPriceSGD: 0 }]
       : []),
   ];
 
