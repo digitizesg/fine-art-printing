@@ -2429,6 +2429,15 @@ const icons: Record<string, string> = {
   .co-wallpick__custom { position: relative; display: flex; cursor: pointer; }
   .co-wallpick__custom input { position: absolute; inset: 0; width: 24px; height: 24px; opacity: 0; cursor: pointer; }
   .co-wallpick__custom .co-rainbow { width: 24px; height: 24px; }
+  .co-wallpick .co-swatch--wall { width: 24px; height: 24px; }
+  /* Phones: label on its own line, then all nine colours and the colour wheel in one even row. */
+  @media (max-width: 640px) {
+    .co-wallpick { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px 6px; }
+    .co-wallpick__label { grid-column: 1 / -1; }
+    .co-wallpick__swatches { display: contents; }
+    .co-wallpick .co-swatch--wall, .co-wallpick__custom, .co-wallpick__custom .co-rainbow, .co-wallpick__custom input { width: 100%; height: auto; aspect-ratio: 1; max-width: 34px; }
+    .co-wallpick__custom input { height: 100%; }
+  }
   .co-preview__caption { margin: 8px 2px 0; font-size: 13.5px; line-height: 1.45; color: var(--color-ink); }
   .co-preview__note { margin: 2px 2px 0; font-size: 12px; color: var(--color-subtle); }
 
