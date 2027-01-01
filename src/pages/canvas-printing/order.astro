@@ -112,6 +112,36 @@ const icons: Record<string, string> = {
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
             <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically.</span>
           </p>
+          <details class="co-guide" data-guide>
+            <summary>What makes a good file? <span>A one-minute guide</span></summary>
+            <div class="co-guide__body">
+              <div>
+                <h4>Send the original</h4>
+                <p>Photos sent through WhatsApp or Messenger, or saved from social media, are shrunk and compressed. Use the file straight from your camera, phone or editing software. From a phone, email it at full ("actual") size or share it as a document.</p>
+              </div>
+              <div>
+                <h4>How big can it go?</h4>
+                <table class="co-guide__table">
+                  <thead><tr><th>Your image</th><th>Sharp up to about</th></tr></thead>
+                  <tbody>
+                    <tr><td>Phone photo, 12 MP (4032 × 3024 px)</td><td>68 × 51 cm</td></tr>
+                    <tr><td>Camera, 24 MP (6000 × 4000 px)</td><td>100 × 68 cm</td></tr>
+                    <tr><td>Camera, 45 MP (8256 × 5504 px)</td><td>140 × 93 cm</td></tr>
+                  </tbody>
+                </table>
+                <p class="co-guide__small">At 150 PPI, which looks great at a normal viewing distance. No need to work it out: upload your image and we'll show you the sizes that print sharply.</p>
+              </div>
+              <div>
+                <h4>Keep it simple</h4>
+                <p>A JPG at the highest quality, or a PNG. Don't add borders or sides: we create the wrap for you. If you've already added the sides yourself, tick the box after uploading.</p>
+              </div>
+              <div>
+                <h4>Mind the edges</h4>
+                <p>Keep faces, signatures and text away from the very edge. With image wrap, the outer 2.5 to 4 cm goes round the sides; mirror wrap keeps your whole picture on the front.</p>
+              </div>
+              <p class="co-guide__more">Not sure about your file? Try our <a href="/tools/image-analyser" target="_blank" rel="noopener">image analyser</a>, read <a href="/articles/how-large-print-digital-image" target="_blank" rel="noopener">how large can I print?</a>, or <a href={business.whatsappLink} target="_blank" rel="noopener">WhatsApp us</a>.</p>
+            </div>
+          </details>
           <button type="button" class="co-link co-back" data-cancel-add hidden>← Back to your order</button>
           <div class="co-file" data-file-card hidden>
             <img data-thumb alt="" />
@@ -707,6 +737,7 @@ const icons: Record<string, string> = {
     renderPhotoSwatches(it);
     drop.hidden = true;
     $("[data-private]").hidden = true;
+    $("[data-guide]").hidden = true;
     $("[data-cancel-add]").hidden = true;
     fileCard.hidden = false;
     after.hidden = false;
@@ -727,6 +758,7 @@ const icons: Record<string, string> = {
     showFileError("");
     drop.hidden = false;
     $("[data-private]").hidden = false;
+    $("[data-guide]").hidden = false;
     fileCard.hidden = true;
     after.hidden = true;
     $("[data-ownwrap-row]").hidden = true;
@@ -1750,6 +1782,24 @@ const icons: Record<string, string> = {
   .co-private svg { flex: none; margin-top: 2px; color: #1e6b3a; }
   .co-private b { color: var(--color-ink); }
   .co-private[hidden] { display: none; }
+  .co-guide { margin-top: 14px; border: 1px solid var(--color-border-soft); border-radius: 12px; background: #fff; }
+  .co-guide[hidden] { display: none; }
+  .co-guide summary { display: flex; align-items: baseline; gap: 10px; padding: 13px 16px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--color-ink); list-style: none; }
+  .co-guide summary::-webkit-details-marker { display: none; }
+  .co-guide summary::before { content: "+"; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f4f1ea; font-size: 15px; line-height: 1; align-self: center; }
+  .co-guide[open] summary::before { content: "−"; }
+  .co-guide summary span { font-size: 13px; font-weight: 400; color: var(--color-subtle); }
+  .co-guide__body { display: grid; gap: 16px; padding: 2px 16px 16px 46px; }
+  .co-guide h4 { margin: 0 0 4px; font-size: 14.5px; color: var(--color-ink); }
+  .co-guide p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--color-muted); }
+  .co-guide a { color: var(--color-ink); text-decoration: underline; }
+  .co-guide__table { width: 100%; margin: 4px 0 6px; border-collapse: collapse; font-size: 13.5px; }
+  .co-guide__table th { text-align: left; font-weight: 600; color: var(--color-subtle); font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--color-border-soft); }
+  .co-guide__table td { padding: 6px 0; border-bottom: 1px solid var(--color-border-soft); color: var(--color-ink); }
+  .co-guide__table td:last-child, .co-guide__table th:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+  .co-guide__small { font-size: 12.5px !important; }
+  .co-guide__more { padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
+  @media (max-width: 560px) { .co-guide__body { padding-left: 16px; } }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
