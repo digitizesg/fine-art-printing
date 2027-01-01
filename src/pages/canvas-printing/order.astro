@@ -10,6 +10,7 @@ export const prerender = true;
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { listCanvases } from "../../lib/canvases";
 import { listFloatFrames } from "../../lib/float-frames";
+import { ROLL_CUSTOM_MIN_CM, ROLL_CUSTOM_MAX_CM, ROLL_CUSTOM_DEFAULT_CM } from "../../lib/canvas-order";
 import { business } from "../../data/business";
 import { MAX_UPLOAD_BYTES, SPEEDS, priceCanvasOrder } from "../../lib/canvas-order";
 import reviewsData from "../../data/reviews.json";
@@ -241,7 +242,13 @@ const icons: Record<string, string> = {
                 <label class="co-opt"><input type="radio" name="rollfor" value="" checked /><span><b>No, print to size</b><small>Just your image, nothing added.</small><em class="co-delta" data-delta="rollfor:"></em></span></label>
                 <label class="co-opt"><input type="radio" name="rollfor" value="1in" /><span><b>Yes, for 1" bars</b><small>Extra canvas round the edge, as we'd use.</small><em class="co-delta" data-delta="rollfor:1in"></em></span></label>
                 <label class="co-opt"><input type="radio" name="rollfor" value="1.5in" /><span><b>Yes, for 1.5" bars</b><small>Extra canvas for deeper bars.</small><em class="co-delta" data-delta="rollfor:1.5in"></em></span></label>
+                <label class="co-opt"><input type="radio" name="rollfor" value="custom" /><span><b>Yes, custom width</b><small>Choose how much extra canvas.</small><em class="co-delta" data-delta="rollfor:custom"></em></span></label>
               </div>
+              <label class="co-rollcustom" data-rollcustom-row hidden>
+                Extra canvas on each side
+                <input type="number" name="rollcustom" inputmode="decimal" min={ROLL_CUSTOM_MIN_CM} max={ROLL_CUSTOM_MAX_CM} step="0.5" value={ROLL_CUSTOM_DEFAULT_CM} data-rollcustom />
+                cm <small>({ROLL_CUSTOM_MIN_CM} to {ROLL_CUSTOM_MAX_CM} cm)</small>
+              </label>
             </div>
             <div data-wrap-row>
               <h3 class="co-sub">Edges <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About edges">i</button><span class="co-tip__pop" role="note" hidden>Mirror and colour edges keep your whole picture on the front. With image wrap, the outer 2.5 to 4 cm of your picture moves onto the sides (outside the dashed line in the preview), so keep faces and text away from the edge.</span></span></h3>
@@ -398,6 +405,10 @@ const icons: Record<string, string> = {
     floatOuterCm,
     rollWrapCm,
     printedSizeCm,
+    ROLL_CUSTOM_MIN_CM,
+    ROLL_CUSTOM_MAX_CM,
+    ROLL_CUSTOM_DEFAULT_CM,
+    type RollFor,
     largestSizeAt,
     MAX_CART_ITEMS,
     SPEEDS,
@@ -523,7 +534,7 @@ const icons: Record<string, string> = {
    */
   type ItemState = {
     w: string; h: string; canvas: string; finishing: string; wrap: string; frame: string;
-    edgeHex: string; ownWrap: boolean; ownWrapCm: string; rollFor?: string; qty: string;
+    edgeHex: string; ownWrap: boolean; ownWrapCm: string; rollFor?: string; rollCustomCm?: string; qty: string;
   };
   type Item = {
     file: File; pxW: number; pxH: number;
@@ -726,7 +737,7 @@ const icons: Record<string, string> = {
   const frame = () => (finishing() === "float" ? data.frames.find((f) => f.id === radio("frame")) ?? data.frames[0] ?? null : null);
   const wrapAllowance = () => {
     const f = finishing();
-    if (f === "rolled") return rollWrapCm({ finishing: f, rollFor: (radio("rollfor") || null) as "1in" | "1.5in" | null, fileWrapCm: ownWrap() });
+    if (f === "rolled") return rollWrapCm({ finishing: f, rollFor: (radio("rollfor") || null) as RollFor | null, rollCustomCm: rollCustom(), fileWrapCm: ownWrap() });
     return STRETCHING_OPTIONS.find((o) => o.id === (f === "1.5in" ? "1.5in" : "1in"))!.addCm;
   };
 
@@ -771,10 +782,17 @@ const icons: Record<string, string> = {
     if (!cur) return;
     cur.state = {
       w: wIn.value, h: hIn.value, canvas: radio("canvas"), finishing: radio("finishing"), wrap: radio("wrap"),
-      frame: radio("frame"), edgeHex, ownWrap: ownWrapBox.checked, ownWrapCm: ownWrapCm.value, rollFor: radio("rollfor"),
+      frame: radio("frame"), edgeHex, ownWrap: ownWrapBox.checked, ownWrapCm: ownWrapCm.value, rollFor: radio("rollfor"), rollCustomCm: rollCustomIn.value,
       qty: $<HTMLInputElement>("[data-qty]").value,
     };
   }
+  const rollCustomIn = $<HTMLInputElement>("[data-rollcustom]");
+  /** Custom extra canvas per side, kept within what we offer. */
+  const rollCustom = () =>
+    Math.min(ROLL_CUSTOM_MAX_CM, Math.max(ROLL_CUSTOM_MIN_CM, Math.round((Number(rollCustomIn.value) || ROLL_CUSTOM_DEFAULT_CM) * 10) / 10));
+  /** "extra canvas for 1\" bars" or "5 cm extra canvas each side". */
+  const rollText = (c: { rollFor?: RollFor | null; rollCustomCm?: number | null }) =>
+    c.rollFor === "custom" ? `${fmtCm(Number(c.rollCustomCm) || ROLL_CUSTOM_DEFAULT_CM)} cm extra canvas each side` : `extra canvas for ${c.rollFor === "1.5in" ? '1.5"' : '1"'} bars`;
   const check = (name: string, value: string) => {
     const el = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
     if (el) el.checked = true;
@@ -821,6 +839,7 @@ const icons: Record<string, string> = {
       check("canvas", s.canvas);
       check("finishing", s.finishing);
       check("rollfor", s.rollFor ?? "");
+      rollCustomIn.value = s.rollCustomCm || String(ROLL_CUSTOM_DEFAULT_CM);
       check("wrap", s.wrap === "white" ? "colour" : s.wrap);
       if (s.frame) check("frame", s.frame);
       edgeHex = s.wrap === "white" ? "#ffffff" : s.edgeHex;
@@ -1226,7 +1245,8 @@ const icons: Record<string, string> = {
       wrap: (ownWrap() ? "image" : radio("wrap")) as WrapStyle,
       edgeColour: edgeHex,
       fileWrapCm: ownWrap(),
-      rollFor: (finishing() === "rolled" && !ownWrap() ? radio("rollfor") || null : null) as "1in" | "1.5in" | null,
+      rollFor: (finishing() === "rolled" && !ownWrap() ? radio("rollfor") || null : null) as RollFor | null,
+      rollCustomCm: finishing() === "rolled" && radio("rollfor") === "custom" ? rollCustom() : null,
       quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
       delivery: (radio("delivery") || "self") as Delivery,
     };
@@ -1253,6 +1273,7 @@ const icons: Record<string, string> = {
     const isRolled = finishing() === "rolled";
     const rollFor = isRolled && !ownWrap() ? radio("rollfor") : "";
     $("[data-rollfor-row]").hidden = !isRolled || ownWrap() > 0;
+    $("[data-rollcustom-row]").hidden = rollFor !== "custom";
     $("[data-wrap-row]").hidden = (isRolled && !rollFor) || ownWrap() > 0;
     // Float frame: the sides barely show, so image wrap would only lose part of the photo.
     const isFloat = finishing() === "float";
@@ -1316,7 +1337,8 @@ const icons: Record<string, string> = {
       wrap: (fileWrapCm ? "image" : fin === "float" && s.wrap === "image" ? "mirror" : s.wrap === "white" && !(fin === "rolled" && s.rollFor) ? "mirror" : s.wrap) as WrapStyle,
       edgeColour: s.edgeHex,
       fileWrapCm,
-      rollFor: (fin === "rolled" && !fileWrapCm ? s.rollFor || null : null) as "1in" | "1.5in" | null,
+      rollFor: (fin === "rolled" && !fileWrapCm ? s.rollFor || null : null) as RollFor | null,
+      rollCustomCm: fin === "rolled" && s.rollFor === "custom" ? Math.min(ROLL_CUSTOM_MAX_CM, Math.max(ROLL_CUSTOM_MIN_CM, Number(s.rollCustomCm) || ROLL_CUSTOM_DEFAULT_CM)) : null,
       quantity: Math.max(1, Math.min(10, Math.floor(Number(s.qty) || 1))),
       delivery: "self" as Delivery,
     };
@@ -1414,7 +1436,7 @@ const icons: Record<string, string> = {
           <div class="co-cart__info">
             <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
             <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))}${
-              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing === "rolled" && l.cfg.rollFor ? ` · for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars` : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : ""
+              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing === "rolled" && l.cfg.rollFor ? (l.cfg.rollFor === "custom" ? ` · +${fmtCm(Number(l.cfg.rollCustomCm))} cm each side` : ` · for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars`) : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : ""
             }</small>
             ${status}
           </div>
@@ -1459,9 +1481,9 @@ const icons: Record<string, string> = {
         l.cfg.finishing === "rolled" && !l.cfg.fileWrapCm && !l.cfg.rollFor
           ? ""
           : l.cfg.finishing === "rolled" && l.cfg.rollFor && l.cfg.wrap === "white"
-            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, white border`
+            ? ` · ${rollText(l.cfg)}, white border`
           : l.cfg.finishing === "rolled" && l.cfg.rollFor
-            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, ${l.cfg.wrap === "colour" ? `<i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : l.cfg.wrap === "image" ? "image wrap" : "mirror wrap"}`
+            ? ` · ${rollText(l.cfg)}, ${l.cfg.wrap === "colour" ? `<i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : l.cfg.wrap === "image" ? "image wrap" : "mirror wrap"}`
           : l.cfg.fileWrapCm
             ? " · wrap in your file"
             : l.cfg.wrap === "colour"
@@ -1549,7 +1571,7 @@ const icons: Record<string, string> = {
         p = priceCanvasOrder({ ...cfg, finishing: id as Finishing }, canvas(), id === "float" ? anyFrame : null);
       } else if (kind === "rollfor") {
         on = (id || null) === (cfg.rollFor || null);
-        p = priceCanvasOrder({ ...cfg, rollFor: (id || null) as "1in" | "1.5in" | null }, canvas(), null);
+        p = priceCanvasOrder({ ...cfg, rollFor: (id || null) as RollFor | null, rollCustomCm: rollCustom() }, canvas(), null);
       } else if (kind === "frame") {
         on = id === frame()?.id;
         p = priceCanvasOrder({ ...cfg, finishing: "float" }, canvas(), data.frames.find((x) => x.id === id) ?? null);
@@ -1570,7 +1592,8 @@ const icons: Record<string, string> = {
 
   form.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.name === "canvas" || t.name === "finishing" || t.name === "rollfor") {
+    if (t.name === "rollcustom") rollCustomIn.value = String(rollCustom());
+    if (t.name === "canvas" || t.name === "finishing" || t.name === "rollfor" || t.name === "rollcustom") {
       // Keep the chosen size if it still fits; otherwise jump to the new recommendation.
       const l = limits();
       const w = Number(wIn.value);
@@ -1580,7 +1603,7 @@ const icons: Record<string, string> = {
     update();
   });
   form.addEventListener("input", (e) => {
-    if ((e.target as HTMLElement).matches("[data-qty]")) update();
+    if ((e.target as HTMLElement).matches("[data-qty], [data-rollcustom]")) update();
   });
 
   /* ---------- preview ---------- */
@@ -1683,7 +1706,8 @@ const icons: Record<string, string> = {
 
   /** Pixels per cm for a print of this size: depends on the size only, never on finishing. */
   function scaleFor(cfg: ReturnType<typeof config>, availW: number, availH: number) {
-    return Math.min(availW / (cfg.widthCm + 2 * RESERVE_CM), availH / (cfg.heightCm + 2 * RESERVE_CM));
+    const r = Math.max(RESERVE_CM, rollWrapCm(cfg) / 2 + 0.5); // a wide custom extra canvas needs more room
+    return Math.min(availW / (cfg.widthCm + 2 * r), availH / (cfg.heightCm + 2 * r));
   }
 
   /**
@@ -1709,8 +1733,10 @@ const icons: Record<string, string> = {
     const label = 34; // room for the dimension labels
     // Rolled with extra canvas: the whole printed size is labelled too, below and to the right.
     const overallRoom = rollExtra ? label : 0;
-    const cw = Math.round(W + 2 * RESERVE_CM * k + label + 10 + overallRoom);
-    const ch = Math.round(H + 2 * RESERVE_CM * k + label + 10 + overallRoom);
+    // Room round the front: enough for the widest extra canvas too.
+    const reserve = Math.max(RESERVE_CM, rollExtra + 0.5) * k;
+    const cw = Math.round(W + 2 * reserve + label + 10 + overallRoom);
+    const ch = Math.round(H + 2 * reserve + label + 10 + overallRoom);
     const dpr = window.devicePixelRatio || 1;
     const c = document.createElement("canvas");
     c.width = cw * dpr; c.height = ch * dpr;
@@ -2029,7 +2055,7 @@ const icons: Record<string, string> = {
       caption.textContent =
         fin === "rolled"
           ? cfg.rollFor
-            ? `${sizeText} image inside the dashed line, with extra canvas round it for stretching on ${rollBars} bars: printed ${fmtCm(printedSizeCm(cfg).widthCm)} × ${fmtCm(printedSizeCm(cfg).heightCm)} cm overall, rolled. ${sides}`
+            ? `${sizeText} image inside the dashed line, with ${cfg.rollFor === "custom" ? `${fmtCm(rollWrapCm(cfg) / 2)} cm of extra canvas round it` : `extra canvas round it for stretching on ${rollBars} bars`}: printed ${fmtCm(printedSizeCm(cfg).widthCm)} × ${fmtCm(printedSizeCm(cfg).heightCm)} cm overall, rolled. ${sides}`
             : `${sizeText}, printed flat and rolled, not stretched.`
           : float
             ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame.${outerText}`
@@ -2653,6 +2679,10 @@ const icons: Record<string, string> = {
   .co-custom label { display: grid; gap: 4px; font-size: 14px; color: var(--color-subtle); }
   .co-custom input { width: 120px; }
   .co-custom__x { padding-bottom: 10px; color: var(--color-subtle); }
+  .co-rollcustom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; color: var(--color-ink); }
+  .co-rollcustom[hidden] { display: none; }
+  .co-rollcustom input { width: 84px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 16px; }
+  .co-rollcustom small { color: var(--color-muted); font-size: 13.5px; }
   .co-preset-banner { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--color-selected-bg); border: 1px solid color-mix(in srgb, var(--color-selected) 35%, transparent); font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
   .co-preset-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #f3f0e9; font-size: 14px; line-height: 1.5; color: var(--color-subtle); }
   .co-ppi { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--color-muted); }

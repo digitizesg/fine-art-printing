@@ -190,7 +190,7 @@ export interface DeliveryQuote {
 }
 
 export function deliveryQuote(
-  cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "fileWrapCm">,
+  cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "rollCustomCm" | "fileWrapCm">,
 ): DeliveryQuote {
   // A rolled print with extra canvas for stretching later is that much bigger in the tube.
   const extra = cfg.finishing === "float" ? FLOAT_FRAME_EXTRA_CM : rollWrapCm(cfg);
@@ -239,18 +239,30 @@ export interface CanvasOrderConfig {
   /** Side colour for wrap "colour", as #rrggbb. */
   edgeColour?: string | null;
   /** Rolled only: extra canvas so it can be stretched later on these bars (same allowance as our stretching). */
-  rollFor?: "1in" | "1.5in" | null;
+  rollFor?: RollFor | null;
+  /** Rolled with rollFor "custom": extra canvas in cm on each side. */
+  rollCustomCm?: number | null;
 }
 
+export type RollFor = "1in" | "1.5in" | "custom";
+/** Custom extra canvas on a rolled print: cm on each side. */
+export const ROLL_CUSTOM_MIN_CM = 1;
+export const ROLL_CUSTOM_MAX_CM = 15;
+export const ROLL_CUSTOM_DEFAULT_CM = 5;
+
 /** What we print: the size chosen, plus any extra canvas on a rolled print for stretching later. */
-export function printedSizeCm(cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "fileWrapCm">) {
+export function printedSizeCm(cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing" | "rollFor" | "rollCustomCm" | "fileWrapCm">) {
   const add = rollWrapCm(cfg);
   return { widthCm: cfg.widthCm + add, heightCm: cfg.heightCm + add };
 }
 
 /** Extra canvas (cm on width and height) for a rolled print to be stretched later. */
-export function rollWrapCm(cfg: Pick<CanvasOrderConfig, "finishing" | "rollFor" | "fileWrapCm">): number {
+export function rollWrapCm(cfg: Pick<CanvasOrderConfig, "finishing" | "rollFor" | "rollCustomCm" | "fileWrapCm">): number {
   if (cfg.finishing !== "rolled" || !cfg.rollFor || cfg.fileWrapCm) return 0;
+  if (cfg.rollFor === "custom") {
+    const side = Math.min(ROLL_CUSTOM_MAX_CM, Math.max(ROLL_CUSTOM_MIN_CM, Number(cfg.rollCustomCm) || ROLL_CUSTOM_DEFAULT_CM));
+    return Math.round(side * 20) / 10; // both sides, to 0.1 cm
+  }
   return STRETCHING_OPTIONS.find((o) => o.id === cfg.rollFor)?.addCm ?? 0;
 }
 
@@ -319,7 +331,11 @@ export function describeCanvasOrder(
   else if (cfg.finishing !== "rolled" || cfg.rollFor) {
     if (cfg.finishing === "rolled") {
       const all = printedSizeCm(cfg);
-      parts.push(`Extra canvas for stretching on ${cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars (+${fmtCm(rollWrapCm(cfg) / 2)} cm each side, ${fmtCm(all.widthCm)} × ${fmtCm(all.heightCm)} cm printed)`);
+      parts.push(
+        cfg.rollFor === "custom"
+          ? `Extra canvas ${fmtCm(rollWrapCm(cfg) / 2)} cm each side, custom (${fmtCm(all.widthCm)} × ${fmtCm(all.heightCm)} cm printed)`
+          : `Extra canvas for stretching on ${cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars (+${fmtCm(rollWrapCm(cfg) / 2)} cm each side, ${fmtCm(all.widthCm)} × ${fmtCm(all.heightCm)} cm printed)`,
+      );
     }
     parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : cfg.finishing === "rolled" && cfg.wrap === "white" ? "Plain white border" : WRAP_LABEL[cfg.wrap]);
   }

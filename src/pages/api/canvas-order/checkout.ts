@@ -39,6 +39,9 @@ import {
   type CartLine,
   type Finishing,
   type WrapStyle,
+  type RollFor,
+  ROLL_CUSTOM_MIN_CM,
+  ROLL_CUSTOM_MAX_CM,
 } from "../../../lib/canvas-order";
 
 export const prerender = false;
@@ -94,8 +97,14 @@ async function checkItem(
     quantity: Math.floor(num("quantity")),
     delivery: "self",
     fileWrapCm: Math.round(Math.max(0, num("fileWrapCm") || 0) * 10) / 10,
-    rollFor: str("finishing") === "rolled" && (str("rollFor") === "1in" || str("rollFor") === "1.5in") ? (str("rollFor") as "1in" | "1.5in") : null,
+    rollFor: str("finishing") === "rolled" && ["1in", "1.5in", "custom"].includes(str("rollFor")) ? (str("rollFor") as RollFor) : null,
   };
+  if (cfg.rollFor === "custom") {
+    const side = Math.round(num("rollCustomCm") * 10) / 10;
+    if (!(side >= ROLL_CUSTOM_MIN_CM && side <= ROLL_CUSTOM_MAX_CM))
+      return `Extra canvas can be ${ROLL_CUSTOM_MIN_CM} to ${ROLL_CUSTOM_MAX_CM} cm on each side.`;
+    cfg.rollCustomCm = side;
+  }
   if (cfg.fileWrapCm! > MAX_FILE_WRAP_CM) return `The wrap in your file can be up to ${MAX_FILE_WRAP_CM} cm per side.`;
   // A file that already has its sides is printed as supplied: the wrap is the file's own pixels.
   if (cfg.fileWrapCm) cfg.wrap = "image";
@@ -308,6 +317,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           finishing: it.cfg.finishing,
           wrap: it.cfg.finishing === "rolled" && !it.cfg.fileWrapCm && !it.cfg.rollFor ? null : it.cfg.wrap,
           rollFor: it.cfg.rollFor ?? null,
+          rollCustomCm: it.cfg.rollFor === "custom" ? it.cfg.rollCustomCm : null,
           fileWrapCm: it.cfg.fileWrapCm || null,
           edgeColour: it.cfg.edgeColour ?? null,
           floatFrame: it.frame?.label ?? null,
