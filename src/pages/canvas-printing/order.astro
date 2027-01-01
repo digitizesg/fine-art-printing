@@ -249,7 +249,7 @@ const icons: Record<string, string> = {
               <div class="co-options co-options--4">
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>Sides mirror your image's edge.</small></span></label>
                 <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture wraps round the sides.</small></span></label>
-                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#ffffff" stroke="#3d342d" stroke-opacity=".45" stroke-width=".6" stroke-linejoin="round" data-edge-side/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#ffffff" stroke="#3d342d" stroke-opacity=".45" stroke-width=".6" stroke-linejoin="round" data-edge-side/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
@@ -1258,7 +1258,6 @@ const icons: Record<string, string> = {
     const isFloat = finishing() === "float";
     $("[data-image-wrap-opt]").hidden = isFloat;
     $("[data-float-edge-hint]").hidden = !isFloat;
-    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat);
     if (isFloat && radio("wrap") === "image") {
       form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
       saveState();
@@ -2677,7 +2676,6 @@ const icons: Record<string, string> = {
   .co-delta { display: block; margin-top: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--color-muted); }
   .co-delta.is-more, .co-price.is-more small { color: #8a5a1c; }
   .co-delta.is-less, .co-price.is-less small { color: #2f6b3a; }
-  .co-opt--wide { grid-column: 1 / -1; }
   .co-options--delivery { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
   .co-options--delivery .co-opt span { grid-template-columns: 1fr auto; column-gap: 14px; }
   .co-options--delivery .co-opt b { grid-column: 1; }
