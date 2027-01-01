@@ -192,10 +192,7 @@ const icons: Record<string, string> = {
           <!-- 2. Size -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
-            <p class="co-help">
-              Sizes keep your image's shape, so nothing is cut off. (With image wrap, the outer edge of your image goes round the
-              sides.) We've picked a recommended size that prints sharply; you can choose any other. PPI shows how sharp it will be.
-            </p>
+            <p class="co-help co-help--tight">We've picked a size that prints sharply; choose any other. <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About sizes and PPI">i</button><span class="co-tip__pop" role="note" hidden>Sizes keep your image's shape, so nothing is cut off. PPI (pixels per inch) shows how sharp each size prints: 300 or more is excellent, and on canvas 150 or more still looks sharp at a normal viewing distance. With image wrap, the outer edge of your image goes round the sides.</span></span></p>
             <div class="co-sizes" data-sizes></div>
             <div class="co-custom">
               <label>Width (cm)<input type="number" min="10" step="any" inputmode="decimal" data-w /></label>
@@ -210,24 +207,22 @@ const icons: Record<string, string> = {
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
             <div class="co-packs" data-packs>
-              <p class="co-packs__label">Not sure? Start with one of these, then change anything you like:</p>
+              <p class="co-packs__label">Not sure? Start with one of these:</p>
               <div class="co-packs__row">
                 <button type="button" class="co-pack" data-pack="everyday"><b>Everyday Canvas</b><small>Datajet Polycotton · stretched 1"</small><em data-pack-price="everyday"></em></button>
                 <button type="button" class="co-pack" data-pack="fineart"><b>Fine Art Canvas</b><small>Hahnemühle Daguerre · stretched 1"</small><em data-pack-price="fineart"></em></button>
                 <button type="button" class="co-pack" data-pack="gallery"><b>Gallery Canvas</b><small>Hahnemühle Daguerre · float frame</small><em data-pack-price="gallery"></em></button>
               </div>
             </div>
-            <p class="co-help co-help--tight">All five print beautifully. Each step up in price buys a finer surface and richer detail; <b>Daguerre</b> is our pick for photographs and artwork you want to look their best.</p>
-            <p class="co-assure"><b>Varnish included.</b> Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus.</p>
+            <h3 class="co-sub">Canvas <span class="co-sub__note">Varnish included <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About the varnish">i</button><span class="co-tip__pop" role="note" hidden>Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus. Each step up in price buys a finer surface and richer detail; Daguerre is our pick for photographs and artwork you want to look their best.</span></span></span></h3>
             <div class="co-options" data-canvases></div>
 
-            <h3 class="co-sub">Finishing</h3>
-            <p class="co-help co-help--tight">Stretched and framed in our own studio in Singapore on solid pine bars, with extra corner reinforcement, and cross bars added on larger pieces, for a canvas that stays flat and true.</p>
+            <h3 class="co-sub">Finishing <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our stretching">i</button><span class="co-tip__pop" role="note" hidden>Stretched and framed in our own studio in Singapore on solid pine bars, with extra corner reinforcement, and cross bars added on larger pieces, for a canvas that stays flat and true.</span></span></h3>
             <div class="co-options co-options--4">
-              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M10 8h36v30H10z" fill="#e9e4da"/><path d="M46 8l6 -3v30l-6 3z" fill="#c9c0b0"/><path d="M10 8l6-3h36l-6 3z" fill="#f3efe7"/><path d="M14 30c8-10 14-4 20-12s10 0 12 4v16H10z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1"</b><small>About 2.5 cm deep. Classic gallery profile, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 10h34v30H8z" fill="#e9e4da"/><path d="M42 10l11-5v30l-11 5z" fill="#c9c0b0"/><path d="M8 10l11-5h34l-11 5z" fill="#f3efe7"/><path d="M12 32c8-10 12-4 18-12s10 0 12 4v16H8z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1.5"</b><small>About 3.8 cm deep. Bolder, more contemporary sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="6" y="4" width="46" height="36" fill="#3b3430"/><rect x="9" y="7" width="40" height="30" fill="#1f1b19"/><rect x="11.5" y="9.5" width="35" height="25" fill="#e9e4da"/><path d="M15 29c7-8 11-3 16-9s9 0 11 3v11H11.5z" fill="#b9a27d" opacity=".6"/><path d="M52 4l5-2v36l-5 2z" fill="#5a504a"/></svg></i><b>Float frame</b><small>Stretched, then set in a frame with a slim shadow gap.</small><em class="co-delta" data-delta="finishing:float"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 14h40v18H8z" fill="#e9e4da"/><ellipse cx="48" cy="23" rx="5" ry="9" fill="#d8d0c2"/><ellipse cx="48" cy="23" rx="2" ry="3.6" fill="#b7ad9c"/><ellipse cx="8" cy="23" rx="5" ry="9" fill="#efe9de"/><path d="M14 28c6-6 10-2 14-6s8 0 10 2v8H10z" fill="#b9a27d" opacity=".5"/></svg></i><b>Rolled</b><small>Print only, rolled in a tube, for framing later.</small><em class="co-delta" data-delta="finishing:rolled"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M10 8h36v30H10z" fill="#e9e4da"/><path d="M46 8l6 -3v30l-6 3z" fill="#c9c0b0"/><path d="M10 8l6-3h36l-6 3z" fill="#f3efe7"/><path d="M14 30c8-10 14-4 20-12s10 0 12 4v16H10z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1"</b><small>2.5 cm deep. Classic, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 10h34v30H8z" fill="#e9e4da"/><path d="M42 10l11-5v30l-11 5z" fill="#c9c0b0"/><path d="M8 10l11-5h34l-11 5z" fill="#f3efe7"/><path d="M12 32c8-10 12-4 18-12s10 0 12 4v16H8z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1.5"</b><small>3.8 cm deep. Bolder sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="6" y="4" width="46" height="36" fill="#3b3430"/><rect x="9" y="7" width="40" height="30" fill="#1f1b19"/><rect x="11.5" y="9.5" width="35" height="25" fill="#e9e4da"/><path d="M15 29c7-8 11-3 16-9s9 0 11 3v11H11.5z" fill="#b9a27d" opacity=".6"/><path d="M52 4l5-2v36l-5 2z" fill="#5a504a"/></svg></i><b>Float frame</b><small>Stretched, in a frame with a shadow gap.</small><em class="co-delta" data-delta="finishing:float"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 14h40v18H8z" fill="#e9e4da"/><ellipse cx="48" cy="23" rx="5" ry="9" fill="#d8d0c2"/><ellipse cx="48" cy="23" rx="2" ry="3.6" fill="#b7ad9c"/><ellipse cx="8" cy="23" rx="5" ry="9" fill="#efe9de"/><path d="M14 28c6-6 10-2 14-6s8 0 10 2v8H10z" fill="#b9a27d" opacity=".5"/></svg></i><b>Rolled</b><small>Print only, rolled in a tube.</small><em class="co-delta" data-delta="finishing:rolled"></em></span></label>
             </div>
             <div data-frame-row hidden>
               <h3 class="co-sub">Frame</h3>
@@ -244,12 +239,12 @@ const icons: Record<string, string> = {
               <button type="button" class="co-lightbox__choose" data-lb-choose>Choose this frame</button>
             </dialog>
             <div data-wrap-row>
-              <h3 class="co-sub">Edges</h3>
-              <p class="co-help" data-float-edge-hint hidden>In a float frame the sides only show through the shadow gap, so your whole photo stays on the front. Mirror or black edges work best.</p>
+              <h3 class="co-sub">Edges <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About edges">i</button><span class="co-tip__pop" role="note" hidden>Mirror and colour edges keep your whole picture on the front. With image wrap, the outer 2.5 to 4 cm of your picture moves onto the sides (outside the dashed line in the preview), so keep faces and text away from the edge.</span></span></h3>
+              <p class="co-help" data-float-edge-hint hidden>In a float frame only a sliver of the sides shows: mirror or dark edges work best.</p>
               <div class="co-options co-options--4">
-                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>The sides mirror the outer edge of your image, so your whole picture stays on the front.</small></span></label>
-                <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture continues round the sides. The outer 2.5 to 4 cm moves onto the sides (outside the dashed line in the preview).</small></span></label>
-                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#2b2b2e"/></svg></i><b>Colour edges</b><small>Plain sides in any colour you like, so your whole picture stays on the front.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>Sides mirror your image's edge.</small></span></label>
+                <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture wraps round the sides.</small></span></label>
+                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#2b2b2e"/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
@@ -276,14 +271,14 @@ const icons: Record<string, string> = {
             <button type="button" class="co-add" data-add>
               <span aria-hidden="true">+</span> Add another image
             </button>
-            <p class="co-help co-add__help" data-add-help>Ordering a set or a gallery wall? Add each image with its own size and finishing. Delivery is charged once for the whole order.</p>
+            <p class="co-help co-add__help" data-add-help>A set or gallery wall? Each image gets its own size and finishing; delivery is charged once.</p>
 
             <h3 class="co-sub">When do you need it?</h3>
             <div class="co-options co-options--delivery">
               {(["standard", "2day", "nextday"] as const).map((k, i) => (
                 <label class="co-opt">
                   <input type="radio" name="speed" value={k} checked={i === 0} />
-                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{SPEEDS[k].note} <i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
+                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{k === "standard" ? "5 to 7 working days" : k === "2day" ? "Within 2 working days" : "Next working day, order by 6 pm"}<i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
                 </label>
               ))}
             </div>
@@ -291,13 +286,14 @@ const icons: Record<string, string> = {
             <h3 class="co-sub">Delivery</h3>
             <p class="co-notice" data-delivery-notice role="status" hidden></p>
             <div class="co-options co-options--delivery">
-              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></small><em class="co-delta">Free</em></span></label>
-              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered once it's ready; usually with you within 2 working days.</small><em class="co-delta" data-courier-price></em></span></label>
-              <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>Choose a date and time; we'll arrange it with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small><i class="co-when-off">Lower Delta Road, Singapore</i><i class="co-when-on">{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></i></small><em class="co-delta">Free</em></span></label>
+              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Usually with you 2 working days after it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>We'll arrange a date and time with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
             </div>
             <div class="co-eta" data-eta hidden>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-              <p><b data-eta-main></b><small><span data-eta-proof hidden>Allows a day for you to approve your proof; a later approval moves it back. </span>An estimate, not a guarantee. Working days are Monday to Saturday, except public holidays; we'll confirm as soon as it's ready.</small></p>
+              <p><b data-eta-main></b></p>
+              <span class="co-tip co-tip--end"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About these dates">i</button><span class="co-tip__pop" role="note" hidden><span data-eta-proof hidden>Allows a day for you to approve your proof; a later approval moves it back. </span>An estimate, not a guarantee. Working days are Monday to Saturday, except public holidays; we'll confirm as soon as it's ready.</span></span>
             </div>
           </section>
 
@@ -309,11 +305,9 @@ const icons: Record<string, string> = {
               <label class="co-field">Phone<input name="phone" type="tel" autocomplete="tel" required /></label>
               <label class="co-field co-field--full">Email<input name="email" type="email" autocomplete="email" required /></label>
               <div class="co-confidence co-field--full">
-                <p class="co-confidence__title">Print with confidence.</p>
-                <p>Every image is personally reviewed by our printing team. You can also ask for a <b>complimentary digital proof</b> showing your artwork and wrapped edges before production begins.</p>
                 <label class="co-check">
                   <input type="checkbox" name="proof" data-proof />
-                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it. Dates assume you reply within a day; a later approval moves them back.</small></span>
+                  <span><b>Send me a free digital proof first</b><small>See your artwork and edges before we print. Dates assume you approve within a day.</small></span>
                 </label>
               </div>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
@@ -453,7 +447,7 @@ const icons: Record<string, string> = {
         c.image ? `<img src="${c.image}" alt="" loading="lazy" />` : `<i aria-hidden="true"></i>`
       }<em class="co-canvas__body">
         <b>${esc(c.name)}${adv ? ` <i class="co-tag ${adv.recommended ? "co-tag--rec" : ""}">${adv.tag}</i>` : ""}</b>
-        <small>${esc(adv?.bestFor ?? c.blurb ?? "")}</small>
+        <small class="co-canvas__best">${esc(adv?.bestFor ?? c.blurb ?? "")}</small>
         ${specs ? `<small class="co-canvas__specs">${esc(specs)}</small>` : ""}
         ${c.notice ? `<small class="co-canvas__notice">${esc(c.notice)}</small>` : ""}
       </em><em class="co-price" data-delta="canvas:${c.id}"></em></span></label>`;
@@ -879,6 +873,27 @@ const icons: Record<string, string> = {
     showItem(it);
     track("sample mode");
   }
+  // Info tips: one open at a time; a tap elsewhere or Escape closes them.
+  const closeTips = (except?: Element) =>
+    document.querySelectorAll<HTMLButtonElement>(".co-tip__btn[aria-expanded=true]").forEach((b) => {
+      if (b === except) return;
+      b.setAttribute("aria-expanded", "false");
+      (b.nextElementSibling as HTMLElement).hidden = true;
+    });
+  document.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".co-tip__btn");
+    if (b) {
+      e.preventDefault(); // tips inside option labels must not pick the option
+      const open = b.getAttribute("aria-expanded") !== "true";
+      closeTips(b);
+      b.setAttribute("aria-expanded", String(open));
+      (b.nextElementSibling as HTMLElement).hidden = !open;
+      return;
+    }
+    if (!(e.target as HTMLElement).closest(".co-tip__pop")) closeTips();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTips(); });
+
   $("[data-explore-go]").addEventListener("click", (e) => {
     e.preventDefault(); // it sits inside the upload label: don't open the file picker
     if (!items.length) startSample();
@@ -1185,7 +1200,7 @@ const icons: Record<string, string> = {
       lowres.innerHTML = soft
         ? `${sharp ? `<button type="button" class="co-lowres__fix" data-size="${sharp.widthCm}x${sharp.heightCm}">Print at ${fmtCm(sharp.widthCm)} × ${fmtCm(sharp.heightCm)} cm ${sharp.ppi >= 150 ? "for sharp results" : "instead, the largest we can print"} <span>${Math.round(sharp.ppi)} PPI</span></button>` : ""}
            <p><b>Want it this big? We can help.</b> Our team can often improve a lower-resolution image, with careful upscaling and retouching, so it prints sharply at a larger size. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">WhatsApp us your image</a> with the size you'd like and we'll tell you what's possible.</p>`
-        : `<p>Want it bigger than this? Our team can often improve your image's resolution so it prints sharply larger. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.</p>`;
+        : `<p>Want it bigger? We can often improve your image's resolution. <a href="${ENHANCE_WA}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.</p>`;
     }
 
     const price = blocker ? null : priceCanvasOrder({ ...cfg, delivery: "self" }, canvas(), frame());
@@ -1260,12 +1275,12 @@ const icons: Record<string, string> = {
           ? anyRolled && lines.every((l) => l.cfg.finishing === "rolled")
             ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
             : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
-          : "Boxed and couriered once it's ready; usually with you within 2 working days.";
+          : "Usually with you 2 working days after it's ready.";
     $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
     $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
     $("[data-scheduled-text]").textContent = dq.oversized
-      ? "For pieces over 230 × 120 cm. Choose a date and time; we'll arrange it with you."
-      : "Choose a date and time; we'll arrange it with you.";
+      ? "For pieces over 230 × 120 cm. We'll arrange a date and time with you."
+      : "We'll arrange a date and time with you.";
     // Courier no longer possible (express, or too large): never switch to a dearer option for them.
     // Clear the choice and ask, and hold checkout until they pick.
     if (courierInput.checked && courierInput.disabled) {
@@ -1332,7 +1347,7 @@ const icons: Record<string, string> = {
     const range = (a: Date, b: Date) => (a.getTime() === b.getTime() ? formatEstimateDay(a) : `${formatEstimateDay(a)} to ${formatEstimateDay(b)}`);
     form.querySelectorAll<HTMLElement>("[data-speed-eta]").forEach((el) => {
       const e = estimateDates(now, el.dataset.speedEta as Speed, "self", proofOn);
-      el.textContent = `Est. ${e.readyFrom.getTime() === e.readyTo.getTime() ? "" : "by "}${formatEstimateDay(e.readyTo)}.`;
+      el.textContent = ` · est. ${formatEstimateDay(e.readyTo)}`;
     });
     const eta = estimateDates(now, speed, chosen, proofOn);
     const etaText =
@@ -1876,15 +1891,15 @@ const icons: Record<string, string> = {
     const url = `url('${previewUrl}')`;
     const sizeText = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
     const outer = float ? floatOuterCm(cfg.widthCm, cfg.heightCm, fr.id) : null;
-    const outerText = outer ? ` Overall framed size ${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm.` : "";
+    const outerText = outer ? ` ${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm framed.` : "";
 
     if (view === "front") {
       stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, look));
       const sides =
         fin === "rolled" ? "" :
-        wrap === "image" ? "The outer edge of your photo wraps round the sides, so keep faces and lettering inside the dashed line." :
-        wrap === "mirror" ? "All of your photo is on the front; the sides mirror its edges." :
-        `All of your photo is on the front, with ${edgeName(cfg)} sides.`;
+        wrap === "image" ? "Keep faces and text inside the dashed line." :
+        wrap === "mirror" ? "Sides mirror the edges." :
+        `${cap(edgeName(cfg))} sides.`;
       const short = ownCm && fin !== "rolled" && ownCm < sideCm + 1.3;
       if (ownCm) {
         caption.textContent =
@@ -1897,8 +1912,8 @@ const icons: Record<string, string> = {
         fin === "rolled"
           ? `${sizeText}, printed flat and rolled, not stretched.`
           : float
-            ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame, with a 0.5 cm shadow gap so the canvas appears to float.${outerText}${wrap === "image" ? " With image wrap, the outer edge of your photo goes round the sides." : ""}`
-            : `Front ${sizeText} inside the dashed line. The band outside it goes round the ${fin === "1.5in" ? "4 cm" : "2.5 cm"} sides. ${sides}`;
+            ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame.${outerText}`
+            : `${sizeText} front inside the dashed line; the outer band wraps round the sides. ${sides}`;
       return;
     }
 
@@ -2253,6 +2268,20 @@ const icons: Record<string, string> = {
     .co-step .co-drop .co-drop__alt { order: 1; margin-top: 2px; padding-top: 0; border-top: 0; }
     .co-step .co-drop .co-drop__sub { order: 2; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
   }
+  .co-tip { display: inline-block; position: relative; vertical-align: -4px; margin-left: 4px; font-family: var(--font-sans, inherit); font-size: 14px; font-weight: 400; line-height: 1.45; }
+  .co-tip__btn { position: relative; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1.5px solid var(--color-border); border-radius: 50%; background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-muted); cursor: pointer; }
+  .co-tip__btn::before { content: ""; position: absolute; inset: -12px; }
+  .co-tip__btn[aria-expanded=true], .co-tip__btn:hover { border-color: var(--color-petrol); color: var(--color-petrol); }
+  .co-tip__btn:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 2px; }
+  .co-tip__pop[hidden] { display: none; }
+  .co-tip__pop { display: block; position: absolute; z-index: 30; top: calc(100% + 8px); left: -12px; width: min(300px, 78vw); padding: 12px 14px; border: 1px solid var(--color-border-soft); border-radius: 12px; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.14); font-size: 13.5px; color: var(--color-ink); text-align: left; }
+  @media (max-width: 640px) { .co-tip__pop { position: fixed; left: 16px; right: 16px; top: auto; bottom: 90px; width: auto; } }
+  .co-tip--end { margin-left: auto; align-self: center; }
+  .co-tip--end .co-tip__pop { left: auto; right: -8px; }
+  .co-sub__note { margin-left: 10px; font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 500; color: var(--color-muted); }
+  .co-opt--canvas input:not(:checked) + span .co-canvas__best { display: none; }
+  .co-when-on, .co-when-off { font-style: normal; }
+  .co-opt input:not(:checked) + span .co-when-on, .co-opt input:checked + span .co-when-off { display: none; }
   .co-drop__alt { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--color-border-soft); font-size: 14px; color: var(--color-muted); }
   .co-drop__alt button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .co-drop__alt button:hover { color: var(--color-petrol); }
@@ -2341,7 +2370,7 @@ const icons: Record<string, string> = {
   .co-eta { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; color: var(--color-petrol); }
   .co-eta[hidden] { display: none; }
   .co-eta svg { flex: none; margin-top: 1px; }
-  .co-eta p { display: grid; gap: 3px; margin: 0; }
+  .co-eta p { margin: 0; }
   .co-eta b { font-size: 14.5px; color: var(--color-ink); }
   .co-eta small { font-size: 12.5px; line-height: 1.45; color: var(--color-muted); }
   .co-eta-inline { font-style: normal; color: var(--color-ink); font-weight: 600; }
