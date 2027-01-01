@@ -7,6 +7,7 @@ import {
   priceCanvasOrder,
   sizeForLongEdge,
   suggestSizes,
+  defaultSize,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -36,13 +37,18 @@ describe("resolution", () => {
 });
 
 describe("suggestSizes", () => {
-  it("24 MP image: recommends the largest size still at 150 PPI or better", () => {
+  it("24 MP image: tags sharpest (300+) and largest sharp (150+), opens on 60 cm", () => {
     const list = suggestSizes(6000, 4000, 152.4, 2000);
-    const rec = list.find((s) => s.recommended)!;
-    expect(rec.ppi).toBeGreaterThanOrEqual(150);
-    // 6000 px / 150 ppi = 101.6 cm long edge, so 100 cm is the pick.
-    expect(rec.widthCm).toBe(100);
+    // 6000 px / 300 ppi = 50.8 cm; / 150 ppi = 101.6 cm.
+    expect(list.find((s) => s.tag === "sharpest")!.widthCm).toBe(50);
+    expect(list.find((s) => s.tag === "largest")!.widthCm).toBe(100);
     expect(list.every((s) => s.ppi >= 100)).toBe(true);
+    expect(defaultSize(list)!.widthCm).toBe(60);
+  });
+  it("small image opens on the largest size it allows under 60 cm", () => {
+    // 2400 px: 100 PPI limit is ~61 cm, so 60 cm is in; at 1500 px only up to ~38 cm.
+    const list = suggestSizes(1500, 1000, 152.4, 2000);
+    expect(defaultSize(list)!.widthCm).toBe(30);
   });
   it("leaves out sizes the canvas roll can't fit", () => {
     const list = suggestSizes(20000, 20000, 100, 2000);

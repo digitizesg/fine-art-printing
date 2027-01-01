@@ -85,8 +85,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
             <p class="co-help">
-              Sizes keep your image's shape, so nothing is cropped. The PPI is how sharp the print will be: 150 and up looks
-              great on canvas.
+              Sizes keep your image's shape, so nothing is cropped. The PPI is how sharp the print will be: 300 and up is crisp
+              even up close, and 150 and up looks great at a normal viewing distance.
             </p>
             <div class="co-sizes" data-sizes></div>
             <div class="co-custom">
@@ -169,6 +169,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     ppiBand,
     priceCanvasOrder,
     suggestSizes,
+    defaultSize,
     type Finishing,
     type WrapStyle,
   } from "../../lib/canvas-order";
@@ -355,8 +356,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 
   function pickDefaultSize() {
     const l = limits();
-    const rec = suggestSizes(pxW, pxH, l.short, l.long).find((s) => s.recommended);
-    if (rec) setSize(rec.widthCm, rec.heightCm);
+    const pick = defaultSize(suggestSizes(pxW, pxH, l.short, l.long));
+    if (pick) setSize(pick.widthCm, pick.heightCm);
     else setSize(...(pxW >= pxH ? [30, Math.round((300 * pxH) / pxW) / 10] : [Math.round((300 * pxW) / pxH) / 10, 30]) as [number, number]);
   }
 
@@ -372,7 +373,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             return `<button type="button" class="co-size ${on ? "is-on" : ""}" data-size="${s.widthCm}x${s.heightCm}">
               <b>${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm</b>
               <span class="co-badge co-badge--${s.level}">${Math.round(s.ppi)} PPI</span>
-              ${s.recommended ? '<span class="co-size__rec">Recommended</span>' : ""}
+              ${s.tag === "sharpest" ? '<span class="co-size__rec">Sharpest</span>' : s.tag === "largest" ? '<span class="co-size__rec">Largest sharp size</span>' : ""}
             </button>`;
           })
           .join("")

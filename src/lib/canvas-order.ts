@@ -43,8 +43,12 @@ export function ppiAt(pxW: number, pxH: number, widthCm: number, heightCm: numbe
 
 /** Lowest PPI we will take an order at. Below this we ask them to WhatsApp us. */
 export const MIN_ORDER_PPI = 100;
-/** PPI we size the "recommended" suggestion to. Canvas texture hides a lot. */
-export const RECOMMENDED_PPI = 150;
+/** At or above this the print looks sharp at normal viewing distance. Canvas texture hides a lot. */
+export const GOOD_PPI = 150;
+/** At or above this the print is crisp even up close. */
+export const SHARPEST_PPI = 300;
+/** Long edge the page opens on, when the image allows it. */
+export const DEFAULT_LONG_EDGE_CM = 60;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -66,13 +70,16 @@ export interface SizeSuggestion {
   heightCm: number;
   ppi: number;
   level: PpiLevel;
-  recommended: boolean;
+  /** "sharpest": largest size at SHARPEST_PPI or better.
+   *  "largest": largest size at GOOD_PPI or better (the ceiling before it softens). */
+  tag: "sharpest" | "largest" | null;
 }
 
 /**
  * A short list of sizes at the image's own shape, from small to the
- * largest that still prints at MIN_ORDER_PPI. The largest size at or
- * under RECOMMENDED_PPI is flagged as the recommendation.
+ * largest that still prints at MIN_ORDER_PPI. Two are tagged: the
+ * largest that is still crisp up close, and the largest that still
+ * looks sharp at a normal distance.
  * `maxShortCm` is the widest the canvas roll can print (after any wrap
  * allowance is taken off), so nothing we suggest is unprintable.
  */
@@ -83,11 +90,20 @@ export function suggestSizes(pxW: number, pxH: number, maxShortCm: number, maxLo
     if (Math.min(s.widthCm, s.heightCm) > maxShortCm || Math.max(s.widthCm, s.heightCm) > maxLongCm) continue;
     const ppi = ppiAt(pxW, pxH, s.widthCm, s.heightCm);
     if (ppi < MIN_ORDER_PPI) continue;
-    out.push({ ...s, ppi, level: ppiBand(ppi).level, recommended: false });
+    out.push({ ...s, ppi, level: ppiBand(ppi).level, tag: null });
   }
-  const rec = [...out].reverse().find((s) => s.ppi >= RECOMMENDED_PPI) ?? out[0];
-  if (rec) rec.recommended = true;
+  const largest = [...out].reverse().find((s) => s.ppi >= GOOD_PPI);
+  const sharpest = [...out].reverse().find((s) => s.ppi >= SHARPEST_PPI);
+  if (largest) largest.tag = "largest";
+  // When they're the same size, "Sharpest" is the more useful thing to say.
+  if (sharpest) sharpest.tag = "sharpest";
   return out;
+}
+
+/** The size the page opens on: 60 cm long edge, or the largest the image allows below that. */
+export function defaultSize(list: SizeSuggestion[]): SizeSuggestion | undefined {
+  const upTo = list.filter((s) => Math.max(s.widthCm, s.heightCm) <= DEFAULT_LONG_EDGE_CM);
+  return upTo[upTo.length - 1] ?? list[0];
 }
 
 /* ---------------------------------------------------------------------------
