@@ -249,8 +249,7 @@ const icons: Record<string, string> = {
               <div class="co-options co-options--4">
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>Sides mirror your image's edge.</small></span></label>
                 <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture wraps round the sides.</small></span></label>
-                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#2b2b2e"/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
-                <label class="co-opt" data-white-opt hidden><input type="radio" name="wrap" value="white" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg5" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="2" y="2" width="52" height="36" fill="#fbfaf6" stroke="#d8d2c6"/><rect x="9" y="8" width="38" height="24" fill="url(#eg5)"/></svg></i><b>Plain white border</b><small>Unprinted canvas round your image.</small></span></label>
+                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#ffffff" stroke="#3d342d" stroke-opacity=".45" stroke-width=".6" stroke-linejoin="round" data-edge-side/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
@@ -608,6 +607,7 @@ const icons: Record<string, string> = {
       b.classList.toggle("is-on", on);
       b.setAttribute("aria-checked", String(on));
     });
+    $("[data-edge-side]").setAttribute("fill", edgeHex);
     const custom = !form.querySelector(`.co-swatch[data-hex="${edgeHex}"]`);
     $("[data-edge-hex]").textContent = custom ? edgeHex.toUpperCase() : "";
     const rb = $("[data-edge-rainbow]");
@@ -821,9 +821,9 @@ const icons: Record<string, string> = {
       check("canvas", s.canvas);
       check("finishing", s.finishing);
       check("rollfor", s.rollFor ?? "");
-      check("wrap", s.wrap);
+      check("wrap", s.wrap === "white" ? "colour" : s.wrap);
       if (s.frame) check("frame", s.frame);
-      edgeHex = s.edgeHex;
+      edgeHex = s.wrap === "white" ? "#ffffff" : s.edgeHex;
       ownWrapBox.checked = s.ownWrap;
       ownWrapCm.value = s.ownWrapCm;
       $<HTMLInputElement>("[data-qty]").value = s.qty;
@@ -1254,13 +1254,11 @@ const icons: Record<string, string> = {
     const rollFor = isRolled && !ownWrap() ? radio("rollfor") : "";
     $("[data-rollfor-row]").hidden = !isRolled || ownWrap() > 0;
     $("[data-wrap-row]").hidden = (isRolled && !rollFor) || ownWrap() > 0;
-    $("[data-white-opt]").hidden = !rollFor;
-    if (!rollFor && radio("wrap") === "white") form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
     // Float frame: the sides barely show, so image wrap would only lose part of the photo.
     const isFloat = finishing() === "float";
     $("[data-image-wrap-opt]").hidden = isFloat;
     $("[data-float-edge-hint]").hidden = !isFloat;
-    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat && !rollFor);
+    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat);
     if (isFloat && radio("wrap") === "image") {
       form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
       saveState();
