@@ -7,6 +7,16 @@ import WhatsAppIcon from "./icons/WhatsAppIcon.astro";
 import FrameLightbox from "./FrameLightbox.astro";
 import "../styles/canvas-quote.css";
 
+interface Props {
+  /**
+   * The online-ordering version (new canvas landing page): delivery options
+   * and prices match the order page, and the main button carries the choices
+   * into /canvas-printing/order. WhatsApp and the contact form stay for
+   * bespoke quotes.
+   */
+  online?: boolean;
+}
+const { online = false } = Astro.props;
 const canvases = await listCanvases();
 // Datajet leads, rather than sitting last on display order. It is the canvas
 // the price comparison above is based on, so opening on anything dearer meant
@@ -36,7 +46,7 @@ const floatFramesJson = JSON.stringify(
   floatFrames.map((f) => ({ id: f.slug, label: f.label, sellPerM: f.sellPerM })),
 );
 ---
-<form class="canvas-quote" data-canvas-quote-form novalidate>
+<form class="canvas-quote" data-canvas-quote-form data-online={online ? "1" : undefined} novalidate>
   <fieldset class="canvas-quote__group">
     <legend class="canvas-quote__legend">Print size</legend>
     <div class="canvas-quote__dims">
@@ -215,6 +225,28 @@ const floatFramesJson = JSON.stringify(
     </div>
   </fieldset>
 
+  {online ? (
+  <fieldset class="canvas-quote__group">
+    <legend class="canvas-quote__legend">Delivery</legend>
+    <div class="delivery-grid delivery-grid--3">
+      <label class="delivery-card">
+        <input type="radio" name="delivery" value="self" checked />
+        <span class="delivery-card__title">Collect from our studio</span>
+        <span class="delivery-card__desc">Free.</span>
+      </label>
+      <label class="delivery-card" data-courier-card>
+        <input type="radio" name="delivery" value="courier" />
+        <span class="delivery-card__title">Standard courier</span>
+        <span class="delivery-card__desc" data-courier-desc>S$20</span>
+      </label>
+      <label class="delivery-card">
+        <input type="radio" name="delivery" value="scheduled" />
+        <span class="delivery-card__title">Scheduled delivery</span>
+        <span class="delivery-card__desc" data-scheduled-desc>S$50</span>
+      </label>
+    </div>
+  </fieldset>
+  ) : (
   <fieldset class="canvas-quote__group">
     <legend class="canvas-quote__legend">Delivery</legend>
     <div class="delivery-grid">
@@ -235,6 +267,7 @@ const floatFramesJson = JSON.stringify(
       delivery cost with you before we book it.
     </p>
   </fieldset>
+  )}
 
   <script is:inline type="application/json" data-canvases set:html={canvasesJson} />
   <script is:inline type="application/json" data-float-frames set:html={floatFramesJson} />
@@ -242,9 +275,14 @@ const floatFramesJson = JSON.stringify(
   <div class="canvas-quote__output" data-canvas-quote-output></div>
 
   <div class="canvas-quote__actions" data-canvas-quote-actions hidden>
-    <a class="canvas-quote__btn canvas-quote__btn--wa" data-canvas-quote-wa href="#" target="_blank" rel="noopener">
+    {online && (
+      <a class="canvas-quote__btn canvas-quote__btn--primary" data-canvas-quote-order href="/canvas-printing/order">
+        Configure &amp; order online <span aria-hidden="true">→</span>
+      </a>
+    )}
+    <a class:list={["canvas-quote__btn", online ? "canvas-quote__btn--secondary" : "canvas-quote__btn--wa"]} data-canvas-quote-wa href="#" target="_blank" rel="noopener">
       <WhatsAppIcon size={16} />
-      <span>WhatsApp this quote</span>
+      <span>{online ? "Bespoke quote on WhatsApp" : "WhatsApp this quote"}</span>
     </a>
     <a class="canvas-quote__btn canvas-quote__btn--secondary" data-canvas-quote-contact href="#">
       Send via contact form
@@ -376,6 +414,7 @@ const floatFramesJson = JSON.stringify(
     type FloatFrameColour,
   } from "../data/pricing/canvas";
   import { attachDecimalSnap } from "../lib/decimal-input";
+  import { priceCanvasOrder, deliveryQuote } from "../lib/canvas-order";
   import { business } from "../data/business";
 
   const framesEl = document.querySelector<HTMLScriptElement>("[data-float-frames]");
@@ -395,7 +434,7 @@ const floatFramesJson = JSON.stringify(
     units: "cm" | "in";
     finishing: "none" | "1in" | "1.5in" | "float";
     floatFrameColourId: string;
-    delivery: "self" | "local";
+    delivery: "self" | "local" | "courier" | "scheduled";
   };
 
   function readForm(form: HTMLFormElement): FormState {
@@ -408,7 +447,7 @@ const floatFramesJson = JSON.stringify(
       finishing: (data.get("finishing") as FormState["finishing"]) ?? "none",
       floatFrameColourId:
         String(data.get("floatFrameColour") ?? FLOAT_FRAMES[0]?.id ?? ""),
-      delivery: (data.get("delivery") as "self" | "local") ?? "self",
+      delivery: (data.get("delivery") as FormState["delivery"]) ?? "self",
     };
   }
 
@@ -427,7 +466,11 @@ const floatFramesJson = JSON.stringify(
     const deliveryLabel =
       state.delivery === "self"
         ? "Self collection"
-        : "Local delivery (from S$30)";
+        : state.delivery === "courier"
+          ? "Standard courier"
+          : state.delivery === "scheduled"
+            ? "Scheduled delivery"
+            : "Local delivery (from S$30)";
     return [
       "Hi Fine Art Printing, I'd like a quote for canvas printing.",
       "",
@@ -447,7 +490,70 @@ const floatFramesJson = JSON.stringify(
       .replace(/"/g, "&quot;");
   }
 
+  /** Online version: the order page's own pricing, so both pages always agree. */
+  function renderOnline(form: HTMLFormElement) {
+    const state = readForm(form);
+    const widthCm = toCm(state.width, state.units);
+    const heightCm = toCm(state.height, state.units);
+    const canvas = CANVASES.find((c) => c.id === state.canvasId);
+    const output = form.querySelector<HTMLElement>("[data-canvas-quote-output]")!;
+    const actions = form.querySelector<HTMLElement>("[data-canvas-quote-actions]")!;
+    if (!canvas) { output.innerHTML = ""; actions.hidden = true; return; }
+    const finishing = state.finishing === "none" ? "rolled" : state.finishing;
+    const frame = finishing === "float" ? FLOAT_FRAMES.find((c) => c.id === state.floatFrameColourId) ?? null : null;
+
+    // Delivery options follow the finished size, as on the order page.
+    const dq = deliveryQuote({ widthCm, heightCm, finishing });
+    const courierCard = form.querySelector<HTMLElement>("[data-courier-card]")!;
+    const courierInput = courierCard.querySelector<HTMLInputElement>("input")!;
+    courierInput.disabled = dq.courierSGD == null;
+    courierCard.classList.toggle("is-disabled", dq.courierSGD == null);
+    form.querySelector<HTMLElement>("[data-courier-desc]")!.textContent =
+      dq.courierSGD == null ? "Too large to courier." : `S$${dq.courierSGD}, usually 2 working days after it's ready.`;
+    form.querySelector<HTMLElement>("[data-scheduled-desc]")!.textContent =
+      `S$${dq.scheduledSGD}${dq.oversized ? " (oversized)" : ""}, a date and time we arrange with you.`;
+    let delivery = state.delivery === "local" ? "scheduled" : state.delivery;
+    if (delivery === "courier" && dq.courierSGD == null) {
+      delivery = "self";
+      form.querySelector<HTMLInputElement>('input[name="delivery"][value="self"]')!.checked = true;
+    }
+
+    const p = priceCanvasOrder(
+      { widthCm, heightCm, finishing, wrap: "mirror", quantity: 1, delivery: delivery as "self" | "courier" | "scheduled" },
+      canvas,
+      frame,
+    );
+    if (!p.ok) {
+      output.innerHTML = `<div class="quote-error"><strong>Hold up.</strong> ${escapeHtml(p.message)}</div>`;
+      actions.hidden = true;
+      return;
+    }
+    const finishName =
+      finishing === "rolled" ? "rolled, print only" : finishing === "1in" ? 'stretched 1"' : finishing === "1.5in" ? 'stretched 1.5"' : `float frame, ${frame?.label ?? ""}`;
+    output.innerHTML = `
+      <div class="quote-result" aria-live="polite">
+        <div class="quote-breakdown">
+          <div class="quote-row"><span>Canvas print, ${escapeHtml(finishName)}</span><span class="quote-row__amount">${formatSGDWhole(p.unitSGD)}</span></div>
+          <div class="quote-row"><span>${delivery === "self" ? "Collect from our studio" : delivery === "courier" ? "Standard courier" : "Scheduled delivery"}</span><span class="quote-row__amount">${p.deliverySGD ? formatSGDWhole(p.deliverySGD) : "Free"}</span></div>
+        </div>
+        <div class="quote-result__totalbar">
+          <div class="quote-result__label">Total</div>
+          <div class="quote-result__amount">${formatSGDWhole(p.totalSGD)}</div>
+        </div>
+        <p class="quote-result__note">Varnish, wire and hooks included. Standard production is 3 to 5 working days; express is available when you order.</p>
+      </div>`;
+
+    actions.hidden = false;
+    const q = new URLSearchParams({ finish: finishing, canvas: canvas.id, size: `${Math.round(widthCm * 10) / 10}x${Math.round(heightCm * 10) / 10}` });
+    if (frame) q.set("frame", frame.id);
+    actions.querySelector<HTMLAnchorElement>("[data-canvas-quote-order]")!.href = `/canvas-printing/order?${q}`;
+    const message = buildMessage({ ...state, delivery: delivery as FormState["delivery"] }, formatSGDWhole(p.totalSGD));
+    actions.querySelector<HTMLAnchorElement>("[data-canvas-quote-wa]")!.href = `${business.whatsappLink}?text=${encodeURIComponent(message)}`;
+    actions.querySelector<HTMLAnchorElement>("[data-canvas-quote-contact]")!.href = `/contact?message=${encodeURIComponent(message)}`;
+  }
+
   function render(form: HTMLFormElement) {
+    if (form.dataset.online) return renderOnline(form);
     const state = readForm(form);
     const widthCm = toCm(state.width, state.units);
     const heightCm = toCm(state.height, state.units);
@@ -473,7 +579,7 @@ const floatFramesJson = JSON.stringify(
         state.finishing === "float"
           ? FLOAT_FRAMES.find((c) => c.id === state.floatFrameColourId) ?? null
           : null,
-      delivery: state.delivery,
+      delivery: state.delivery === "local" ? "local" : "self",
     });
 
     const output = form.querySelector<HTMLElement>("[data-canvas-quote-output]")!;

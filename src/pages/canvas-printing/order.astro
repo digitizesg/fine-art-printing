@@ -203,6 +203,7 @@ const icons: Record<string, string> = {
               <label>Height (cm)<input type="number" min="10" step="any" inputmode="decimal" data-h /></label>
               <p class="co-ppi" data-ppi></p>
             </div>
+            <p class="co-preset-note" data-preset-note hidden></p>
             <div class="co-lowres" data-lowres hidden></div>
           </section>
 
@@ -381,6 +382,7 @@ const icons: Record<string, string> = {
     ppiBand,
     priceCanvasOrder,
     suggestSizes,
+    matchesFileShape,
     defaultSize,
     type Finishing,
     type WrapStyle,
@@ -400,6 +402,7 @@ const icons: Record<string, string> = {
     SPEEDS,
     type Speed,
   } from "../../lib/canvas-order";
+  import { CANVAS_ADVICE } from "../../data/canvas-advice";
   import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
 
   type CanvasOpt = {
@@ -430,17 +433,6 @@ const icons: Record<string, string> = {
   const money = (n: number) => `S$${n.toLocaleString("en-SG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-  /**
-   * Help choosing a canvas: a short label and what each is best for, from
-   * each canvas's own page. Canvases added later show their blurb instead.
-   */
-  const CANVAS_ADVICE: Record<string, { tag: string; bestFor: string; recommended?: boolean }> = {
-    "datajet-polycotton-canvas": { tag: "Great everyday option", bestFor: "Ideal for everyday photographs, decorative prints and larger print runs." },
-    "hahnemuhle-photo-canvas": { tag: "Great everyday option", bestFor: "Ideal for family photographs, portraits and photographic prints, with a fine, uniform surface." },
-    "hahnemuhle-daguerre-canvas": { tag: "Premium recommendation", bestFor: "Ideal for fine art photography, detailed imagery and exhibition-quality prints: our finest, most consistent surface.", recommended: true },
-    "hahnemuhle-artist-canvas": { tag: "Traditional artist texture", bestFor: "Ideal for painting reproductions and artworks that benefit from a traditional woven canvas texture." },
-    "hahnemuhle-metallic-canvas": { tag: "Special metallic finish", bestFor: "Ideal for architectural photography, cityscapes and images that benefit from a distinctive metallic sheen." },
-  };
   const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : "");
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -1069,9 +1061,39 @@ const icons: Record<string, string> = {
 
   function pickDefaultSize() {
     const l = limits();
+    if (presetSize) {
+      const p = presetSize;
+      presetSize = null; // a link's size applies to the first image only
+      if (applyPresetSize(p, l)) return;
+    }
     const pick = defaultSize(suggestSizes(pxW, pxH, l.short, l.long, ownWrap()));
     if (pick) setSize(pick.widthCm, pick.heightCm);
     else setSize(...(pxW >= pxH ? [30, Math.round((300 * pxH) / pxW) / 10] : [Math.round((300 * pxW) / pxH) / 10, 30]) as [number, number]);
+  }
+
+  /**
+   * A size from a link (e.g. the landing page's size table). Used exactly when
+   * the image has that shape; otherwise the listed size nearest in long edge,
+   * so nothing is cropped, with a note saying so.
+   */
+  function applyPresetSize(p: { w: number; h: number }, l: { short: number; long: number }): boolean {
+    const long = Math.max(p.w, p.h);
+    const short = Math.min(p.w, p.h);
+    const [w, h] = pxW >= pxH ? [long, short] : [short, long];
+    const note = $("[data-preset-note]");
+    if (matchesFileShape(pxW, pxH, w, h, ownWrap()) && short <= l.short && long <= l.long) {
+      setSize(w, h);
+      note.hidden = true;
+      return true;
+    }
+    const list = suggestSizes(pxW, pxH, l.short, l.long, ownWrap());
+    if (!list.length) return false;
+    const near = list.reduce((a, b) =>
+      Math.abs(Math.max(b.widthCm, b.heightCm) - long) < Math.abs(Math.max(a.widthCm, a.heightCm) - long) ? b : a);
+    setSize(near.widthCm, near.heightCm);
+    note.textContent = `${items.find((i) => i.file === file)?.sample ? "Our sample" : "Your image"} isn't quite the shape of ${fmtCm(p.w)} × ${fmtCm(p.h)} cm, so we've picked the nearest size that keeps all of it: ${fmtCm(near.widthCm)} × ${fmtCm(near.heightCm)} cm. You can type an exact size below.`;
+    note.hidden = false;
+    return true;
   }
 
   function renderSizes() {
@@ -2036,6 +2058,24 @@ const icons: Record<string, string> = {
       return null;
     }
   }
+  /*
+   * Links can preselect choices, e.g. from the landing page:
+   * ?finish=1in|1.5in|float|rolled &canvas=<slug> &frame=<slug> &size=40x60 &sample=1
+   * Unknown values are ignored. Finish, canvas and frame apply straight away
+   * (new images keep the current choices); the size applies to the first image.
+   */
+  const params = new URLSearchParams(location.search);
+  const presetFinish = params.get("finish");
+  if (presetFinish && ["rolled", "1in", "1.5in", "float"].includes(presetFinish)) check("finishing", presetFinish);
+  const presetCanvas = params.get("canvas");
+  if (presetCanvas && data.canvases.some((c) => c.id === presetCanvas)) check("canvas", presetCanvas);
+  const presetFrame = params.get("frame");
+  if (presetFrame && data.frames.some((f) => f.id === presetFrame)) check("frame", presetFrame);
+  const sizeMatch = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(params.get("size") ?? "");
+  let presetSize: { w: number; h: number } | null =
+    sizeMatch && Number(sizeMatch[1]) >= 10 && Number(sizeMatch[2]) >= 10 ? { w: Number(sizeMatch[1]), h: Number(sizeMatch[2]) } : null;
+  if (params.toString()) track("order link", { finish: presetFinish ?? "", canvas: presetCanvas ?? "", size: params.get("size") ?? "" });
+
   const waiting = readDraft();
   if (waiting) {
     const n = waiting.items.length;
@@ -2209,6 +2249,9 @@ const icons: Record<string, string> = {
       (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
     }
   });
+
+  // ?sample=1 opens straight into our sample, unless an unfinished order is waiting to be resumed.
+  if (params.get("sample") === "1" && !waiting && !items.length) startSample();
 </script>
 
 <style is:global>
@@ -2503,6 +2546,7 @@ const icons: Record<string, string> = {
   .co-custom label { display: grid; gap: 4px; font-size: 14px; color: var(--color-subtle); }
   .co-custom input { width: 120px; }
   .co-custom__x { padding-bottom: 10px; color: var(--color-subtle); }
+  .co-preset-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #f3f0e9; font-size: 14px; line-height: 1.5; color: var(--color-subtle); }
   .co-ppi { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--color-muted); }
   .co-ppi--great b { color: #1e6b3a; }
   .co-ppi--good b { color: var(--color-petrol); }

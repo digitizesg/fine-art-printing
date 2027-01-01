@@ -423,6 +423,22 @@
 .canvas-quote__btn--wa:hover {
   background: #1ebe5b;
 }
+.canvas-quote__btn--primary {
+  background: var(--color-petrol, #1a3550);
+  color: #fff;
+}
+.canvas-quote__btn--primary:hover {
+  background: #142a40;
+}
+@media (min-width: 600px) {
+  .delivery-grid--3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+.delivery-card.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .canvas-quote__btn--secondary {
   border: 1px solid rgba(0, 0, 0, 0.18);
   color: var(--color-ink);
