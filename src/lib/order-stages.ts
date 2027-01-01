@@ -149,7 +149,7 @@ export function stageEmailContent(i: StageEmailInput): StageEmailContent | null 
       return {
         subject: `Your order is ready to collect · ${i.reference}`,
         heading: "Your order is ready to collect.",
-        paragraphs: [hi, "Your order is finished and waiting for you at our studio. Just mention your order reference when you arrive.", help],
+        paragraphs: [hi, "Your order is finished and waiting for you at our studio. Just mention your name when you arrive.", help],
         details: [ref, ["Studio", i.studioAddress], ["Opening hours", i.studioHours]],
       };
     case "dispatched":
