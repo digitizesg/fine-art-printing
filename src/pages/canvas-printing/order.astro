@@ -887,6 +887,19 @@ const icons: Record<string, string> = {
   }
 
   let replacing: Item | null = null;
+  /** Trying the sample while a saved order waits: no own images until they resume or start a new order. */
+  let exploringOverDraft = false;
+  function askAboutDraft(): boolean {
+    // Removing the sample ends the look around: the page behaves as it did before it.
+    if (exploringOverDraft && !items.some((i) => i.sample)) exploringOverDraft = false;
+    if (!exploringOverDraft) return false;
+    const box = $("[data-resume]");
+    $("[data-resume-text]").textContent =
+      "To use your own image, first resume your saved order or start a new one (this replaces the saved order).";
+    box.classList.add("is-asking");
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    return true;
+  }
 
   /** Our sample image, as if it were a 24 MP camera file, so the sizes and prices are realistic. */
   function startSample() {
@@ -903,10 +916,17 @@ const icons: Record<string, string> = {
       }
     };
     img.src = it.previewUrl;
-    dismissDraft();
+    // With a saved order waiting, the sample is a look around only: the saved
+    // order isn't touched (saveDraft does nothing until they resume or start anew).
+    if (!draftLoaded) {
+      exploringOverDraft = true;
+      $("[data-resume-text]").textContent = `You're trying our sample. Your unfinished order with ${
+        waiting!.items.length === 1 ? "1 image" : `${waiting!.items.length} images`
+      } is saved and won't change.`;
+    }
     items.push(it);
     showItem(it);
-    track("sample mode");
+    track("sample mode", { savedOrder: exploringOverDraft ? "yes" : "no" });
   }
   // Info tips: one open at a time; a tap elsewhere or Escape closes them.
   const closeTips = (except?: Element) =>
@@ -934,6 +954,7 @@ const icons: Record<string, string> = {
     if (!items.length) startSample();
   });
   $("[data-use-own]").addEventListener("click", () => {
+    if (askAboutDraft()) return;
     replacing = cur;
     fileInput.value = "";
     fileInput.click();
@@ -981,6 +1002,7 @@ const icons: Record<string, string> = {
   });
 
   async function handleFile(f: File) {
+    if (askAboutDraft()) return;
     showFileError("");
     if (/heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name)) {
       return showFileError("That's an iPhone HEIC photo. Please save it as a JPG first: on a Mac, open it in Preview and choose File › Export › JPEG. Choosing the photo straight from your iPhone's library converts it for you.");
@@ -1046,11 +1068,13 @@ const icons: Record<string, string> = {
     if (f) handleFile(f);
   });
   $("[data-replace]").addEventListener("click", () => {
+    if (askAboutDraft()) return;
     replacing = cur;
     fileInput.value = "";
     fileInput.click();
   });
   $("[data-add]").addEventListener("click", () => {
+    if (askAboutDraft()) return;
     track("additional image added", { images: items.length + 1 });
     showUpload();
     form.querySelector(".co-step")!.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2144,6 +2168,7 @@ const icons: Record<string, string> = {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     $("[data-resume]").hidden = true;
     draftLoaded = true;
+    exploringOverDraft = false;
   }
   $("[data-resume-new]").addEventListener("click", dismissDraft);
   $("[data-resume-go]").addEventListener("click", async () => {
@@ -2151,6 +2176,10 @@ const icons: Record<string, string> = {
     const btn = $<HTMLButtonElement>("[data-resume-go]");
     btn.disabled = true;
     btn.textContent = "Restoring…";
+    // Leaving the sample: it isn't part of the saved order.
+    for (const it of items.filter((x) => x.sample)) items.splice(items.indexOf(it), 1);
+    if (cur?.sample) cur = null;
+    exploringOverDraft = false;
     let urls: Record<string, string | null> = {};
     try {
       const res = await fetch("/api/canvas-order/draft-preview", {
@@ -2186,7 +2215,7 @@ const icons: Record<string, string> = {
     if (items.length) {
       showItem(items[items.length - 1]!);
       track("draft resumed", { images: items.length });
-    }
+    } else showUpload();
     if (missing) {
       showFileError(
         missing === d.items.length
@@ -2304,8 +2333,8 @@ const icons: Record<string, string> = {
     }
   });
 
-  // ?sample=1 opens straight into our sample, unless an unfinished order is waiting to be resumed.
-  if (params.get("sample") === "1" && !waiting && !items.length) startSample();
+  // ?sample=1 opens straight into our sample. A saved order stays saved and untouched (see startSample).
+  if (params.get("sample") === "1" && !items.length) startSample();
 </script>
 
 <style is:global>
@@ -2433,6 +2462,7 @@ const icons: Record<string, string> = {
   .co-confidence b { color: var(--color-ink); }
   .co-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; padding: 14px 16px; border-radius: 12px; background: #f1f6f2; border: 1px solid #cfe3d5; }
   .co-resume[hidden] { display: none; }
+  .co-resume.is-asking { background: #fff6e0; border-color: #ecc66b; }
   .co-resume p { margin: 0; font-size: 14.5px; color: var(--color-ink); }
   .co-resume > div { display: flex; align-items: center; gap: 14px; }
   .co-resume .co-own { margin: 0; }
