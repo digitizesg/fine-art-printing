@@ -26,11 +26,16 @@ const data = {
     name: c.name,
     blurb: c.blurb,
     image: c.imageUrls[0] ?? null,
+    gsm: c.gsm,
+    finish: c.finish,
+    texture: c.texture,
+    tone: c.tone,
+    notice: c.notice,
     sellPricePerSqm: c.sellPricePerSqm,
     maxPrintWidthCm: c.maxPrintWidthCm,
     maxPrintLengthCm: c.maxPrintLengthCm,
   })),
-  frames: frames.map((f) => ({ id: f.slug, label: f.label, sellPerM: f.sellPerM })),
+  frames: frames.map((f) => ({ id: f.slug, label: f.label, sellPerM: f.sellPerM, image: f.imageUrl })),
   whatsapp: business.whatsappLink,
 };
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -112,17 +117,22 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
           <!-- 3. Canvas + finishing -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
+            <p class="co-help">
+              Prices are for your size and finishing. For photos, Datajet Polycotton and Hahnemühle Photo Canvas give great results for
+              less; Daguerre, Metallic and Artist are our premium Hahnemühle surfaces.
+            </p>
             <div class="co-options" data-canvases></div>
 
             <h3 class="co-sub">Finishing</h3>
             <div class="co-options co-options--4">
-              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><b>Stretched 1"</b><small>Classic gallery profile, ready to hang.</small></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><b>Stretched 1.5"</b><small>Deeper, more contemporary sides.</small></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><b>Float frame</b><small>Stretched, in a wooden frame.</small></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><b>Rolled</b><small>Printed only, not stretched.</small></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><b>Stretched 1"</b><small>Classic gallery profile, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><b>Stretched 1.5"</b><small>Deeper, more contemporary sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><b>Float frame</b><small>Stretched, in a wooden frame.</small><em class="co-delta" data-delta="finishing:float"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><b>Rolled</b><small>Printed only, not stretched.</small><em class="co-delta" data-delta="finishing:rolled"></em></span></label>
             </div>
-            <div class="co-row" data-frame-row hidden>
-              <label class="co-field">Frame colour<select data-frame></select></label>
+            <div data-frame-row hidden>
+              <h3 class="co-sub">Frame</h3>
+              <div class="co-frames" data-frames></div>
             </div>
             <div data-wrap-row>
               <h3 class="co-sub">Edges</h3>
@@ -202,8 +212,11 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   } from "../../lib/canvas-order";
   import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
 
-  type CanvasOpt = { id: string; name: string; blurb: string; image: string | null; sellPricePerSqm: number; maxPrintWidthCm: number; maxPrintLengthCm: number };
-  type FrameOpt = { id: string; label: string; sellPerM: number };
+  type CanvasOpt = {
+    id: string; name: string; blurb: string; image: string | null; gsm: number; finish: string; texture: string; tone: string; notice: string | null;
+    sellPricePerSqm: number; maxPrintWidthCm: number; maxPrintLengthCm: number;
+  };
+  type FrameOpt = { id: string; label: string; sellPerM: number; image: string | null };
   const data = JSON.parse(document.getElementById("co-data")!.textContent!) as {
     canvases: CanvasOpt[];
     frames: FrameOpt[];
@@ -221,24 +234,53 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   const hIn = $<HTMLInputElement>("[data-h]");
   const ppiEl = $("[data-ppi]");
   const sizesEl = $("[data-sizes]");
-  const frameSel = $<HTMLSelectElement>("[data-frame]");
   const payBtn = $<HTMLButtonElement>("[data-pay]");
   const payError = $("[data-pay-error]");
 
   const money = (n: number) => `S$${n.toLocaleString("en-SG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-  // Canvas choices
+  /**
+   * Help choosing a canvas: a short label and what each is best for, from
+   * each canvas's own page. Canvases added later show their blurb instead.
+   */
+  const CANVAS_ADVICE: Record<string, { tag: string; bestFor: string }> = {
+    "datajet-polycotton-canvas": { tag: "Best value", bestFor: "Everyday prints and larger runs. Our heaviest canvas, with results on par with Daguerre." },
+    "hahnemuhle-photo-canvas": { tag: "Great for photos", bestFor: "Portraits, family and product photos: fine surface, bright white, a friendlier price." },
+    "hahnemuhle-daguerre-canvas": { tag: "Premium · finest matt", bestFor: "The cleanest, most consistent surface: crisp detail, vivid colour, strong black and white." },
+    "hahnemuhle-metallic-canvas": { tag: "Premium · shimmer", bestFor: "City lights, water, glass, architecture and black and white, with a silvery high gloss." },
+    "hahnemuhle-artist-canvas": { tag: "Premium · painterly", bestFor: "Artwork reproductions, with a traditional woven texture showing under the image." },
+  };
+  const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : "");
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+  // Canvas choices, cheapest first so the range reads as a ladder.
+  const canvasesByPrice = [...data.canvases].sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm);
   $("[data-canvases]").className = "co-options co-options--canvas";
-  $("[data-canvases]").innerHTML = data.canvases
+  $("[data-canvases]").innerHTML = canvasesByPrice
+    .map((c, i) => {
+      const adv = CANVAS_ADVICE[c.id];
+      const specs = [c.gsm ? `${c.gsm}gsm` : "", cap(c.finish ?? ""), cap(c.texture ?? ""), cap(c.tone ?? "")].filter(Boolean).join(" · ");
+      return `<label class="co-opt co-opt--canvas"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span>${
+        c.image ? `<img src="${c.image}" alt="" loading="lazy" />` : `<i aria-hidden="true"></i>`
+      }<em class="co-canvas__body">
+        <b>${esc(c.name)}${adv ? ` <i class="co-tag">${adv.tag}</i>` : ""}</b>
+        <small>${esc(adv?.bestFor ?? c.blurb ?? "")}</small>
+        ${specs ? `<small class="co-canvas__specs">${esc(specs)}</small>` : ""}
+        ${c.notice ? `<small class="co-canvas__notice">${esc(c.notice)}</small>` : ""}
+      </em><em class="co-price" data-delta="canvas:${c.id}"></em></span></label>`;
+    })
+    .join("");
+
+  // Frame choices, with the frame's sample photo.
+  $("[data-frames]").innerHTML = data.frames
     .map(
-      (c, i) =>
-        `<label class="co-opt co-opt--canvas"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span>${
-          c.image ? `<img src="${c.image}" alt="" loading="lazy" />` : `<i aria-hidden="true"></i>`
-        }<em><b>${c.name}</b><small>${c.blurb ?? ""}</small></em></span></label>`,
+      (f, i) =>
+        `<label class="co-frame"><input type="radio" name="frame" value="${f.id}" ${i === 0 ? "checked" : ""} /><span>${
+          f.image ? `<img src="${f.image}" alt="" loading="lazy" />` : `<i aria-hidden="true" data-swatch="${f.id}"></i>`
+        }<b>${esc(f.label)}</b><em class="co-delta" data-delta="frame:${f.id}"></em></span></label>`,
     )
     .join("");
-  frameSel.innerHTML = data.frames.map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
 
   // State
   let file: File | null = null;
@@ -265,7 +307,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
   const canvas = () => data.canvases.find((c) => c.id === radio("canvas")) ?? data.canvases[0]!;
   const finishing = () => radio("finishing") as Finishing;
-  const frame = () => (finishing() === "float" ? data.frames.find((f) => f.id === frameSel.value) ?? null : null);
+  const frame = () => (finishing() === "float" ? data.frames.find((f) => f.id === radio("frame")) ?? data.frames[0] ?? null : null);
   const wrapAllowance = () => {
     const f = finishing();
     if (f === "rolled") return 0;
@@ -483,6 +525,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     if (!file) return;
     renderSizes();
     $("[data-frame-row]").hidden = finishing() !== "float";
+    form.querySelectorAll<HTMLElement>("[data-swatch]").forEach((el) => {
+      const f = data.frames.find((x) => x.id === el.dataset.swatch);
+      if (f) el.style.background = `linear-gradient(135deg, ${frameLook(f).light}, ${frameLook(f).face} 45%, ${frameLook(f).dark})`;
+    });
     $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
 
     const cfg = config();
@@ -519,9 +565,52 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
       total.textContent = money(price.totalSGD);
     }
+    renderDeltas(cfg, blocker ? null : price);
     renderPreview(cfg);
     payBtn.disabled = !!blocker || !price?.ok || !uploadDone;
     payBtn.textContent = !uploadDone ? "Waiting for upload…" : price?.ok ? `Pay ${money(price.totalSGD)}` : "Pay";
+  }
+
+  /**
+   * Show what each choice costs against the current one: the price of each
+   * canvas at this size, and the difference for finishing and frames.
+   */
+  function renderDeltas(cfg: ReturnType<typeof config>, current: ReturnType<typeof priceCanvasOrder> | null) {
+    const cells = form.querySelectorAll<HTMLElement>("[data-delta]");
+    if (!current || !current.ok) {
+      cells.forEach((el) => (el.innerHTML = ""));
+      return;
+    }
+    const base = current.subtotalSGD;
+    const anyFrame = frame() ?? data.frames[0] ?? null;
+    const diff = (n: number) => (Math.abs(n) < 0.5 ? "Same price" : `${n > 0 ? "+" : "−"}${money(Math.abs(n))}`);
+    cells.forEach((el) => {
+      const [kind, id] = el.dataset.delta!.split(":") as [string, string];
+      let p: ReturnType<typeof priceCanvasOrder> | null = null;
+      let on = false;
+      if (kind === "canvas") {
+        const c = data.canvases.find((x) => x.id === id)!;
+        on = c.id === canvas().id;
+        p = priceCanvasOrder(cfg, c, frame());
+      } else if (kind === "finishing") {
+        on = id === cfg.finishing;
+        p = priceCanvasOrder({ ...cfg, finishing: id as Finishing }, canvas(), id === "float" ? anyFrame : null);
+      } else if (kind === "frame") {
+        on = id === frame()?.id;
+        p = priceCanvasOrder({ ...cfg, finishing: "float" }, canvas(), data.frames.find((x) => x.id === id) ?? null);
+      }
+      if (!p || !p.ok) {
+        el.innerHTML = kind === "canvas" ? `<small>Too large for this canvas</small>` : "";
+        return;
+      }
+      if (kind === "canvas") {
+        el.innerHTML = `<b>${money(p.subtotalSGD)}</b><small>${on ? "Selected" : diff(p.subtotalSGD - base)}</small>`;
+      } else {
+        el.textContent = on ? "Selected" : diff(p.subtotalSGD - base);
+      }
+      el.classList.toggle("is-more", !on && p.subtotalSGD - base >= 0.5);
+      el.classList.toggle("is-less", !on && p.subtotalSGD - base <= -0.5);
+    });
   }
 
   form.addEventListener("change", (e) => {
@@ -993,9 +1082,32 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: 1fr; }
   .co-options--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .co-options--canvas { grid-template-columns: 1fr; }
-  .co-opt.co-opt--canvas span { display: flex; gap: 12px; align-items: center; }
-  .co-opt--canvas img, .co-opt--canvas i { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #efe9dc; }
+  .co-opt.co-opt--canvas > span { display: flex; gap: 14px; align-items: flex-start; }
+  .co-canvas__body { flex: 1; min-width: 0; }
+  .co-canvas__body b { line-height: 1.35; }
+  .co-tag { font-style: normal; display: table; margin: 4px 0 1px; padding: 1px 8px; border-radius: 999px; background: #f3ede1; color: var(--color-gold-text); font-size: 11.5px; font-weight: 600; vertical-align: 2px; white-space: nowrap; }
+  .co-canvas__specs { color: var(--color-muted) !important; font-size: 12.5px !important; }
+  .co-canvas__notice { color: #9a5b12 !important; font-size: 12.5px !important; }
+  .co-price { flex: none; display: grid; justify-items: end; gap: 2px; font-style: normal; text-align: right; min-width: 74px; }
+  .co-price b { font-size: 16px; }
+  .co-price small { font-size: 12.5px; color: var(--color-muted); }
+  .co-delta { display: block; margin-top: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--color-muted); }
+  .co-delta.is-more, .co-price.is-more small { color: #8a5a1c; }
+  .co-delta.is-less, .co-price.is-less small { color: #2f6b3a; }
+  .co-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .co-frame { position: relative; cursor: pointer; }
+  .co-frame input { position: absolute; opacity: 0; }
+  .co-frame span { display: grid; gap: 4px; height: 100%; padding: 6px 6px 8px; border: 1px solid var(--color-border); border-radius: 12px; align-content: start; }
+  .co-frame img, .co-frame i { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center top; border-radius: 8px; background: #eee; }
+  .co-frame b { font-size: 12.5px; line-height: 1.3; color: var(--color-ink); font-weight: 600; }
+  .co-frame .co-delta { margin-top: 0; font-size: 12px; }
+  .co-frame:hover span { border-color: var(--color-petrol); }
+  .co-frame input:checked + span { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-frame input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+  @media (max-width: 640px) { .co-frames { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .co-opt--canvas img, .co-opt--canvas > span > i { flex: none; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #efe9dc; }
   .co-opt--canvas em { display: grid; gap: 3px; font-style: normal; }
+  .co-options--canvas { grid-auto-rows: auto; }
   .co-opt { position: relative; cursor: pointer; }
   .co-opt input { position: absolute; opacity: 0; }
   .co-opt span { display: grid; gap: 3px; align-content: start; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
