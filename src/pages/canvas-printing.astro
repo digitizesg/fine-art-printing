@@ -309,12 +309,7 @@ const description =
                 <img src="/photos/canvas-print-only-rolled.jpg" alt="A printed canvas, not stretched, partly rolled up" loading="lazy" width="1200" height="800" />
               )}
               {f.key === "1in" && (
-                <div class="lp-stretch" role="img" aria-label="A stretched canvas, image wrapped round the sides">
-                  <div class="lp-stretch__box">
-                    <div class="lp-stretch__front"></div>
-                    <div class="lp-stretch__side"></div>
-                  </div>
-                </div>
+                <img src="/photos/canvas-stretched-hanging.jpg" alt="A stretched canvas being hung on a wall, the image wrapping round its sides" loading="lazy" width="1200" height="800" />
               )}
               {f.key === "float" && (
                 <img src="/photos/float-frames/3535-11-Natural-Black-Oak.jpg" alt="Corner of a float-framed canvas showing the gap between canvas and frame" loading="lazy" width="600" height="400" />
@@ -740,12 +735,6 @@ const description =
   .lp-finish__body { display: flex; flex-direction: column; align-items: flex-start; padding: 18px 20px 22px; flex: 1; }
   .lp-finish__body .lp-link { margin-top: auto; padding-top: 14px; }
 
-  /* Stretched canvas, drawn in 3D from our sample image (mirror-wrapped side). */
-  .lp-stretch { display: grid; place-items: center; height: 100%; perspective: 900px; background: linear-gradient(#f1ede6, #e4ddd1); }
-  .lp-stretch__box { position: relative; width: 42%; aspect-ratio: 7 / 10; transform: rotateY(-28deg); transform-style: preserve-3d; }
-  .lp-stretch__front, .lp-stretch__side { position: absolute; inset: 0; background: url(/photos/canvas-order-sample.jpg) center / cover; }
-  .lp-stretch__front { box-shadow: 14px 18px 26px rgba(0,0,0,.22); }
-  .lp-stretch__side { left: 100%; width: 11%; transform-origin: left center; transform: rotateY(90deg); background-position: right center; background-size: auto 100%; filter: brightness(.82); }
 
   .lp-size { display: grid; gap: 4px; padding: 14px 16px 16px; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; text-decoration: none; color: var(--color-ink); transition: border-color 150ms; }
   .lp-size:hover { border-color: var(--color-ink); }
