@@ -94,16 +94,18 @@ async function checkItem(
     quantity: Math.floor(num("quantity")),
     delivery: "self",
     fileWrapCm: Math.round(Math.max(0, num("fileWrapCm") || 0) * 10) / 10,
+    rollFor: str("finishing") === "rolled" && (str("rollFor") === "1in" || str("rollFor") === "1.5in") ? (str("rollFor") as "1in" | "1.5in") : null,
   };
   if (cfg.fileWrapCm! > MAX_FILE_WRAP_CM) return `The wrap in your file can be up to ${MAX_FILE_WRAP_CM} cm per side.`;
   // A file that already has its sides is printed as supplied: the wrap is the file's own pixels.
   if (cfg.fileWrapCm) cfg.wrap = "image";
   if (!FINISHINGS.includes(cfg.finishing)) return "Pick a finishing.";
-  if (!WRAPS.includes(cfg.wrap)) cfg.wrap = "mirror";
+  // A plain white border is offered only on rolled prints with extra canvas.
+  if (!WRAPS.includes(cfg.wrap) && !(cfg.wrap === "white" && cfg.rollFor)) cfg.wrap = "mirror";
   // Float frames hide the sides, so image wrap isn't offered there (unless the file has its own wrap).
   if (cfg.finishing === "float" && cfg.wrap === "image" && !cfg.fileWrapCm) cfg.wrap = "mirror";
   cfg.edgeColour = cfg.wrap === "colour" ? cleanHexColour(raw.edgeColour) : null;
-  if (cfg.wrap === "colour" && !cfg.edgeColour && cfg.finishing !== "rolled") return "Pick a colour for the edges.";
+  if (cfg.wrap === "colour" && !cfg.edgeColour && (cfg.finishing !== "rolled" || cfg.rollFor)) return "Pick a colour for the edges.";
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return `Quantity 1 to ${MAX_QUANTITY}, please.`;
   if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return "The smallest print is 10 cm on each side.";
   // We print the whole image, uncropped, so the size must keep its shape.
@@ -304,7 +306,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           canvasSlug: it.canvas.slug,
           canvasName: it.canvas.name,
           finishing: it.cfg.finishing,
-          wrap: it.cfg.finishing === "rolled" && !it.cfg.fileWrapCm ? null : it.cfg.wrap,
+          wrap: it.cfg.finishing === "rolled" && !it.cfg.fileWrapCm && !it.cfg.rollFor ? null : it.cfg.wrap,
+          rollFor: it.cfg.rollFor ?? null,
           fileWrapCm: it.cfg.fileWrapCm || null,
           edgeColour: it.cfg.edgeColour ?? null,
           floatFrame: it.frame?.label ?? null,

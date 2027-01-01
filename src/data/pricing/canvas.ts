@@ -176,6 +176,8 @@ export interface CanvasQuoteInput {
   /** Pre-resolved float-frame profile. When set, the canvas is float-framed (overrides stretching). */
   floatFrame: FloatFrameColour | null;
   delivery: DeliveryChoice;
+  /** Unstretched roll meant for stretching later: extra canvas added to width AND height (cm), as stretching would. */
+  rollWrapCm?: number;
 }
 
 export interface CanvasQuoteLine {
@@ -260,6 +262,8 @@ export function quoteCanvasPrint(input: CanvasQuoteInput): CanvasQuoteResult {
     stretchingForCalc = option;
     addCm = option.addCm;
     finishingChoice = { kind: "stretching", option };
+  } else if (input.rollWrapCm && input.rollWrapCm > 0) {
+    addCm = input.rollWrapCm;
   }
 
   // Effective dimensions for printing — include the wrap allowance.

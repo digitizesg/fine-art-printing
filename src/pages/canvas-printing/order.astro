@@ -72,7 +72,7 @@ const icons: Record<string, string> = {
   noindex
 >
   <section class="bg-white">
-    <div class="mx-auto max-w-[1180px] px-6 pt-6 pb-24 md:pt-8">
+    <div class="mx-auto max-w-[1440px] px-6 pt-6 pb-24 md:pt-8 xl:px-10">
       <p class="text-[15.5px] text-muted">
         <a href="/canvas-printing" class="hover:text-ink hover:underline underline-offset-2">Canvas printing</a>
         <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
@@ -238,6 +238,14 @@ const icons: Record<string, string> = {
               </div>
               <button type="button" class="co-lightbox__choose" data-lb-choose>Choose this frame</button>
             </dialog>
+            <div data-rollfor-row hidden>
+              <h3 class="co-sub">Stretching it later?</h3>
+              <div class="co-options co-options--delivery">
+                <label class="co-opt"><input type="radio" name="rollfor" value="" checked /><span><b>No, print to size</b><small>Just your image, nothing added.</small><em class="co-delta" data-delta="rollfor:"></em></span></label>
+                <label class="co-opt"><input type="radio" name="rollfor" value="1in" /><span><b>Yes, for 1" bars</b><small>Extra canvas round the edge, as we'd use.</small><em class="co-delta" data-delta="rollfor:1in"></em></span></label>
+                <label class="co-opt"><input type="radio" name="rollfor" value="1.5in" /><span><b>Yes, for 1.5" bars</b><small>Extra canvas for deeper bars.</small><em class="co-delta" data-delta="rollfor:1.5in"></em></span></label>
+              </div>
+            </div>
             <div data-wrap-row>
               <h3 class="co-sub">Edges <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About edges">i</button><span class="co-tip__pop" role="note" hidden>Mirror and colour edges keep your whole picture on the front. With image wrap, the outer 2.5 to 4 cm of your picture moves onto the sides (outside the dashed line in the preview), so keep faces and text away from the edge.</span></span></h3>
               <p class="co-help" data-float-edge-hint hidden>In a float frame only a sliver of the sides shows: mirror or dark edges work best.</p>
@@ -245,6 +253,7 @@ const icons: Record<string, string> = {
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>Sides mirror your image's edge.</small></span></label>
                 <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture wraps round the sides.</small></span></label>
                 <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#2b2b2e"/></svg></i><b>Colour edges</b><small>Plain sides in any colour.</small></span></label>
+                <label class="co-opt" data-white-opt hidden><input type="radio" name="wrap" value="white" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg5" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="2" y="2" width="52" height="36" fill="#fbfaf6" stroke="#d8d2c6"/><rect x="9" y="8" width="38" height="24" fill="url(#eg5)"/></svg></i><b>Plain white border</b><small>Unprinted canvas round your image.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
@@ -388,6 +397,7 @@ const icons: Record<string, string> = {
     formatEstimateDay,
     estimateText,
     floatOuterCm,
+    rollWrapCm,
     largestSizeAt,
     MAX_CART_ITEMS,
     SPEEDS,
@@ -693,7 +703,7 @@ const icons: Record<string, string> = {
   const frame = () => (finishing() === "float" ? data.frames.find((f) => f.id === radio("frame")) ?? data.frames[0] ?? null : null);
   const wrapAllowance = () => {
     const f = finishing();
-    if (f === "rolled") return 0;
+    if (f === "rolled") return rollWrapCm({ finishing: f, rollFor: (radio("rollfor") || null) as "1in" | "1.5in" | null, fileWrapCm: ownWrap() });
     return STRETCHING_OPTIONS.find((o) => o.id === (f === "1.5in" ? "1.5in" : "1in"))!.addCm;
   };
 
@@ -738,7 +748,7 @@ const icons: Record<string, string> = {
     if (!cur) return;
     cur.state = {
       w: wIn.value, h: hIn.value, canvas: radio("canvas"), finishing: radio("finishing"), wrap: radio("wrap"),
-      frame: radio("frame"), edgeHex, ownWrap: ownWrapBox.checked, ownWrapCm: ownWrapCm.value,
+      frame: radio("frame"), edgeHex, ownWrap: ownWrapBox.checked, ownWrapCm: ownWrapCm.value, rollFor: radio("rollfor"),
       qty: $<HTMLInputElement>("[data-qty]").value,
     };
   }
@@ -786,6 +796,7 @@ const icons: Record<string, string> = {
       hIn.value = s.h;
       check("canvas", s.canvas);
       check("finishing", s.finishing);
+      check("rollfor", s.rollFor ?? "");
       check("wrap", s.wrap);
       if (s.frame) check("frame", s.frame);
       edgeHex = s.edgeHex;
@@ -1137,6 +1148,7 @@ const icons: Record<string, string> = {
       wrap: (ownWrap() ? "image" : radio("wrap")) as WrapStyle,
       edgeColour: edgeHex,
       fileWrapCm: ownWrap(),
+      rollFor: (finishing() === "rolled" && !ownWrap() ? radio("rollfor") || null : null) as "1in" | "1.5in" | null,
       quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
       delivery: (radio("delivery") || "self") as Delivery,
     };
@@ -1160,12 +1172,17 @@ const icons: Record<string, string> = {
       const f = data.frames.find((x) => x.id === el.dataset.swatch);
       if (f) el.style.background = `linear-gradient(135deg, ${frameLook(f).light}, ${frameLook(f).face} 45%, ${frameLook(f).dark})`;
     });
-    $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
+    const isRolled = finishing() === "rolled";
+    const rollFor = isRolled && !ownWrap() ? radio("rollfor") : "";
+    $("[data-rollfor-row]").hidden = !isRolled || ownWrap() > 0;
+    $("[data-wrap-row]").hidden = (isRolled && !rollFor) || ownWrap() > 0;
+    $("[data-white-opt]").hidden = !rollFor;
+    if (!rollFor && radio("wrap") === "white") form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
     // Float frame: the sides barely show, so image wrap would only lose part of the photo.
     const isFloat = finishing() === "float";
     $("[data-image-wrap-opt]").hidden = isFloat;
     $("[data-float-edge-hint]").hidden = !isFloat;
-    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat);
+    form.querySelector('input[name="wrap"][value="colour"]')!.closest("label")!.classList.toggle("co-opt--wide", !isFloat && !rollFor);
     if (isFloat && radio("wrap") === "image") {
       form.querySelector<HTMLInputElement>('input[name="wrap"][value="mirror"]')!.checked = true;
       saveState();
@@ -1222,9 +1239,10 @@ const icons: Record<string, string> = {
       widthCm: Math.round(Number(s.w) * 10) / 10,
       heightCm: Math.round(Number(s.h) * 10) / 10,
       finishing: fin,
-      wrap: (fileWrapCm ? "image" : fin === "float" && s.wrap === "image" ? "mirror" : s.wrap) as WrapStyle,
+      wrap: (fileWrapCm ? "image" : fin === "float" && s.wrap === "image" ? "mirror" : s.wrap === "white" && !(fin === "rolled" && s.rollFor) ? "mirror" : s.wrap) as WrapStyle,
       edgeColour: s.edgeHex,
       fileWrapCm,
+      rollFor: (fin === "rolled" && !fileWrapCm ? s.rollFor || null : null) as "1in" | "1.5in" | null,
       quantity: Math.max(1, Math.min(10, Math.floor(Number(s.qty) || 1))),
       delivery: "self" as Delivery,
     };
@@ -1322,7 +1340,7 @@ const icons: Record<string, string> = {
           <div class="co-cart__info">
             <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
             <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))}${
-              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> edges` : ""
+              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing === "rolled" && l.cfg.rollFor ? ` · for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars` : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> edges` : ""
             }</small>
             ${status}
           </div>
@@ -1364,8 +1382,12 @@ const icons: Record<string, string> = {
       total.textContent = "—";
     } else {
       const edgeText = (l: (typeof lines)[number]) =>
-        l.cfg.finishing === "rolled" && !l.cfg.fileWrapCm
+        l.cfg.finishing === "rolled" && !l.cfg.fileWrapCm && !l.cfg.rollFor
           ? ""
+          : l.cfg.finishing === "rolled" && l.cfg.rollFor && l.cfg.wrap === "white"
+            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, white border`
+          : l.cfg.finishing === "rolled" && l.cfg.rollFor
+            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, ${l.cfg.wrap === "colour" ? `<i class="co-dot" style="background:${l.cfg.edgeColour}"></i> colour edges` : l.cfg.wrap === "image" ? "image wrap" : "mirror wrap"}`
           : l.cfg.fileWrapCm
             ? " · wrap in your file"
             : l.cfg.wrap === "colour"
@@ -1451,6 +1473,9 @@ const icons: Record<string, string> = {
       } else if (kind === "finishing") {
         on = id === cfg.finishing;
         p = priceCanvasOrder({ ...cfg, finishing: id as Finishing }, canvas(), id === "float" ? anyFrame : null);
+      } else if (kind === "rollfor") {
+        on = (id || null) === (cfg.rollFor || null);
+        p = priceCanvasOrder({ ...cfg, rollFor: (id || null) as "1in" | "1.5in" | null }, canvas(), null);
       } else if (kind === "frame") {
         on = id === frame()?.id;
         p = priceCanvasOrder({ ...cfg, finishing: "float" }, canvas(), data.frames.find((x) => x.id === id) ?? null);
@@ -1471,7 +1496,7 @@ const icons: Record<string, string> = {
 
   form.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.name === "canvas" || t.name === "finishing") {
+    if (t.name === "canvas" || t.name === "finishing" || t.name === "rollfor") {
       // Keep the chosen size if it still fits; otherwise jump to the new recommendation.
       const l = limits();
       const w = Number(wIn.value);
@@ -1602,7 +1627,7 @@ const icons: Record<string, string> = {
     const W = cfg.widthCm * k, H = cfg.heightCm * k;
     // In a float frame the sides are hidden, so show the finished front instead of the wrap band.
     const own = (cfg.fileWrapCm ?? 0) * k; // wrap already in the file, if any
-    const d = frameCol ? 0 : (fin === "rolled" && own ? own : (SIDE_CM[fin] ?? 0) * k);
+    const d = frameCol ? 0 : (fin === "rolled" && own ? own : (SIDE_CM[fin === "rolled" && cfg.rollFor ? cfg.rollFor : fin] ?? 0) * k);
     // How far the image reaches past the fold: the file's own wrap, or exactly the sides for image wrap.
     const reach = own || d;
     const label = 34; // room for the dimension labels
@@ -1874,8 +1899,8 @@ const icons: Record<string, string> = {
     if (!previewUrl || !previewImg?.complete || !(cfg.widthCm > 0 && cfg.heightCm > 0)) return;
     const fin = cfg.finishing;
     const ownCm = cfg.fileWrapCm ?? 0;
-    const wrap: WrapStyle = ownCm ? "image" : fin === "rolled" ? "mirror" : cfg.wrap;
-    const sideCm = SIDE_CM[fin] ?? 0;
+    const wrap: WrapStyle = ownCm ? "image" : fin === "rolled" && !cfg.rollFor ? "mirror" : cfg.wrap;
+    const sideCm = SIDE_CM[fin === "rolled" && cfg.rollFor ? cfg.rollFor : fin] ?? 0;
     const fr = frame();
     const float = fin === "float" && fr;
     const look = float ? frameLook(fr) : null;
@@ -1889,11 +1914,13 @@ const icons: Record<string, string> = {
 
     if (view === "front") {
       stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, look));
+      const rollBars = cfg.rollFor === "1.5in" ? '1.5"' : '1"';
       const sides =
-        fin === "rolled" ? "" :
+        fin === "rolled" && !cfg.rollFor ? "" :
         wrap === "image" ? "Keep faces and text inside the dashed line." :
-        wrap === "mirror" ? "Sides mirror the edges." :
-        `${cap(edgeName(cfg))} sides.`;
+        wrap === "mirror" ? (fin === "rolled" ? "The border mirrors your image's edges." : "Sides mirror the edges.") :
+        wrap === "white" ? "Plain white border." :
+        `${cap(edgeName(cfg))} ${fin === "rolled" ? "border" : "sides"}.`;
       const short = ownCm && fin !== "rolled" && ownCm < sideCm + 1.3;
       if (ownCm) {
         caption.textContent =
@@ -1904,7 +1931,9 @@ const icons: Record<string, string> = {
       }
       caption.textContent =
         fin === "rolled"
-          ? `${sizeText}, printed flat and rolled, not stretched.`
+          ? cfg.rollFor
+            ? `${sizeText} image inside the dashed line, rolled, with extra canvas round it for stretching on ${rollBars} bars. ${sides}`
+            : `${sizeText}, printed flat and rolled, not stretched.`
           : float
             ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame.${outerText}`
             : `${sizeText} front inside the dashed line; the outer band wraps round the sides. ${sides}`;
@@ -1949,7 +1978,7 @@ const icons: Record<string, string> = {
     const depthName = fin === "1.5in" ? 'deep 1.5"' : 'standard 1"';
     caption.textContent =
       fin === "rolled"
-        ? `${sizeText}, rolled: printed flat, ready to stretch or frame later.`
+        ? `${sizeText}, rolled: printed flat, ready to ${cfg.rollFor ? "stretch" : "frame"} later.`
         : float
           ? `${sizeText} on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.${outerText}`
           : `${sizeText} on ${depthName} bars with ${ownCm ? "your file's own wrap on the" : wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : edgeName(cfg)} sides.`;
@@ -2436,6 +2465,10 @@ const icons: Record<string, string> = {
   .co-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 24px; align-items: start; max-width: 860px; }
   .co-layout.has-preview { max-width: none; }
   @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }
+  /* Wide screens: this page's column is up to 1440px (the site's is 1180), so the options get more room. */
+  @media (min-width: 1300px) {
+    .co-layout.has-preview { grid-template-columns: minmax(460px, 600px) minmax(0, 1fr); gap: 32px; }
+  }
   .co { display: grid; gap: 22px; min-width: 0; }
 
   .co-preview { position: sticky; top: 16px; border: 1px solid var(--color-border-soft); border-radius: 16px; background: #fff; padding: 12px; }

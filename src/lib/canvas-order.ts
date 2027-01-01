@@ -7,6 +7,7 @@
  * flow always matches the canvas quote calculator.
  */
 import {
+  STRETCHING_OPTIONS,
   quoteCanvasPrint,
   type CanvasSubstrate,
   type FloatFrameColour,
@@ -234,6 +235,14 @@ export interface CanvasOrderConfig {
   fileWrapCm?: number;
   /** Side colour for wrap "colour", as #rrggbb. */
   edgeColour?: string | null;
+  /** Rolled only: extra canvas so it can be stretched later on these bars (same allowance as our stretching). */
+  rollFor?: "1in" | "1.5in" | null;
+}
+
+/** Extra canvas (cm on width and height) for a rolled print to be stretched later. */
+export function rollWrapCm(cfg: Pick<CanvasOrderConfig, "finishing" | "rollFor" | "fileWrapCm">): number {
+  if (cfg.finishing !== "rolled" || !cfg.rollFor || cfg.fileWrapCm) return 0;
+  return STRETCHING_OPTIONS.find((o) => o.id === cfg.rollFor)?.addCm ?? 0;
 }
 
 export type CanvasOrderPrice =
@@ -261,6 +270,7 @@ export function priceCanvasOrder(
     stretching: cfg.finishing === "1in" || cfg.finishing === "1.5in" ? cfg.finishing : "none",
     floatFrame: cfg.finishing === "float" ? frame : null,
     delivery: "self",
+    rollWrapCm: rollWrapCm(cfg),
   });
   if (!q.ok) return { ok: false, message: q.message };
   const quantity = Math.max(1, Math.min(MAX_QUANTITY, Math.floor(cfg.quantity)));
@@ -297,7 +307,10 @@ export function describeCanvasOrder(
   const outer = cfg.finishing === "float" ? floatOuterCm(cfg.widthCm, cfg.heightCm, frameSlug) : null;
   if (outer) parts.push(`${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm framed`);
   if (cfg.fileWrapCm && cfg.fileWrapCm > 0) parts.push(`Wrap already in file (${fmtCm(cfg.fileWrapCm)} cm per side), print as supplied`);
-  else if (cfg.finishing !== "rolled") parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : WRAP_LABEL[cfg.wrap]);
+  else if (cfg.finishing !== "rolled" || cfg.rollFor) {
+    if (cfg.finishing === "rolled") parts.push(`Extra canvas for stretching on ${cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars (+${fmtCm(rollWrapCm(cfg) / 2)} cm each side)`);
+    parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : cfg.finishing === "rolled" && cfg.wrap === "white" ? "Plain white border" : WRAP_LABEL[cfg.wrap]);
+  }
   parts.push(`${Math.round(ppi)} PPI`);
   return parts.join(" · ");
 }

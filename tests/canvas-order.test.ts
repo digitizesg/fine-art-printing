@@ -299,3 +299,23 @@ describe("estimate wording", () => {
     expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "courier", false)).toBe("ready Sat, 9 Jan to Tue, 12 Jan, delivered by Thu, 14 Jan");
   });
 });
+
+describe("rolled with extra canvas for stretching later", () => {
+  const base = { widthCm: 40, heightCm: 60, finishing: "rolled" as const, wrap: "mirror" as const, quantity: 1, delivery: "self" as const };
+  it("charges the extra area, same allowance as stretching", () => {
+    const plain = priceCanvasOrder(base, polycotton, null);
+    const for1 = priceCanvasOrder({ ...base, rollFor: "1in" }, polycotton, null);
+    const for15 = priceCanvasOrder({ ...base, rollFor: "1.5in" }, polycotton, null);
+    expect(plain.ok && for1.ok && for15.ok).toBe(true);
+    if (plain.ok && for1.ok && for15.ok) {
+      expect(for1.unitSGD).toBeGreaterThan(plain.unitSGD);
+      expect(for15.unitSGD).toBeGreaterThan(for1.unitSGD);
+    }
+  });
+  it("says so on the order", () => {
+    const d = describeCanvasOrder({ ...base, rollFor: "1in", wrap: "white" }, "Datajet Polycotton Canvas", null, 200);
+    expect(d).toContain('Extra canvas for stretching on 1" bars (+3.8 cm each side)');
+    expect(d).toContain("Plain white border");
+    expect(describeCanvasOrder(base, "Datajet Polycotton Canvas", null, 200)).not.toContain("Extra canvas");
+  });
+});
