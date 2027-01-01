@@ -550,40 +550,8 @@ const icons: Record<string, string> = {
     uploadedAt?: number;
   };
   /** Funnel events for /admin/insights (Vercel Analytics). Never personal details, file names or images. */
-  /**
-   * GA4 (through GTM's dataLayer) for the funnel steps that matter. Only
-   * option names, sizes and values: never file names, images or personal
-   * details. The purchase itself is sent once from /checkout/success.
-   */
-  const GA4_EVENTS: Record<string, string> = {
-    viewed: "canvas_configurator_view",
-    "order link": "canvas_configurator_link",
-    "sample mode": "canvas_sample_started",
-    "upload started": "canvas_upload_started",
-    "upload completed": "canvas_image_uploaded",
-    "size selected": "canvas_option_selected",
-    "canvas selected": "canvas_option_selected",
-    "finishing selected": "canvas_option_selected",
-    "frame selected": "canvas_option_selected",
-    "delivery selected": "canvas_option_selected",
-    "speed selected": "canvas_option_selected",
-    "additional image added": "canvas_image_added",
-    "checkout started": "begin_checkout",
-  };
   const track = (name: string, data: Record<string, string | number> = {}) => {
     try { (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.(`Canvas order: ${name}`, data); } catch {}
-    const ev = GA4_EVENTS[name];
-    if (!ev) return;
-    try {
-      const w = window as unknown as { dataLayer?: unknown[] };
-      w.dataLayer ||= [];
-      if (ev === "begin_checkout") {
-        w.dataLayer.push({ ecommerce: null });
-        w.dataLayer.push({ event: ev, ecommerce: { currency: "SGD", value: Number(data.value) || 0 }, ...data });
-      } else {
-        w.dataLayer.push({ event: ev, option: ev === "canvas_option_selected" ? name.replace(" selected", "") : undefined, ...data });
-      }
-    } catch {}
   };
   track("viewed");
   let summaryInView = false;

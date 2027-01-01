@@ -233,8 +233,7 @@ const papers = await listPapers();
   document.querySelectorAll<HTMLAnchorElement>("[data-similar]").forEach((a) =>
     a.addEventListener("click", (e) => {
       e.stopPropagation();
-      const w = window as unknown as { dataLayer?: unknown[] };
-      (w.dataLayer ||= []).push({ event: "canvas_landing_cta", cta: "example-similar" });
+      (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.("Canvas page: button", { cta: "example-similar" });
     }),
   );
 </script>

@@ -669,8 +669,7 @@ const description =
   // Which landing-page buttons lead to the order page (no personal data).
   document.querySelectorAll<HTMLAnchorElement>("[data-lp-cta]").forEach((a) =>
     a.addEventListener("click", () => {
-      const w = window as unknown as { dataLayer?: unknown[] };
-      (w.dataLayer ||= []).push({ event: "canvas_landing_cta", cta: a.dataset.lpCta });
+      (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.("Canvas page: button", { cta: a.dataset.lpCta ?? "" });
     }),
   );
 </script>
