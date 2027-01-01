@@ -138,7 +138,13 @@ export function defaultSize(list: SizeSuggestion[]): SizeSuggestion | undefined 
  * ------------------------------------------------------------------------- */
 
 export type Finishing = "rolled" | "1in" | "1.5in" | "float";
-export type WrapStyle = "mirror" | "image" | "white" | "black";
+/** "colour": plain sides in any colour (edgeColour). "white"/"black" are kept for older orders. */
+export type WrapStyle = "mirror" | "image" | "colour" | "white" | "black";
+
+/** A #rrggbb colour, or null if it isn't one. */
+export function cleanHexColour(v: unknown): string | null {
+  return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : null;
+}
 export type Delivery = "self" | "local";
 
 export const FINISHING_LABEL: Record<Finishing, string> = {
@@ -151,6 +157,7 @@ export const FINISHING_LABEL: Record<Finishing, string> = {
 export const WRAP_LABEL: Record<WrapStyle, string> = {
   mirror: "Mirror wrap",
   image: "Image wrap",
+  colour: "Colour edges",
   white: "White edges",
   black: "Black edges",
 };
@@ -164,6 +171,8 @@ export interface CanvasOrderConfig {
   delivery: Delivery;
   /** Wrap (cm per side) already built into the customer's file; 0 = we add the sides. */
   fileWrapCm?: number;
+  /** Side colour for wrap "colour", as #rrggbb. */
+  edgeColour?: string | null;
 }
 
 export type CanvasOrderPrice =
@@ -219,7 +228,7 @@ export function describeCanvasOrder(
     cfg.finishing === "float" && frameLabel ? `Float frame (${frameLabel})` : FINISHING_LABEL[cfg.finishing],
   ];
   if (cfg.fileWrapCm && cfg.fileWrapCm > 0) parts.push(`Wrap already in file (${fmtCm(cfg.fileWrapCm)} cm per side), print as supplied`);
-  else if (cfg.finishing !== "rolled") parts.push(WRAP_LABEL[cfg.wrap]);
+  else if (cfg.finishing !== "rolled") parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : WRAP_LABEL[cfg.wrap]);
   parts.push(`${Math.round(ppi)} PPI`);
   return parts.join(" · ");
 }

@@ -11,6 +11,7 @@ import {
   otherSideCm,
   matchesFileShape,
   ppiForFront,
+  cleanHexColour,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -139,5 +140,17 @@ describe("file that already includes the wrap", () => {
   it("says so in the order description", () => {
     const d = describeCanvasOrder({ widthCm: 60, heightCm: 90, finishing: "1in", wrap: "image", quantity: 1, delivery: "self", fileWrapCm: 3.8 }, "Canvas", null, 200);
     expect(d).toContain("Wrap already in file (3.8 cm per side)");
+  });
+});
+
+describe("colour edges", () => {
+  it("accepts only #rrggbb colours", () => {
+    expect(cleanHexColour("#1F2A44")).toBe("#1f2a44");
+    expect(cleanHexColour("red")).toBeNull();
+    expect(cleanHexColour("#fff")).toBeNull();
+  });
+  it("names the colour in the order description", () => {
+    const d = describeCanvasOrder({ widthCm: 40, heightCm: 60, finishing: "1in", wrap: "colour", edgeColour: "#1f2a44", quantity: 1, delivery: "self" }, "Canvas", null, 250);
+    expect(d).toContain("Colour edges (#1F2A44)");
   });
 });

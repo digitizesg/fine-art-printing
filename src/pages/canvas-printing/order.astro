@@ -139,8 +139,17 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
               <div class="co-options co-options--4">
                 <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Sides mirror your edges; the whole photo stays on the front.</small></span></label>
                 <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>Your photo continues round; its outer 2.5–4 cm is on the sides.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="white" /><span><b>White edges</b><small>Plain white sides; the whole photo stays on the front.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="black" /><span><b>Black edges</b><small>Plain black sides; the whole photo stays on the front.</small></span></label>
+                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><b>Colour edges</b><small>Plain sides in any colour you like; the whole photo stays on the front.</small></span></label>
+              </div>
+              <div class="co-edgecolour" data-edge-row hidden>
+                <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
+                <p class="co-swatches__photo" data-photo-swatches-label hidden>From your photo</p>
+                <div class="co-swatches" data-photo-swatches role="radiogroup" aria-label="Colours from your photo"></div>
+                <label class="co-custom-colour">
+                  <input type="color" value="#2f3a4a" data-edge-custom />
+                  <i class="co-rainbow" data-edge-rainbow aria-hidden="true"></i>
+                  <span>Any other colour <small data-edge-hex></small></span>
+                </label>
               </div>
             </div>
           </section>
@@ -300,6 +309,76 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const v = Number(ownWrapCm.value);
     return v > 0 ? Math.min(MAX_FILE_WRAP_CM, Math.round(v * 10) / 10) : 0;
   };
+  /* Edge colour: presets, colours picked from the photo, or any custom colour. */
+  const EDGE_PRESETS: [string, string][] = [
+    ["White", "#ffffff"], ["Black", "#151515"], ["Warm grey", "#8c857b"], ["Charcoal", "#3a3a3c"],
+    ["Navy", "#1f2a44"], ["Forest", "#2f4a3a"], ["Terracotta", "#b5603f"], ["Sand", "#d8c6a5"],
+  ];
+  let edgeHex = "#ffffff";
+  const swatchBtn = (name: string, hex: string) =>
+    `<button type="button" class="co-swatch" role="radio" data-hex="${hex}" title="${name}" aria-label="${name}" style="background:${hex}"></button>`;
+  $("[data-swatches]").innerHTML = EDGE_PRESETS.map(([n, h]) => swatchBtn(n, h)).join("");
+  const edgeCustom = $<HTMLInputElement>("[data-edge-custom]");
+  function setEdge(hex: string) {
+    edgeHex = hex.toLowerCase();
+    form.querySelectorAll<HTMLElement>(".co-swatch").forEach((b) => {
+      const on = b.dataset.hex === edgeHex;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", String(on));
+    });
+    const custom = !form.querySelector(`.co-swatch[data-hex="${edgeHex}"]`);
+    $("[data-edge-hex]").textContent = custom ? edgeHex.toUpperCase() : "";
+    const rb = $("[data-edge-rainbow]");
+    rb.style.background = custom ? edgeHex : "";
+    rb.classList.toggle("is-on", custom);
+    update();
+  }
+  form.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>(".co-swatch");
+    if (!b) return;
+    const r = form.querySelector<HTMLInputElement>('input[name="wrap"][value="colour"]')!;
+    r.checked = true;
+    setEdge(b.dataset.hex!);
+  });
+  edgeCustom.addEventListener("input", () => {
+    form.querySelector<HTMLInputElement>('input[name="wrap"][value="colour"]')!.checked = true;
+    setEdge(edgeCustom.value);
+  });
+
+  /** A few colours from the photo itself: its edges, and its strongest tones. */
+  function photoColours(img: HTMLImageElement): string[] {
+    const n = 32;
+    const c = document.createElement("canvas");
+    c.width = n; c.height = n;
+    const x = c.getContext("2d", { willReadFrequently: true })!;
+    x.drawImage(img, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data;
+    const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+    // Edge average
+    let er = 0, eg = 0, eb = 0, en = 0;
+    const buckets = new Map<string, { r: number; g: number; b: number; n: number }>();
+    for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) {
+      const i = (y * n + xx) * 4, r = d[i]!, g = d[i + 1]!, b = d[i + 2]!;
+      if (xx < 2 || y < 2 || xx >= n - 2 || y >= n - 2) { er += r; eg += g; eb += b; en++; }
+      const k = `${r >> 5},${g >> 5},${b >> 5}`;
+      const bk = buckets.get(k) ?? { r: 0, g: 0, b: 0, n: 0 };
+      bk.r += r; bk.g += g; bk.b += b; bk.n++;
+      buckets.set(k, bk);
+    }
+    const out = [hex(er / en, eg / en, eb / en)];
+    const dist = (a: string, b: string) => {
+      const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const [A, B] = [p(a), p(b)];
+      return Math.hypot(A[0]! - B[0]!, A[1]! - B[1]!, A[2]! - B[2]!);
+    };
+    for (const bk of [...buckets.values()].sort((a, b) => b.n - a.n)) {
+      const h = hex(bk.r / bk.n, bk.g / bk.n, bk.b / bk.n);
+      if (out.every((o) => dist(o, h) > 60)) out.push(h);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+
   const previewEl = document.querySelector<HTMLElement>("[data-preview]")!;
   const stage = previewEl.querySelector<HTMLElement>("[data-stage]")!;
   const caption = previewEl.querySelector<HTMLElement>("[data-caption]")!;
@@ -376,7 +455,12 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     $("[data-ownwrap-row]").hidden = false;
     form.classList.add("has-preview");
     previewImg = new Image();
-    previewImg.onload = () => renderPreview(config());
+    previewImg.onload = () => {
+      const cols = photoColours(previewImg!);
+      $("[data-photo-swatches]").innerHTML = cols.map((h) => swatchBtn("From your photo", h)).join("");
+      $("[data-photo-swatches-label]").hidden = !cols.length;
+      setEdge(edgeHex);
+    };
     previewImg.src = previewUrl;
     $("[data-file-name]").textContent = f.name;
     $("[data-file-sub]").textContent = `${pxW.toLocaleString()} × ${pxH.toLocaleString()} px · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
@@ -515,6 +599,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       heightCm: Math.round(Number(hIn.value) * 10) / 10,
       finishing: finishing(),
       wrap: (ownWrap() ? "image" : radio("wrap")) as WrapStyle,
+      edgeColour: edgeHex,
       fileWrapCm: ownWrap(),
       quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
       delivery: radio("delivery") === "local" ? ("local" as const) : ("self" as const),
@@ -530,6 +615,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       if (f) el.style.background = `linear-gradient(135deg, ${frameLook(f).light}, ${frameLook(f).face} 45%, ${frameLook(f).dark})`;
     });
     $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
+    $("[data-edge-row]").hidden = radio("wrap") !== "colour";
 
     const cfg = config();
     let blocker = "";
@@ -561,7 +647,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <div><span>Canvas print, ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm${cfg.quantity > 1 ? ` × ${cfg.quantity}` : ""}</span><b>${money(price.subtotalSGD)}</b></div>
         <div class="co-summary__sub"><span>${canvas().name} · ${
           cfg.finishing === "float" ? `Float frame (${frame()?.label ?? ""})` : form.querySelector(`input[name="finishing"]:checked + span b`)?.textContent
-        }${cfg.fileWrapCm ? " · Wrap in your file" : ""}</span></div>
+        }${cfg.fileWrapCm ? " · Wrap in your file" : cfg.finishing !== "rolled" && cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${cfg.edgeColour}"></i> edges` : ""}</span></div>
         <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
       total.textContent = money(price.totalSGD);
     }
@@ -715,6 +801,17 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     x.fillRect(l, t, r - l, b - t);
   }
 
+  /** "plain white", "plain navy", or "#A1B2C3" sides, for captions. */
+  function edgeName(cfg: ReturnType<typeof config>) {
+    const p = EDGE_PRESETS.find(([, h]) => h === cfg.edgeColour);
+    return p ? `plain ${p[0].toLowerCase()}` : `${cfg.edgeColour.toUpperCase()} coloured`;
+  }
+
+  /** The colour of plain sides. */
+  function edgeFill(cfg: ReturnType<typeof config>) {
+    return cfg.wrap === "colour" ? cfg.edgeColour : cfg.wrap === "black" ? "#161616" : "#f6f4ef";
+  }
+
   /** Pixels per cm for a print of this size: depends on the size only, never on finishing. */
   function scaleFor(cfg: ReturnType<typeof config>, availW: number, availH: number) {
     return Math.min(availW / (cfg.widthCm + 2 * RESERVE_CM), availH / (cfg.heightCm + 2 * RESERVE_CM));
@@ -786,7 +883,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
           strip(0, 0, iw, sh, fx, fy - d, W, d, false); // top
           strip(0, ih - sh, iw, sh, fx, fy + H, W, d, false); // bottom
         } else {
-          x.fillStyle = wrap === "black" ? "#161616" : "#f6f4ef";
+          x.fillStyle = edgeFill(cfg);
           x.fillRect(fx - d, fy - d, W + 2 * d, d);
           x.fillRect(fx - d, fy + H, W + 2 * d, d);
           x.fillRect(fx - d, fy, d, H);
@@ -797,7 +894,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     if (d > 0) {
       // Soften the sides so the front reads first, fold the corners away, mark the fold.
       // Plain white/black sides keep their true colour; photo sides are softened slightly.
-      x.fillStyle = wrap === "white" || wrap === "black" ? "rgba(0,0,0,0)" : "rgba(255,255,255,.3)";
+      x.fillStyle = wrap === "colour" || wrap === "white" || wrap === "black" ? "rgba(0,0,0,0)" : "rgba(255,255,255,.3)";
       x.fillRect(fx - d, fy - d, W + 2 * d, d);
       x.fillRect(fx - d, fy + H, W + 2 * d, d);
       x.fillRect(fx - d, fy, d, H);
@@ -857,7 +954,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         fin === "rolled" ? "" :
         wrap === "image" ? "The outer edge of your photo wraps round the sides, so keep faces and lettering inside the dashed line." :
         wrap === "mirror" ? "All of your photo is on the front; the sides mirror its edges." :
-        `All of your photo is on the front, with plain ${wrap} sides.`;
+        `All of your photo is on the front, with ${edgeName(cfg)} sides.`;
       const short = ownCm && fin !== "rolled" && ownCm < sideCm + 1.3;
       if (ownCm) {
         caption.textContent =
@@ -910,8 +1007,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const face = (which: "front" | "right" | "top") => {
       if (fin === "rolled") return which === "front" ? (ownCm ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`) : "background:#ddd";
       if (which === "front") return wrap === "image" ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`;
-      if (wrap === "white") return "background:#f4f2ee";
-      if (wrap === "black") return "background:#161616";
+      if (wrap === "colour" || wrap === "white" || wrap === "black") return `background:${edgeFill(cfg)}`;
       if (wrap === "image") return which === "right" ? `background:${url} ${-(W + e)}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} ${-e}px ${-(e - d)}px / ${W + 2 * e}px ${H + 2 * e}px`;
       return which === "right" ? `background:${url} ${-(W - d)}px 0 / ${W}px ${H}px;transform:scaleX(-1)` : `background:${url} 0 0 / ${W}px ${H}px;transform:scaleY(-1)`;
     };
@@ -938,7 +1034,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         ? `${sizeText}, rolled: printed flat, ready to stretch or frame later.`
         : float
           ? `${sizeText} on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.`
-          : `${sizeText} on ${depthName} bars with ${ownCm ? "your file's own wrap on the" : wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : `plain ${wrap}`} sides.`;
+          : `${sizeText} on ${depthName} bars with ${ownCm ? "your file's own wrap on the" : wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : edgeName(cfg)} sides.`;
   }
 
   previewEl.querySelector("[role=tablist]")!.addEventListener("click", (e) => {
@@ -1094,6 +1190,21 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-delta { display: block; margin-top: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--color-muted); }
   .co-delta.is-more, .co-price.is-more small { color: #8a5a1c; }
   .co-delta.is-less, .co-price.is-less small { color: #2f6b3a; }
+  .co-opt--wide { grid-column: 1 / -1; }
+  .co-edgecolour { margin-top: 12px; padding: 14px; background: #faf7f1; border-radius: 12px; display: grid; gap: 10px; }
+  .co-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .co-swatches:empty { display: none; }
+  .co-swatches__photo { margin: 2px 0 -2px; font-size: 12.5px; color: var(--color-muted); }
+  .co-swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); cursor: pointer; padding: 0; }
+  .co-swatch.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-selected); }
+  .co-swatch:focus-visible { outline: 2px solid var(--color-petrol); outline-offset: 3px; }
+  .co-custom-colour { position: relative; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-ink); cursor: pointer; }
+  .co-custom-colour input { position: absolute; left: 0; top: 0; width: 32px; height: 32px; opacity: 0; cursor: pointer; }
+  .co-rainbow { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); background: conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935); pointer-events: none; }
+  .co-rainbow.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-selected); }
+  .co-custom-colour:has(input:focus-visible) .co-rainbow { outline: 2px solid var(--color-petrol); outline-offset: 3px; }
+  .co-custom-colour small { color: var(--color-muted); margin-left: 4px; }
+  .co-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); vertical-align: -1px; }
   .co-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .co-frame { position: relative; cursor: pointer; }
   .co-frame input { position: absolute; opacity: 0; }

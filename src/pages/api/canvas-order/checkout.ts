@@ -20,6 +20,7 @@ import {
   MIN_ORDER_PPI,
   PRINT_UPLOADS_BUCKET,
   describeCanvasOrder,
+  cleanHexColour,
   ppiForFront,
   matchesFileShape,
   MAX_FILE_WRAP_CM,
@@ -36,7 +37,7 @@ const bad = (error: string, status = 400) =>
   new Response(JSON.stringify({ error }), { status, headers: { "content-type": "application/json" } });
 
 const FINISHINGS: Finishing[] = ["rolled", "1in", "1.5in", "float"];
-const WRAPS: WrapStyle[] = ["mirror", "image", "white", "black"];
+const WRAPS: WrapStyle[] = ["mirror", "image", "colour"];
 const UPLOAD_PATH = /^[0-9a-f-]{36}\/(original\.(jpg|png)|preview\.jpg)$/;
 
 export const POST: APIRoute = async ({ request, url, clientAddress }) => {
@@ -99,6 +100,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   if (cfg.fileWrapCm) cfg.wrap = "image";
   if (!FINISHINGS.includes(cfg.finishing)) return bad("Pick a finishing.");
   if (!WRAPS.includes(cfg.wrap)) cfg.wrap = "mirror";
+  cfg.edgeColour = cfg.wrap === "colour" ? cleanHexColour(b.edgeColour) : null;
+  if (cfg.wrap === "colour" && !cfg.edgeColour && cfg.finishing !== "rolled") return bad("Pick a colour for the edges.");
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return bad(`Quantity 1 to ${MAX_QUANTITY}, please.`);
   if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return bad("The smallest print is 10 cm on each side.");
   // We print the whole image, uncropped, so the size must keep its shape.
@@ -200,6 +203,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           finishing: cfg.finishing,
           wrap: cfg.finishing === "rolled" && !cfg.fileWrapCm ? null : cfg.wrap,
           fileWrapCm: cfg.fileWrapCm || null,
+          edgeColour: cfg.edgeColour ?? null,
           floatFrame: frame?.label ?? null,
           ppi: Math.round(ppi),
           priceLines: price.lines,
