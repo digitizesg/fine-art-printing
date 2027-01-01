@@ -46,6 +46,8 @@ const fromQuote = cheapest
 const fromPrice = fromQuote?.ok ? `S$${Math.round(fromQuote.subtotalSGD)}` : null;
 const studioAddress = `${business.address.line2}, ${business.address.line3}, ${business.address.line1}, ${business.address.postcode}`;
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Fine Art Printing, ${business.address.line2}, ${business.address.postcode}`)}&query_place_id=${business.placeId}`;
+/** Short form for the collection option; the full address is in the confirmation email. */
+const studioShort = `${business.address.line2}, ${business.address.line1}`;
 const hoursText = business.hours.filter((h) => h.time !== "Closed").map((h) => `${h.day.replace(" - ", "–")} ${h.time.replace(" - ", "–")}`).join(", ");
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
@@ -251,12 +253,14 @@ const icons: Record<string, string> = {
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
                 <p class="co-swatches__photo" data-photo-swatches-label hidden>From your photo</p>
-                <div class="co-swatches" data-photo-swatches role="radiogroup" aria-label="Colours from your photo"></div>
-                <label class="co-custom-colour">
-                  <input type="color" value="#2f3a4a" data-edge-custom />
-                  <i class="co-rainbow" data-edge-rainbow aria-hidden="true"></i>
-                  <span>Any other colour <small data-edge-hex></small></span>
-                </label>
+                <div class="co-swatchrow">
+                  <div class="co-swatches" data-photo-swatches role="radiogroup" aria-label="Colours from your photo"></div>
+                  <label class="co-custom-colour" title="Any other colour">
+                    <input type="color" value="#2f3a4a" data-edge-custom aria-label="Any other colour" />
+                    <i class="co-rainbow" data-edge-rainbow aria-hidden="true"></i>
+                    <span><b class="co-custom-colour__text">Any other colour</b> <small data-edge-hex></small></span>
+                  </label>
+                </div>
               </div>
             </div>
             <div class="co-row co-qty">
@@ -288,7 +292,7 @@ const icons: Record<string, string> = {
             <h3 class="co-sub">Delivery</h3>
             <p class="co-notice" data-delivery-notice role="status" hidden></p>
             <div class="co-options co-options--delivery">
-              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small><i class="co-when-off">Lower Delta Road, Singapore</i><i class="co-when-on">{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></i></small><em class="co-delta">Free</em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small><i class="co-when-off">Lower Delta Road, Singapore</i><i class="co-when-on">{studioShort} · {hoursText.replace("Saturday", "Sat")} · <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></i></small><em class="co-delta">Free</em></span></label>
               <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Usually with you 2 working days after it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
               <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>We'll arrange a date and time with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
             </div>
@@ -1332,7 +1336,7 @@ const icons: Record<string, string> = {
           <div class="co-cart__info">
             <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
             <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))}${
-              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing === "rolled" && l.cfg.rollFor ? ` · for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars` : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> edges` : ""
+              l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing === "rolled" && l.cfg.rollFor ? ` · for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars` : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : ""
             }</small>
             ${status}
           </div>
@@ -1379,11 +1383,11 @@ const icons: Record<string, string> = {
           : l.cfg.finishing === "rolled" && l.cfg.rollFor && l.cfg.wrap === "white"
             ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, white border`
           : l.cfg.finishing === "rolled" && l.cfg.rollFor
-            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, ${l.cfg.wrap === "colour" ? `<i class="co-dot" style="background:${l.cfg.edgeColour}"></i> colour edges` : l.cfg.wrap === "image" ? "image wrap" : "mirror wrap"}`
+            ? ` · extra canvas for ${l.cfg.rollFor === "1.5in" ? '1.5"' : '1"'} bars, ${l.cfg.wrap === "colour" ? `<i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges` : l.cfg.wrap === "image" ? "image wrap" : "mirror wrap"}`
           : l.cfg.fileWrapCm
             ? " · wrap in your file"
             : l.cfg.wrap === "colour"
-              ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> colour edges`
+              ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> ${edgeName(l.cfg)} edges`
               : l.cfg.wrap === "image"
                 ? " · image wrap"
                 : " · mirror wrap";
@@ -2319,9 +2323,10 @@ const icons: Record<string, string> = {
   .co-notice { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; border: 1px solid #f0d9a8; font-size: 13.5px; line-height: 1.5; color: var(--color-ink); }
   .co-notice[hidden] { display: none; }
   .co-summary__need span { color: #8a5a12; font-weight: 600; }
-  .co-thumb { display: grid; place-items: center; height: 76px; margin: -12px -14px 8px; border-radius: 11px 11px 0 0; background: linear-gradient(#f6f3ed, #ece7dd); }
+  .co-thumb { display: grid; place-items: center; height: 76px; margin: calc(1px - var(--py)) calc(1px - var(--px)) 8px; border-radius: 10px 10px 0 0; background: linear-gradient(#f6f3ed, #ece7dd); }
   .co-thumb svg { width: 104px; height: 66px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
   .co-thumb--edge svg { width: 96px; height: 60px; }
+  .co-opt input:checked + span .co-thumb { margin: calc(2px - var(--py)) calc(2px - var(--px)) 8px; border-radius: 9px 9px 0 0; }
   .co-opt input:checked + span .co-thumb { background: linear-gradient(#eef5f0, #dfece3); }
   .co-opt--canvas.is-recommended > span { border-color: #b08a3e; box-shadow: 0 0 0 1px #b08a3e inset; }
   .co-tag--rec { background: #b08a3e !important; color: #fff !important; }
@@ -2542,6 +2547,11 @@ const icons: Record<string, string> = {
   .co-rainbow.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-selected); }
   .co-custom-colour:has(input:focus-visible) .co-rainbow { outline: 2px solid var(--color-petrol); outline-offset: 3px; }
   .co-custom-colour small { color: var(--color-muted); margin-left: 4px; }
+  .co-custom-colour b { font-weight: 400; }
+  .co-swatchrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* With photo colours showing, the wheel just joins their row. */
+  .co-swatchrow .co-swatches:not(:empty) + .co-custom-colour .co-custom-colour__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .co-swatchrow .co-swatches:not(:empty) + .co-custom-colour small:empty { display: none; }
   .co-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); vertical-align: -1px; }
   .co-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .co-frame { position: relative; cursor: pointer; }
@@ -2571,7 +2581,8 @@ const icons: Record<string, string> = {
   .co-options--canvas { grid-auto-rows: auto; }
   .co-opt { position: relative; cursor: pointer; }
   .co-opt input { position: absolute; opacity: 0; }
-  .co-opt span { display: grid; gap: 3px; align-content: start; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
+  .co-opt { --py: 12px; --px: 14px; }
+  .co-opt span { display: grid; gap: 3px; align-content: start; height: 100%; padding: var(--py) var(--px); border: 1px solid var(--color-border); border-radius: 12px; }
   .co-opt b { font-size: 15.5px; color: var(--color-ink); }
   .co-opt small { font-size: 13.5px; line-height: 1.45; color: var(--color-subtle); }
   .co-opt:hover span { border-color: var(--color-petrol); }
@@ -2593,13 +2604,25 @@ const icons: Record<string, string> = {
     .co-custom { padding: 14px; gap: 8px; }
     .co-custom input { width: 100%; }
     .co-custom label { flex: 1 1 0; min-width: 0; }
-    .co-opt span { padding: 10px 12px; }
+    .co-opt { --py: 10px; --px: 12px; }
+    /* Canvas cards: small photo beside the name and price; the details run the full width below. */
+    .co-opt.co-opt--canvas > span { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: start; }
+    .co-opt--canvas img, .co-opt--canvas > span > i { width: 48px; height: 48px; grid-row: 1; }
+    .co-opt--canvas .co-canvas__body { display: contents; }
+    .co-opt--canvas .co-canvas__body > b { grid-column: 2; grid-row: 1; align-self: center; }
+    .co-opt--canvas .co-price { grid-column: 3; grid-row: 1; }
+    .co-opt--canvas .co-canvas__body > small { grid-column: 1 / -1; }
+    .co-swatches { gap: 6px; }
+    .co-swatches[data-swatches] { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .co-swatches[data-swatches] .co-swatch { width: 100%; height: auto; aspect-ratio: 1; max-width: 32px; }
+    .co-swatch, .co-rainbow { width: 30px; height: 30px; }
+    .co-custom-colour input { width: 30px; height: 30px; }
   }
 
   .co-summary { border-radius: 16px; padding: 20px 24px; background: #fff; border: 1px solid var(--color-border); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
   .co-summary__lines > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; color: var(--color-ink); padding: 3px 0; }
   .co-summary__lines b { font-variant-numeric: tabular-nums; font-weight: 500; }
-  .co-summary__sub span { font-size: 13.5px; color: var(--color-subtle); }
+  .co-summary__sub span { font-size: 13.5px; color: var(--color-subtle); padding-right: 76px; }
   .co-summary__total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--color-border-soft); font-family: var(--font-serif); font-size: 20px; color: var(--color-ink); }
   .co-summary__total b { font-weight: 500; font-variant-numeric: tabular-nums; }
   .co-pay { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 999px; background: var(--color-petrol); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
