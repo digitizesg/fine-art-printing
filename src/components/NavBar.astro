@@ -3,6 +3,13 @@ import Button from "./Button.astro";
 import WhatsAppIcon from "./icons/WhatsAppIcon.astro";
 import { business } from "../data/business";
 
+interface Props {
+  /** Match the wider 1440px column of tool and grid pages. */
+  wide?: boolean;
+}
+const { wide = false } = Astro.props;
+const column = wide ? "max-w-[1440px] xl:px-10" : "max-w-[1180px]";
+
 const serviceGroups = [
   {
     heading: "Printing & framing",
@@ -42,7 +49,7 @@ const inServices = services.some((s) => isActive(s.href));
 const waHref = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art Printing, I'd like a quick quote.")}`;
 ---
 <header class="relative border-b border-border-soft bg-white">
-  <div class="mx-auto flex max-w-[1180px] items-center justify-between gap-4 px-6 py-5">
+  <div class:list={["mx-auto flex items-center justify-between gap-4 px-6 py-5", column]}>
     <a href="/" class="brand">
       <span class="brand__name">Fine Art Printing</span>
       <span class="brand__sub">PRINT · STRETCH · FRAME</span>
@@ -125,7 +132,7 @@ const waHref = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art 
     class="md:hidden border-t border-border-soft bg-white"
     hidden
   >
-    <nav class="mx-auto flex max-w-[1180px] flex-col px-6 pt-4 pb-6">
+    <nav class:list={["mx-auto flex flex-col px-6 pt-4 pb-6", column]}>
       <p class="text-[15px] font-semibold uppercase tracking-wide text-muted">Services</p>
       <div class="mt-1 flex flex-col">
         {services.map((s) => (

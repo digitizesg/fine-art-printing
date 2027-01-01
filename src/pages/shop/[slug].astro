@@ -137,13 +137,14 @@ const jsonLd = [
 
 ---
 <BaseLayout
+  wide
   title={`${artwork.title}${artwork.artistName ? ` by ${artwork.artistName}` : ""}, Art Print | Fine Art Printing`}
   description={description}
   jsonLd={jsonLd}
   type="article"
 >
   <section class="bg-white">
-    <div class="mx-auto max-w-[1180px] px-6 pt-10 pb-16 md:pt-14 md:pb-20">
+    <div class="mx-auto max-w-[1440px] px-6 xl:px-10 pt-10 pb-16 md:pt-14 md:pb-20">
       <p class="text-[15.5px] text-muted">
         <a href="/shop" class="hover:text-ink hover:underline underline-offset-2">Shop</a>
         <span class="px-1.5 text-subtle" aria-hidden="true">›</span>

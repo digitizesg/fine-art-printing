@@ -27,13 +27,14 @@ const jsonLd = {
 const waLink = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art Printing, I just used the image analyser tool and would like to discuss a print.")}`;
 ---
 <BaseLayout
+  wide
   title="Image Resolution Checker - Check PPI"
   description={description}
   jsonLd={jsonLd}
 >
   <!-- Hero -->
   <section class="bg-white">
-    <div class="mx-auto max-w-[1180px] px-6 pt-12 pb-8 md:pt-16 md:pb-10">
+    <div class="mx-auto max-w-[1440px] px-6 xl:px-10 pt-12 pb-8 md:pt-16 md:pb-10">
       <p class="text-[15px] text-muted">
         <a href="/tools" class="hover:text-ink hover:underline underline-offset-2">Tools</a>
         <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
@@ -55,7 +56,7 @@ const waLink = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art 
 
   <!-- Tool -->
   <section class="bg-white">
-    <div class="mx-auto max-w-[1180px] px-6 pb-16">
+    <div class="mx-auto max-w-[1440px] px-6 xl:px-10 pb-16">
       <div class="image-analyser" data-image-analyser>
         <!-- Initial state: dropzone -->
         <label class="image-analyser__drop" data-drop>
@@ -199,7 +200,7 @@ const waLink = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art 
 
   <!-- Quality guide -->
   <section class="border-t border-border-soft bg-[#FAF7F1]">
-    <div class="mx-auto max-w-[1180px] px-6 py-16 md:py-20">
+    <div class="mx-auto max-w-[1440px] px-6 xl:px-10 py-16 md:py-20">
       <div class="grid gap-10 md:grid-cols-12">
         <div class="md:col-span-4">
           <Eyebrow>Quality guide</Eyebrow>

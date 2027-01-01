@@ -1,8 +1,9 @@
 ---
 import { business } from "../data/business";
 const year = new Date().getFullYear();
+const { wide = false } = Astro.props as { wide?: boolean };
 ---
-<footer class="footer">
+<footer class:list={["footer", { "footer--wide": wide }]}>
   <div class="footer__inner">
     <div class="footer__row">
       <a href="/" class="footer__brand-link" aria-label="Fine Art Printing home">
@@ -41,6 +42,8 @@ const year = new Date().getFullYear();
     margin: 0 auto;
     padding: 28px 24px 22px;
   }
+  .footer--wide .footer__inner { max-width: 1440px; }
+  @media (min-width: 1280px) { .footer--wide .footer__inner { padding-left: 40px; padding-right: 40px; } }
   .footer__row {
     display: flex;
     flex-wrap: wrap;

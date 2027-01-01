@@ -16,9 +16,11 @@ interface Props {
   type?: "website" | "article";
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
+  /** Tool and grid pages (order builder, shop, gallery, tools): a 1440px column instead of 1180px, header and footer included. */
+  wide?: boolean;
 }
 
-const { title, description, image, type, jsonLd, noindex } = Astro.props;
+const { title, description, image, type, jsonLd, noindex, wide = false } = Astro.props;
 
 // Combine the page's own schema (if any) with the sitewide Organization
 // node so every page reinforces the same entity in Google's knowledge
@@ -42,7 +44,7 @@ const combinedJsonLd: Record<string, unknown>[] = [
     />
     <Analytics />
   </head>
-  <body class="bg-white text-ink antialiased">
+  <body class:list={["bg-white text-ink antialiased", { "is-wide": wide }]}>
     {/* Google Tag Manager (noscript) — pairs with the GTM <head> snippet in Analytics.astro; prod-only to match it */}
     {import.meta.env.PROD && (
       <noscript>
@@ -59,11 +61,11 @@ const combinedJsonLd: Record<string, unknown>[] = [
     >
       Skip to content
     </a>
-    <NavBar />
+    <NavBar wide={wide} />
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    <Footer wide={wide} />
     <FloatingWhatsApp />
     <CartToast />
     <VercelTracking />

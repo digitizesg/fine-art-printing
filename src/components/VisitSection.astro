@@ -240,6 +240,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
     margin: 0 auto;
     padding: clamp(56px, 7vw, 88px) 24px;
   }
+  /* Wide pages (BaseLayout wide): match their 1440px column. */
+  .is-wide .visit-section__inner { max-width: 1440px; }
+  @media (min-width: 1280px) { .is-wide .visit-section__inner { padding-left: 40px; padding-right: 40px; } }
   .visit-section__head {
     margin-bottom: clamp(28px, 4vw, 44px);
   }
