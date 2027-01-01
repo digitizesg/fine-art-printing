@@ -80,6 +80,16 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             </div>
           </div>
           <p class="co-error" data-file-error hidden></p>
+          <div class="co-ownwrap" data-ownwrap-row hidden>
+            <label class="co-check">
+              <input type="checkbox" data-ownwrap />
+              <span><b>My file already includes the wrap</b><small>Tick this if you've already added the sides to your file yourself. We'll print it as supplied, with nothing added.</small></span>
+            </label>
+            <label class="co-ownwrap__cm" data-ownwrap-cm-row hidden>
+              Wrap in your file, each side (cm)
+              <input type="number" min="1" max="10" step="any" inputmode="decimal" data-ownwrap-cm />
+            </label>
+          </div>
         </section>
 
         <div data-after-upload hidden>
@@ -180,7 +190,9 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   import {
     MAX_UPLOAD_BYTES,
     MIN_ORDER_PPI,
-    ppiAt,
+    ppiForFront,
+    otherSideCm,
+    MAX_FILE_WRAP_CM,
     ppiBand,
     priceCanvasOrder,
     suggestSizes,
@@ -238,6 +250,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   let previewUrl = "";
   let view: "angled" | "front" | "wall" = "front";
   let previewImg: HTMLImageElement | null = null;
+  const ownWrapBox = $<HTMLInputElement>("[data-ownwrap]");
+  const ownWrapCm = $<HTMLInputElement>("[data-ownwrap-cm]");
+  /** Wrap (cm per side) already in the customer's file; 0 when they want us to add the sides. */
+  const ownWrap = () => {
+    if (!ownWrapBox.checked) return 0;
+    const v = Number(ownWrapCm.value);
+    return v > 0 ? Math.min(MAX_FILE_WRAP_CM, Math.round(v * 10) / 10) : 0;
+  };
   const previewEl = document.querySelector<HTMLElement>("[data-preview]")!;
   const stage = previewEl.querySelector<HTMLElement>("[data-stage]")!;
   const caption = previewEl.querySelector<HTMLElement>("[data-caption]")!;
@@ -311,6 +331,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     previewUrl = URL.createObjectURL(img.preview);
     $<HTMLImageElement>("[data-thumb]").src = previewUrl;
     previewEl.hidden = false;
+    $("[data-ownwrap-row]").hidden = false;
     form.classList.add("has-preview");
     previewImg = new Image();
     previewImg.onload = () => renderPreview(config());
@@ -387,14 +408,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 
   function pickDefaultSize() {
     const l = limits();
-    const pick = defaultSize(suggestSizes(pxW, pxH, l.short, l.long));
+    const pick = defaultSize(suggestSizes(pxW, pxH, l.short, l.long, ownWrap()));
     if (pick) setSize(pick.widthCm, pick.heightCm);
     else setSize(...(pxW >= pxH ? [30, Math.round((300 * pxH) / pxW) / 10] : [Math.round((300 * pxW) / pxH) / 10, 30]) as [number, number]);
   }
 
   function renderSizes() {
     const l = limits();
-    const list = suggestSizes(pxW, pxH, l.short, l.long);
+    const list = suggestSizes(pxW, pxH, l.short, l.long, ownWrap());
     const w = Number(wIn.value);
     const h = Number(hIn.value);
     sizesEl.innerHTML = list.length
@@ -420,14 +441,29 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   });
   wIn.addEventListener("input", () => {
     const w = Number(wIn.value);
-    if (w > 0) hIn.value = fmtCm(Math.round(((w * pxH) / pxW) * 10) / 10);
+    if (w > 0) hIn.value = fmtCm(otherSideCm(pxW, pxH, w, true, ownWrap()));
     update();
   });
   hIn.addEventListener("input", () => {
     const h = Number(hIn.value);
-    if (h > 0) wIn.value = fmtCm(Math.round(((h * pxW) / pxH) * 10) / 10);
+    if (h > 0) wIn.value = fmtCm(otherSideCm(pxW, pxH, h, false, ownWrap()));
     update();
   });
+
+  // "My file already includes the wrap": keep the width, re-work the height for the new shape.
+  function ownWrapChanged() {
+    $("[data-ownwrap-cm-row]").hidden = !ownWrapBox.checked;
+    const w = Number(wIn.value);
+    if (w > 0) hIn.value = fmtCm(otherSideCm(pxW, pxH, w, true, ownWrap()));
+    update();
+  }
+  ownWrapBox.addEventListener("change", (e) => {
+    e.stopPropagation();
+    if (ownWrapBox.checked && !ownWrapCm.value) ownWrapCm.value = fmtCm((wrapAllowance() || 7.6) / 2);
+    ownWrapChanged();
+  });
+  ownWrapCm.addEventListener("input", ownWrapChanged);
+  ownWrapCm.addEventListener("change", (e) => e.stopPropagation());
 
   /* ---------- price + summary ---------- */
 
@@ -436,7 +472,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       widthCm: Math.round(Number(wIn.value) * 10) / 10,
       heightCm: Math.round(Number(hIn.value) * 10) / 10,
       finishing: finishing(),
-      wrap: radio("wrap") as WrapStyle,
+      wrap: (ownWrap() ? "image" : radio("wrap")) as WrapStyle,
+      fileWrapCm: ownWrap(),
       quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
       delivery: radio("delivery") === "local" ? ("local" as const) : ("self" as const),
     };
@@ -446,7 +483,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     if (!file) return;
     renderSizes();
     $("[data-frame-row]").hidden = finishing() !== "float";
-    $("[data-wrap-row]").hidden = finishing() === "rolled";
+    $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
 
     const cfg = config();
     let blocker = "";
@@ -454,7 +491,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       ppiEl.textContent = "";
       blocker = "Pick a size, at least 10 cm on each side.";
     } else {
-      const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
+      const ppi = ppiForFront(pxW, pxH, cfg.widthCm, cfg.heightCm, cfg.fileWrapCm);
       const band = ppiBand(ppi);
       ppiEl.className = `co-ppi co-ppi--${band.level}`;
       ppiEl.innerHTML =
@@ -478,7 +515,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <div><span>Canvas print, ${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm${cfg.quantity > 1 ? ` × ${cfg.quantity}` : ""}</span><b>${money(price.subtotalSGD)}</b></div>
         <div class="co-summary__sub"><span>${canvas().name} · ${
           cfg.finishing === "float" ? `Float frame (${frame()?.label ?? ""})` : form.querySelector(`input[name="finishing"]:checked + span b`)?.textContent
-        }</span></div>
+        }${cfg.fileWrapCm ? " · Wrap in your file" : ""}</span></div>
         <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
       total.textContent = money(price.totalSGD);
     }
@@ -541,7 +578,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     const k = scaleFor(cfg, availW - 70, availH - 60);
     const W = cfg.widthCm * k, H = cfg.heightCm * k;
     // In a float frame the sides are hidden, so show the finished front instead of the wrap band.
-    const d = frameCol ? 0 : (SIDE_CM[fin] ?? 0) * k;
+    const own = (cfg.fileWrapCm ?? 0) * k; // wrap already in the file, if any
+    const d = frameCol ? 0 : (fin === "rolled" && own ? own : (SIDE_CM[fin] ?? 0) * k);
+    // How far the image reaches past the fold: the file's own wrap, or exactly the sides for image wrap.
+    const reach = own || d;
     const label = 34; // room for the dimension labels
     const cw = Math.round(W + 2 * RESERVE_CM * k + label + 10);
     const ch = Math.round(H + 2 * RESERVE_CM * k + label + 10);
@@ -576,13 +616,15 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 
     if (frameCol && wrap === "image") {
       // Image wrap still takes the outer edge of the photo round the sides.
-      const e = (SIDE_CM[fin] ?? 0) * k;
+      const e = own || (SIDE_CM[fin] ?? 0) * k;
       x.save(); x.beginPath(); x.rect(fx, fy, W, H); x.clip();
       x.drawImage(img, fx - e, fy - e, W + 2 * e, H + 2 * e);
       x.restore();
     } else if (d > 0 && wrap === "image") {
       // The image covers the whole print; the front shows its middle.
-      x.drawImage(img, fx - d, fy - d, W + 2 * d, H + 2 * d);
+      x.save(); x.beginPath(); x.rect(fx - d, fy - d, W + 2 * d, H + 2 * d); x.clip();
+      x.drawImage(img, fx - reach, fy - reach, W + 2 * reach, H + 2 * reach);
+      x.restore();
     } else {
       x.drawImage(img, fx, fy, W, H);
       if (d > 0) {
@@ -653,7 +695,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   function renderPreview(cfg: ReturnType<typeof config>) {
     if (!previewUrl || !previewImg?.complete || !(cfg.widthCm > 0 && cfg.heightCm > 0)) return;
     const fin = cfg.finishing;
-    const wrap: WrapStyle = fin === "rolled" ? "mirror" : cfg.wrap;
+    const ownCm = cfg.fileWrapCm ?? 0;
+    const wrap: WrapStyle = ownCm ? "image" : fin === "rolled" ? "mirror" : cfg.wrap;
     const sideCm = SIDE_CM[fin] ?? 0;
     const fr = frame();
     const float = fin === "float" && fr;
@@ -670,6 +713,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         wrap === "image" ? "The outer edge of your photo wraps round the sides, so keep faces and lettering inside the dashed line." :
         wrap === "mirror" ? "All of your photo is on the front; the sides mirror its edges." :
         `All of your photo is on the front, with plain ${wrap} sides.`;
+      const short = ownCm && fin !== "rolled" && ownCm < sideCm + 1.3;
+      if (ownCm) {
+        caption.textContent =
+          `Your file as supplied: the ${sizeText} front is inside the dashed line, and the ${fmtCm(ownCm)} cm you built in on each side goes round the ${fin === "rolled" ? "edges" : "sides"}.` +
+          (float ? ` The canvas then sits in the ${fr.label.toLowerCase()} float frame.` : "") +
+          (short ? ` That's a little tight for stretching (we need about ${fin === "1.5in" ? "5" : "3.8"} cm); we'll be in touch if it needs more.` : "");
+        return;
+      }
       caption.textContent =
         fin === "rolled"
           ? `${sizeText}, printed flat and rolled, not stretched.`
@@ -690,8 +741,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       let bottom = sofaH + 25;
       if (bottom + outerH > wallH - 20) bottom = Math.max(20, (wallH - outerH) / 2);
       const inset = float ? (FLOAT_GAP_CM + FLOAT_LIP_CM) * k : 0;
-      const W = cfg.widthCm * k, H = cfg.heightCm * k, d = sideCm * k;
-      const front = wrap === "image" ? `background:${url} ${-d}px ${-d}px / ${W + 2 * d}px ${H + 2 * d}px` : `background:${url} 0 0 / ${W}px ${H}px`;
+      const W = cfg.widthCm * k, H = cfg.heightCm * k, e = (ownCm || sideCm) * k;
+      const front = wrap === "image" ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`;
       stage.innerHTML = `
         <div class="co-wall" style="width:${wallW * k}px;height:${wallH * k}px">
           <div class="co-wall__art" style="width:${outerW * k}px;height:${outerH * k}px;bottom:${bottom * k}px;${float ? `background:${frameCol};` : ""}">
@@ -709,13 +760,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     // Angled: a 3D box. Scale depends on the print size only.
     const k = scaleFor(cfg, availW * 0.82, availH * 0.82);
     const W = cfg.widthCm * k, H = cfg.heightCm * k, d = sideCm * k;
+    const e = ownCm ? ownCm * k : d; // how far the image reaches past the fold
     const lip = FLOAT_LIP_CM * k, gap = FLOAT_GAP_CM * k;
     const face = (which: "front" | "right" | "top") => {
-      if (fin === "rolled") return which === "front" ? `background:${url} 0 0 / ${W}px ${H}px` : "background:#ddd";
-      if (which === "front") return wrap === "image" ? `background:${url} ${-d}px ${-d}px / ${W + 2 * d}px ${H + 2 * d}px` : `background:${url} 0 0 / ${W}px ${H}px`;
+      if (fin === "rolled") return which === "front" ? (ownCm ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`) : "background:#ddd";
+      if (which === "front") return wrap === "image" ? `background:${url} ${-e}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} 0 0 / ${W}px ${H}px`;
       if (wrap === "white") return "background:#f4f2ee";
       if (wrap === "black") return "background:#161616";
-      if (wrap === "image") return which === "right" ? `background:${url} ${-(W + d)}px ${-d}px / ${W + 2 * d}px ${H + 2 * d}px` : `background:${url} ${-d}px 0 / ${W + 2 * d}px ${H + 2 * d}px`;
+      if (wrap === "image") return which === "right" ? `background:${url} ${-(W + e)}px ${-e}px / ${W + 2 * e}px ${H + 2 * e}px` : `background:${url} ${-e}px ${-(e - d)}px / ${W + 2 * e}px ${H + 2 * e}px`;
       return which === "right" ? `background:${url} ${-(W - d)}px 0 / ${W}px ${H}px;transform:scaleX(-1)` : `background:${url} 0 0 / ${W}px ${H}px;transform:scaleY(-1)`;
     };
     const depth = fin === "rolled" ? 1 : d;
@@ -741,7 +793,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         ? `${sizeText}, rolled: printed flat, ready to stretch or frame later.`
         : float
           ? `${sizeText} on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.`
-          : `${sizeText} on ${depthName} bars with ${wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : `plain ${wrap}`} sides.`;
+          : `${sizeText} on ${depthName} bars with ${ownCm ? "your file's own wrap on the" : wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : `plain ${wrap}`} sides.`;
   }
 
   previewEl.querySelector("[role=tablist]")!.addEventListener("click", (e) => {
@@ -797,6 +849,13 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 </script>
 
 <style is:global>
+  .co-ownwrap { margin-top: 14px; display: grid; gap: 10px; }
+  .co-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; }
+  .co-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--color-ink); flex: none; }
+  .co-check span { display: grid; gap: 2px; }
+  .co-check small { color: var(--color-muted); font-size: 13px; line-height: 1.45; }
+  .co-ownwrap__cm { display: flex; align-items: center; gap: 10px; margin-left: 27px; font-size: 13.5px; color: var(--color-muted); }
+  .co-ownwrap__cm input { width: 84px; height: 38px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-ink); font-size: 15px; }
   .co-layout { display: grid; gap: 28px; margin-top: 36px; align-items: start; max-width: 860px; }
   .co-layout.has-preview { max-width: none; }
   @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }

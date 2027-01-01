@@ -52,10 +52,36 @@ export const DEFAULT_LONG_EDGE_CM = 60;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Print size (cm, image aspect kept) for a given long edge. */
-export function sizeForLongEdge(pxW: number, pxH: number, longCm: number): { widthCm: number; heightCm: number } {
-  if (pxW >= pxH) return { widthCm: round1(longCm), heightCm: round1((longCm * pxH) / pxW) };
-  return { widthCm: round1((longCm * pxW) / pxH), heightCm: round1(longCm) };
+/** Most wrap (cm per side) we accept as already built into a customer's file. */
+export const MAX_FILE_WRAP_CM = 10;
+
+/**
+ * PPI of the front when the file already includes `wrapCm` of wrap on every
+ * side: the whole file covers (front + 2 × wrap). With wrapCm 0 this is ppiAt.
+ */
+export function ppiForFront(pxW: number, pxH: number, widthCm: number, heightCm: number, wrapCm = 0): number {
+  return ppiAt(pxW, pxH, widthCm + 2 * wrapCm, heightCm + 2 * wrapCm);
+}
+
+/**
+ * The other side of the front, given one side, so the whole file keeps its
+ * shape. With a wrap already in the file, the file is front + 2 × wrap.
+ */
+export function otherSideCm(pxW: number, pxH: number, sideCm: number, sideIsWidth: boolean, wrapCm = 0): number {
+  const ratio = sideIsWidth ? pxH / pxW : pxW / pxH;
+  return round1((sideCm + 2 * wrapCm) * ratio - 2 * wrapCm);
+}
+
+/** Front size (cm, whole file's shape kept) for a given long edge. */
+export function sizeForLongEdge(pxW: number, pxH: number, longCm: number, wrapCm = 0): { widthCm: number; heightCm: number } {
+  if (pxW >= pxH) return { widthCm: round1(longCm), heightCm: otherSideCm(pxW, pxH, longCm, true, wrapCm) };
+  return { widthCm: otherSideCm(pxW, pxH, longCm, false, wrapCm), heightCm: round1(longCm) };
+}
+
+/** Does this front size match the file's shape (within 2%)? */
+export function matchesFileShape(pxW: number, pxH: number, widthCm: number, heightCm: number, wrapCm = 0): boolean {
+  const want = pxW / pxH;
+  return Math.abs((widthCm + 2 * wrapCm) / (heightCm + 2 * wrapCm) - want) / want <= 0.02;
 }
 
 /** Longest edge (cm) the image can print at for a target PPI. */
@@ -83,12 +109,13 @@ export interface SizeSuggestion {
  * `maxShortCm` is the widest the canvas roll can print (after any wrap
  * allowance is taken off), so nothing we suggest is unprintable.
  */
-export function suggestSizes(pxW: number, pxH: number, maxShortCm: number, maxLongCm: number): SizeSuggestion[] {
+export function suggestSizes(pxW: number, pxH: number, maxShortCm: number, maxLongCm: number, wrapCm = 0): SizeSuggestion[] {
   const out: SizeSuggestion[] = [];
   for (const long of STANDARD_LONG_EDGES_CM) {
-    const s = sizeForLongEdge(pxW, pxH, long);
+    const s = sizeForLongEdge(pxW, pxH, long, wrapCm);
+    if (!(Math.min(s.widthCm, s.heightCm) >= 10)) continue;
     if (Math.min(s.widthCm, s.heightCm) > maxShortCm || Math.max(s.widthCm, s.heightCm) > maxLongCm) continue;
-    const ppi = ppiAt(pxW, pxH, s.widthCm, s.heightCm);
+    const ppi = ppiForFront(pxW, pxH, s.widthCm, s.heightCm, wrapCm);
     if (ppi < MIN_ORDER_PPI) continue;
     out.push({ ...s, ppi, level: ppiBand(ppi).level, tag: null });
   }
@@ -135,6 +162,8 @@ export interface CanvasOrderConfig {
   wrap: WrapStyle;
   quantity: number;
   delivery: Delivery;
+  /** Wrap (cm per side) already built into the customer's file; 0 = we add the sides. */
+  fileWrapCm?: number;
 }
 
 export type CanvasOrderPrice =
@@ -189,7 +218,8 @@ export function describeCanvasOrder(
     canvasName,
     cfg.finishing === "float" && frameLabel ? `Float frame (${frameLabel})` : FINISHING_LABEL[cfg.finishing],
   ];
-  if (cfg.finishing !== "rolled") parts.push(WRAP_LABEL[cfg.wrap]);
+  if (cfg.fileWrapCm && cfg.fileWrapCm > 0) parts.push(`Wrap already in file (${fmtCm(cfg.fileWrapCm)} cm per side), print as supplied`);
+  else if (cfg.finishing !== "rolled") parts.push(WRAP_LABEL[cfg.wrap]);
   parts.push(`${Math.round(ppi)} PPI`);
   return parts.join(" · ");
 }

@@ -8,6 +8,9 @@ import {
   sizeForLongEdge,
   suggestSizes,
   defaultSize,
+  otherSideCm,
+  matchesFileShape,
+  ppiForFront,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -112,5 +115,29 @@ describe("describeCanvasOrder", () => {
     expect(
       describeCanvasOrder({ widthCm: 60, heightCm: 40, finishing: "rolled", wrap: "mirror", quantity: 1, delivery: "self" }, "Datajet", null, 254),
     ).not.toContain("wrap");
+  });
+});
+
+describe("file that already includes the wrap", () => {
+  // 60 × 90 cm front with 3.8 cm built in each side = a 67.6 × 97.6 cm file.
+  const pxW = 8678, pxH = 12528;
+  it("works out the front from the whole file", () => {
+    expect(otherSideCm(pxW, pxH, 60, true, 3.8)).toBeCloseTo(90, 0);
+    expect(matchesFileShape(pxW, pxH, 60, 90, 3.8)).toBe(true);
+    expect(matchesFileShape(pxW, pxH, 60, 90, 0)).toBe(false);
+  });
+  it("measures PPI over the whole file", () => {
+    expect(ppiForFront(pxW, pxH, 60, 90, 3.8)).toBeCloseTo(ppiAt(pxW, pxH, 67.6, 97.6), 5);
+    expect(ppiForFront(pxW, pxH, 60, 90)).toBeCloseTo(ppiAt(pxW, pxH, 60, 90), 5);
+  });
+  it("suggests front sizes on standard long edges", () => {
+    const list = suggestSizes(pxW, pxH, 150, 300, 3.8);
+    const s90 = list.find((s) => s.heightCm === 90)!;
+    expect(s90.widthCm).toBeCloseTo(60, 0);
+    for (const s of list) expect(matchesFileShape(pxW, pxH, s.widthCm, s.heightCm, 3.8)).toBe(true);
+  });
+  it("says so in the order description", () => {
+    const d = describeCanvasOrder({ widthCm: 60, heightCm: 90, finishing: "1in", wrap: "image", quantity: 1, delivery: "self", fileWrapCm: 3.8 }, "Canvas", null, 200);
+    expect(d).toContain("Wrap already in file (3.8 cm per side)");
   });
 });

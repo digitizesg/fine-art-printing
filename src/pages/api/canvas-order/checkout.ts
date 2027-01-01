@@ -20,7 +20,9 @@ import {
   MIN_ORDER_PPI,
   PRINT_UPLOADS_BUCKET,
   describeCanvasOrder,
-  ppiAt,
+  ppiForFront,
+  matchesFileShape,
+  MAX_FILE_WRAP_CM,
   priceCanvasOrder,
   type CanvasOrderConfig,
   type Delivery,
@@ -90,15 +92,20 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     wrap: str("wrap") as WrapStyle,
     quantity: Math.floor(num("quantity")),
     delivery: (str("delivery") === "local" ? "local" : "self") as Delivery,
+    fileWrapCm: Math.round(Math.max(0, num("fileWrapCm") || 0) * 10) / 10,
   };
+  if (cfg.fileWrapCm! > MAX_FILE_WRAP_CM) return bad(`The wrap in your file can be up to ${MAX_FILE_WRAP_CM} cm per side.`);
+  // A file that already has its sides is printed as supplied: the wrap is the file's own pixels.
+  if (cfg.fileWrapCm) cfg.wrap = "image";
   if (!FINISHINGS.includes(cfg.finishing)) return bad("Pick a finishing.");
   if (!WRAPS.includes(cfg.wrap)) cfg.wrap = "mirror";
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return bad(`Quantity 1 to ${MAX_QUANTITY}, please.`);
   if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return bad("The smallest print is 10 cm on each side.");
   // We print the whole image, uncropped, so the size must keep its shape.
-  const aspectGap = Math.abs(cfg.widthCm / cfg.heightCm - pxW / pxH) / (pxW / pxH);
-  if (aspectGap > 0.02) return bad("That size doesn't match your image's shape. Please pick the size again.");
-  const ppi = ppiAt(pxW, pxH, cfg.widthCm, cfg.heightCm);
+  if (!matchesFileShape(pxW, pxH, cfg.widthCm, cfg.heightCm, cfg.fileWrapCm)) {
+    return bad("That size doesn't match your image's shape. Please pick the size again.");
+  }
+  const ppi = ppiForFront(pxW, pxH, cfg.widthCm, cfg.heightCm, cfg.fileWrapCm);
   if (ppi < MIN_ORDER_PPI - 0.5) {
     return bad(`At this size your image is only ${Math.round(ppi)} PPI. Pick a smaller size, or WhatsApp us to talk it through.`);
   }
@@ -191,7 +198,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           canvasSlug: canvas.slug,
           canvasName: canvas.name,
           finishing: cfg.finishing,
-          wrap: cfg.finishing === "rolled" ? null : cfg.wrap,
+          wrap: cfg.finishing === "rolled" && !cfg.fileWrapCm ? null : cfg.wrap,
+          fileWrapCm: cfg.fileWrapCm || null,
           floatFrame: frame?.label ?? null,
           ppi: Math.round(ppi),
           priceLines: price.lines,
