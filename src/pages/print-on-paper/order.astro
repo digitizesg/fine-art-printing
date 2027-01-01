@@ -1,0 +1,314 @@
+---
+/**
+ * Upload your image → check resolution → pick size, paper and border → pay.
+ * The paper twin of /canvas-printing/order: same uploads, sizes, speeds,
+ * proofs, drafts and checkout flow; styles in src/styles/order-flow.css.
+ *
+ * Hidden while we test: not linked from anywhere, noindex, kept out of
+ * the sitemap. Orders land in admin → Orders as "Paper upload".
+ */
+export const prerender = true;
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { listPapers } from "../../lib/papers";
+import { business } from "../../data/business";
+import { MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
+import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, pricePaperCart } from "../../lib/paper-order";
+import reviewsData from "../../data/reviews.json";
+import "../../styles/order-flow.css";
+
+const papers = (await listPapers()).filter((p) => p.featured);
+const data = {
+  papers: papers.map((p) => ({
+    id: p.slug,
+    name: p.name,
+    brand: p.brand,
+    shortName: p.shortName,
+    blurb: p.blurb,
+    image: p.imageUrls[0] ?? null,
+    gsm: p.gsm,
+    finish: p.finish,
+    texture: p.texture,
+    tone: p.tone,
+    notice: p.notice ?? null,
+    sellPricePerSqm: p.sellPricePerSqm,
+    maxPrintWidthCm: p.maxPrintWidthCm,
+    maxPrintLengthCm: p.maxPrintLengthCm,
+  })),
+  whatsapp: business.whatsappLink,
+};
+// "From" price for the entry screen, from the real pricing: the cheapest paper at 30 x 20 cm, the order minimum applied.
+const cheapest = [...papers].sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
+const fromQuote = cheapest
+  ? pricePaperCart([{ cfg: { widthCm: 30, heightCm: 20, borderCm: 0, quantity: 1 }, paper: { id: cheapest.slug, name: cheapest.name, sellPricePerSqm: cheapest.sellPricePerSqm, maxPrintWidthCm: cheapest.maxPrintWidthCm, maxPrintLengthCm: cheapest.maxPrintLengthCm } }], "self", "standard")
+  : null;
+const fromPrice = fromQuote?.ok ? `S$${Math.round(fromQuote.itemsSGD)}` : null;
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Fine Art Printing, ${business.address.line2}, ${business.address.postcode}`)}&query_place_id=${business.placeId}`;
+const studioShort = `${business.address.line2}, ${business.address.line1}`;
+const hoursText = business.hours.filter((h) => h.time !== "Closed").map((h) => `${h.day.replace(" - ", "–")} ${h.time.replace(" - ", "–")}`).join(", ");
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
+const printsMade = "5,000+";
+const rating = `${reviewsData.rating.toFixed(1)} from ${reviewsData.userRatingsTotal} Google reviews`;
+// Why order from us: each claim is one the site already makes (print-on-paper page).
+const promises = [
+  { icon: "medal", title: "Hahnemühle Gold-certified", body: "Singapore's only Gold-certified print studio." },
+  { icon: "sheet", title: "Archival fine art papers", body: "Mostly Hahnemühle, made in Germany." },
+  { icon: "drop", title: "12-colour giclée", body: "Canon Pro-566 with original Canon inks." },
+  { icon: "eye", title: "Every file checked", body: "A person checks your file before it prints." },
+];
+const icons: Record<string, string> = {
+  medal: '<circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7 21l5-2.6 5 2.6-1.6-7.6"/><path d="m10 9 1.4 1.4L14.2 7.6"/>',
+  drop: '<path d="M12 3.2s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11Z"/><path d="M9.2 14.6a3 3 0 0 0 2.8 2.6"/>',
+  sheet: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/><path d="M9 12.5h7M9 16h5"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+};
+const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/>';
+---
+<BaseLayout
+  wide
+  title="Order a fine art paper print online"
+  description="Upload your image, check it's sharp enough, choose a size, paper and border, and pay online."
+  noindex
+>
+  <section class="bg-white">
+    <div class="mx-auto max-w-[1440px] px-6 pt-6 pb-24 md:pt-8 xl:px-10">
+      <p class="text-[15.5px] text-muted">
+        <a href="/print-on-paper" class="hover:text-ink hover:underline underline-offset-2">Print on paper</a>
+        <span class="px-1.5 text-subtle" aria-hidden="true">›</span>
+        <span class="text-ink">Order online</span>
+      </p>
+      <div class="co-hero">
+        <div>
+          <h1 class="mt-4 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
+            Print your image on fine art paper.
+          </h1>
+          {fromPrice && <p class="co-hero__from">Our pricing starts from <b>{fromPrice}</b> for 30 × 20 cm, on archival paper</p>}
+          <p class="co-hero__intro"><span class="co-hero__introtext">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</span> <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a></p>
+        </div>
+      </div>
+
+      <script type="application/json" id="co-data" set:html={JSON.stringify(data)} />
+
+      <div class="co-proofline">
+        <p class="co-made"><b>{printsMade}</b> prints made in our Singapore studio</p>
+        <a class="co-rating" href={business.googleReviewsUrl} target="_blank" rel="noopener">
+          <span class="co-rating__stars" aria-hidden="true">★★★★★</span> Rated {rating}
+        </a>
+      </div>
+      <ul class="co-promises" aria-label="Why order from us">
+        {promises.map((p) => (
+          <li>
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[p.icon]} />
+            <span><b>{p.title}</b><small>{p.body}</small></span>
+          </li>
+        ))}
+      </ul>
+
+      <form class="co-layout" data-co novalidate>
+       <div class="co">
+        <!-- 1. Upload -->
+        <section class="co-step">
+          <div class="co-resume" data-resume hidden>
+            <p><b>Welcome back.</b> <span data-resume-text></span></p>
+            <div>
+              <button type="button" class="co-own" data-resume-go>Resume your order</button>
+              <button type="button" class="co-link" data-resume-new>Start a new order</button>
+            </div>
+          </div>
+          <p class="co-preset-banner" data-preset-banner hidden></p>
+          <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Start here: upload your image</span></h2>
+          <label class="co-drop" data-drop>
+            <input type="file" accept="image/jpeg,image/png" class="co-vh" data-file aria-label="Choose your image to upload" />
+            <svg class="co-drop__icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5v3.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
+            <span class="co-drop__btn">Choose your image</span>
+            <span class="co-drop__main">or drag and drop it here</span>
+            <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
+            <span class="co-drop__alt">No image to hand? <button type="button" data-explore-go>Explore sizes &amp; prices with our sample</button></span>
+          </label>
+          <p class="co-private" data-private>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+            <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically after 7 days.</span>
+          </p>
+          <details class="co-guide" data-guide>
+            <summary>What makes a good file? <span>A one-minute guide</span></summary>
+            <div class="co-guide__body">
+              <div>
+                <h4>Send the original</h4>
+                <p>Photos sent through WhatsApp or Messenger, or saved from social media, are shrunk and compressed. Use the file straight from your camera, phone or editing software. From a phone, email it at full ("actual") size or share it as a document.</p>
+              </div>
+              <div>
+                <h4>How big can it go?</h4>
+                <p>Ideally 300 PPI (pixels per inch) for the finest detail, which matters most on smooth papers viewed up close. 150 PPI usually still looks good at a normal viewing distance.</p>
+                <table class="co-guide__table">
+                  <thead><tr><th>Your image</th><th>Finest detail<br /><small>300 PPI</small></th><th>Normal viewing<br /><small>150 PPI</small></th></tr></thead>
+                  <tbody>
+                    <tr><td>Phone photo, 12 MP (4032 × 3024 px)</td><td>34 × 26 cm</td><td>68 × 51 cm</td></tr>
+                    <tr><td>Camera, 24 MP (6000 × 4000 px)</td><td>51 × 34 cm</td><td>100 × 68 cm</td></tr>
+                    <tr><td>Camera, 45 MP (8256 × 5504 px)</td><td>70 × 47 cm</td><td>140 × 93 cm</td></tr>
+                  </tbody>
+                </table>
+                <p class="co-guide__small">No need to work it out: upload your image and we'll show the PPI for every size.</p>
+              </div>
+              <div>
+                <h4>Keep it simple</h4>
+                <p>A JPG at the highest quality, or a PNG, in RGB. Don't add a border to your file: choose one below and we'll add it for you.</p>
+              </div>
+              <div>
+                <h4>Mind the edges</h4>
+                <p>With no border, prints are trimmed close to the edge of your image, so keep signatures and text a little way in.</p>
+              </div>
+              <p class="co-guide__more">Not sure about your file? Try our <a href="/tools/image-analyser" target="_blank" rel="noopener">image analyser</a>, read <a href="/articles/how-large-print-digital-image" target="_blank" rel="noopener">how large can I print?</a>, or <a href={business.whatsappLink} target="_blank" rel="noopener">WhatsApp us</a>.</p>
+            </div>
+          </details>
+          <button type="button" class="co-link co-back" data-cancel-add hidden>← Back to your order</button>
+          <div class="co-file" data-file-card hidden>
+            <img data-thumb alt="" />
+            <div class="co-file__meta">
+              <p class="co-file__name" data-file-name></p>
+              <p class="co-file__sub" data-file-sub></p>
+              <div class="co-progress" data-progress><span data-progress-bar></span></div>
+              <p class="co-file__status" data-upload-status></p>
+              <button type="button" class="co-link" data-retry hidden>Try the upload again</button>
+              <button type="button" class="co-link" data-replace>Use a different image</button>
+              <button type="button" class="co-own" data-use-own hidden>Upload your own image</button>
+            </div>
+          </div>
+          <p class="co-error" data-file-error hidden></p>
+        </section>
+
+        <div data-after-upload hidden>
+          <!-- 2. Size -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">2</span> Size</h2>
+            <p class="co-help co-help--tight">We've picked a size that prints sharply; choose any other. <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About sizes and PPI">i</button><span class="co-tip__pop" role="note" hidden>Sizes keep your image's shape, so nothing is cut off. This is the size of your image; a border adds to it. PPI (pixels per inch) shows how sharp each size prints: 300 or more is excellent, and 150 or more usually looks good at a normal viewing distance.</span></span></p>
+            <div class="co-sizes" data-sizes></div>
+            <div class="co-custom">
+              <label>Width (cm)<input type="number" min="10" step="any" inputmode="decimal" data-w /></label>
+              <span class="co-custom__x">×</span>
+              <label>Height (cm)<input type="number" min="10" step="any" inputmode="decimal" data-h /></label>
+              <p class="co-ppi" data-ppi></p>
+            </div>
+            <p class="co-preset-note" data-preset-note hidden></p>
+            <div class="co-lowres" data-lowres hidden></div>
+          </section>
+
+          <!-- 3. Paper + border -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">3</span> Paper and border</h2>
+            <h3 class="co-sub">Paper <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our papers">i</button><span class="co-tip__pop" role="note" hidden>Archival fine art papers, mostly from Hahnemühle in Germany, printed on our 12-colour Canon Pro-566 with original Canon inks. Not sure which? <a href="/papers" target="_blank" rel="noopener">Compare our papers</a> or WhatsApp us.</span></span></h3>
+            <div class="co-options co-options--canvas" data-papers></div>
+
+            <h3 class="co-sub">Border <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About borders">i</button><span class="co-tip__pop" role="note" hidden>A plain white margin round your image, on every side. It makes the sheet larger, so it's priced on the whole sheet. Handy for framing with a mat, signing, or pinning.</span></span></h3>
+            <div class="co-options co-options--4">
+              <label class="co-opt"><input type="radio" name="border" value="0" checked /><span><b>No border</b><small>Trimmed to your image.</small><em class="co-delta" data-delta="border:0"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="2" /><span><b>2 cm border</b><small>A slim white margin.</small><em class="co-delta" data-delta="border:2"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="5" /><span><b>5 cm border</b><small>A generous gallery margin.</small><em class="co-delta" data-delta="border:5"></em></span></label>
+              <label class="co-opt"><input type="radio" name="border" value="custom" /><span><b>Custom border</b><small>Choose the width.</small><em class="co-delta" data-delta="border:custom"></em></span></label>
+            </div>
+            <label class="co-rollcustom" data-bordercustom-row hidden>
+              White border on each side
+              <input type="number" name="bordercustom" inputmode="decimal" min={BORDER_CUSTOM_MIN_CM} max={BORDER_CUSTOM_MAX_CM} step="0.5" value="3" data-bordercustom />
+              cm <small>({BORDER_CUSTOM_MIN_CM} to {BORDER_CUSTOM_MAX_CM} cm)</small>
+            </label>
+            <div class="co-row co-qty">
+              <label class="co-field co-field--sm">Copies of this print<input type="number" min="1" max="10" value="1" data-qty /></label>
+            </div>
+          </section>
+        </div>
+
+        <div class="co-order" data-order-steps hidden>
+          <!-- 4. Order, speed, delivery -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">4</span> Your order</h2>
+            <div class="co-cart" data-cart></div>
+            <button type="button" class="co-add" data-add>
+              <span aria-hidden="true">+</span> Add another image
+            </button>
+            <p class="co-help co-add__help" data-add-help>A set or a series? Each image gets its own size and paper; delivery is charged once.</p>
+
+            <h3 class="co-sub">When do you need it?</h3>
+            <div class="co-options co-options--delivery">
+              {(["standard", "2day", "nextday"] as const).map((k, i) => (
+                <label class="co-opt">
+                  <input type="radio" name="speed" value={k} checked={i === 0} />
+                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{k === "standard" ? "3 to 5 working days" : k === "2day" ? "Within 2 working days" : "Next working day, order by 6 pm"}<i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
+                </label>
+              ))}
+            </div>
+
+            <h3 class="co-sub">Delivery <span class="co-sub__note">Rolled in a tube</span></h3>
+            <p class="co-notice" data-delivery-notice role="status" hidden></p>
+            <div class="co-options co-options--delivery">
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small><i class="co-when-off">Lower Delta Road, Singapore</i><i class="co-when-on">{studioShort} · {hoursText.replace("Saturday", "Sat")} · <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></i></small><em class="co-delta">Free</em></span></label>
+              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Usually with you 2 working days after it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>We'll arrange a date and time with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
+            </div>
+            <div class="co-eta" data-eta hidden>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+              <p><b data-eta-main></b></p>
+              <span class="co-tip co-tip--end"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About these dates">i</button><span class="co-tip__pop" role="note" hidden><span data-eta-proof hidden>Allows a day for you to approve your proof; a later approval moves it back. </span>An estimate, not a guarantee. Working days are Monday to Saturday, except public holidays; we'll confirm as soon as it's ready.</span></span>
+            </div>
+          </section>
+
+          <!-- 5. Details + pay -->
+          <section class="co-step">
+            <h2 class="co-step__title"><span class="co-step__n">5</span> Your details</h2>
+            <div class="co-grid">
+              <label class="co-field">Name<input name="name" autocomplete="name" required /></label>
+              <label class="co-field">Phone<input name="phone" type="tel" autocomplete="tel" required /></label>
+              <label class="co-field co-field--full">Email<input name="email" type="email" autocomplete="email" required /></label>
+              <div class="co-confidence co-field--full">
+                <label class="co-check">
+                  <input type="checkbox" name="proof" data-proof />
+                  <span><b>Send me a free digital proof first</b><small>See your image, size and border before we print. Dates assume you approve within a day.</small></span>
+                </label>
+                <label class="co-check">
+                  <input type="checkbox" name="framing" data-framing />
+                  <span><b>Quote me for framing too</b><small>We frame in the same studio, so the print never has to be rolled up. We'll send a framing quote separately; this order is for the print.</small></span>
+                </label>
+              </div>
+              <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
+            </div>
+            {turnstileSiteKey && <div class="cf-turnstile co-turnstile" data-sitekey={turnstileSiteKey}></div>}
+          </section>
+
+          <aside class="co-summary" data-summary aria-live="polite">
+            <div class="co-summary__lines" data-summary-lines></div>
+            <div class="co-summary__total"><span data-total-label>Total</span><b data-total>—</b></div>
+            <p class="co-error" data-pay-error hidden></p>
+            <ul class="co-checked">
+              <li><b>Every file checked by a person.</b> If anything looks off, we'll contact you before we print.</li>
+              <li><b>Archival fine art paper</b>, printed in 12 colours with original Canon inks.</li>
+              <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified, with {printsMade} prints made.</li>
+            </ul>
+            <button type="submit" class="co-pay" data-pay disabled>Continue to secure payment</button>
+            <p class="co-small">You'll pay securely on Stripe. Prices in SGD. <a href={business.googleReviewsUrl} target="_blank" rel="noopener">Rated {rating}</a>.</p>
+          </aside>
+        </div>
+       </div>
+
+        <!-- Live preview of the print -->
+        <aside class="co-preview co-preview--paper" data-preview hidden style="--wall:#e9e5de">
+          <div class="co-preview__stage" data-stage></div>
+          <p class="co-preview__caption" data-caption></p>
+          <p class="co-preview__note">A guide to look and scale; colours on screen vary.</p>
+          <div class="co-dock" data-dock hidden>
+            <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
+            <button type="button" class="co-dock__btn" data-go-checkout>Continue to checkout</button>
+          </div>
+          <p class="co-dock__help" data-dock-help hidden>Questions about your print? <a href={business.whatsappLink} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" set:html={waIcon} /> Chat with us on WhatsApp</a></p>
+        </aside>
+        <div class="co-mbar" data-mbar hidden>
+          <div><span data-mbar-label>Total</span><b data-mbar-total>—</b></div>
+          <a class="co-wa-mini" href={business.whatsappLink} target="_blank" rel="noopener" aria-label="Questions? WhatsApp us"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" set:html={waIcon} /></a>
+          <button type="button" data-go-checkout>Continue</button>
+        </div>
+      </form>
+    </div>
+  </section>
+  {turnstileSiteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+</BaseLayout>
+
+<script>
+  import "../../scripts/paper-order-client";
+</script>

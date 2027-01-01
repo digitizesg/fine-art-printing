@@ -117,10 +117,11 @@ export const POST: APIRoute = async ({ request }) => {
   const shippingAddress = extractShippingAddress(fullSession);
   const deliveryMethod = (fullSession.metadata?.delivery as "self" | "local") ?? "self";
   const metaKind = fullSession.metadata?.kind;
-  const kind: "shop" | "custom_payment" | "valuation" | "canvas_print" =
+  const kind: "shop" | "custom_payment" | "valuation" | "canvas_print" | "paper_print" =
     metaKind === "custom_payment" ? "custom_payment"
     : metaKind === "valuation" ? "valuation"
     : metaKind === "canvas_print" ? "canvas_print"
+    : metaKind === "paper_print" ? "paper_print"
     : "shop";
 
   const paymentIntentId =
@@ -322,7 +323,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Uploaded-image canvas orders: give the studio a download link to the file.
   let studioCtx: OrderEmailContext = ctx;
-  if (kind === "canvas_print") {
+  if (kind === "canvas_print" || kind === "paper_print") {
     const files: NonNullable<OrderEmailContext["files"]> = [];
     let customerNotes: string | null = null;
     for (const li of (existing?.line_items as any[] | undefined) ?? []) {
@@ -345,7 +346,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     studioCtx = { ...ctx, files, customerNotes, customerPhone };
   }
-  if (kind === "canvas_print") {
+  if (kind === "canvas_print" || kind === "paper_print") {
     // Dates as the order page showed them, counted from when checkout began.
     const md = fullSession.metadata ?? {};
     const speed = normaliseSpeed(md.speed);

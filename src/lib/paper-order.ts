@@ -1,0 +1,160 @@
+/**
+ * Upload-your-image paper prints (/print-on-paper/order): configuration,
+ * price and description. Shared by the order page (live price), the
+ * checkout API (the price charged) and the admin.
+ *
+ * Pricing is the paper calculator's (src/data/pricing/paper.ts, the V6
+ * formula), applied to the whole sheet: the image plus any white border.
+ * Each print is charged in whole dollars; the S$30 minimum job charge
+ * applies once per order. Uploads, resolution bands, sizes, production
+ * speed, proofs and delivery are the canvas flow's (src/lib/canvas-order.ts):
+ * paper prints go out rolled in a tube, so they follow the rolled-canvas
+ * delivery rules.
+ */
+import { PAPER_PRICING, quotePaperPrint, type PaperFamily } from "../data/pricing/paper";
+import {
+  COURIER_MAX_ROLL_CM,
+  DELIVERY_COURIER_SGD,
+  DELIVERY_OVERSIZED_SGD,
+  DELIVERY_SCHEDULED_SGD,
+  MAX_CART_ITEMS,
+  MAX_QUANTITY,
+  SCHEDULED_MAX_LONG_CM,
+  SCHEDULED_MAX_SHORT_CM,
+  SPEEDS,
+  normaliseDelivery,
+  type Delivery,
+  type DeliveryQuote,
+  type Speed,
+} from "./canvas-order";
+
+/** White border choices (cm on every side). 0 = no border. */
+export const BORDER_PRESETS_CM = [0, 2, 3, 5] as const;
+export const BORDER_CUSTOM_MIN_CM = 1;
+export const BORDER_CUSTOM_MAX_CM = 15;
+export const MIN_IMAGE_CM = 10;
+
+export interface PaperOrderConfig {
+  /** Image size (what the picture covers), cm. */
+  widthCm: number;
+  heightCm: number;
+  /** White border on every side, cm. */
+  borderCm: number;
+  quantity: number;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/** Border in cm, kept to what we offer (0, or 1 to 15 cm to 0.1 cm). */
+export function cleanBorderCm(v: unknown): number {
+  const n = round1(Number(v) || 0);
+  if (n <= 0) return 0;
+  return Math.min(BORDER_CUSTOM_MAX_CM, Math.max(BORDER_CUSTOM_MIN_CM, n));
+}
+
+/** The sheet we print and trim: the image plus its border on every side. */
+export function sheetSizeCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">) {
+  const b = cleanBorderCm(cfg.borderCm);
+  return { widthCm: round1(cfg.widthCm + 2 * b), heightCm: round1(cfg.heightCm + 2 * b) };
+}
+
+/** Largest image (short and long side) that fits on this paper with this border. */
+export function imageLimitsCm(paper: Pick<PaperFamily, "maxPrintWidthCm" | "maxPrintLengthCm">, borderCm: number) {
+  const b = 2 * cleanBorderCm(borderCm);
+  return { short: paper.maxPrintWidthCm - b, long: paper.maxPrintLengthCm - b };
+}
+
+/** Delivery for paper: always rolled in a tube, so the sheet's short side decides courier. */
+export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">[]): DeliveryQuote {
+  if (!cfgs.length) return { longCm: 0, shortCm: 0, courierSGD: DELIVERY_COURIER_SGD, scheduledSGD: DELIVERY_SCHEDULED_SGD, oversized: false };
+  const sheets = cfgs.map(sheetSizeCm);
+  const longCm = Math.max(...sheets.map((s) => Math.max(s.widthCm, s.heightCm)));
+  const shortCm = Math.max(...sheets.map((s) => Math.min(s.widthCm, s.heightCm)));
+  const oversized = longCm > SCHEDULED_MAX_LONG_CM || shortCm > SCHEDULED_MAX_SHORT_CM;
+  return {
+    longCm,
+    shortCm,
+    courierSGD: shortCm <= COURIER_MAX_ROLL_CM ? DELIVERY_COURIER_SGD : null,
+    scheduledSGD: oversized ? DELIVERY_OVERSIZED_SGD : DELIVERY_SCHEDULED_SGD,
+    oversized,
+  };
+}
+
+export type PaperLinePrice =
+  | { ok: true; unitSGD: number; subtotalSGD: number; lines: { label: string; amount: number }[] }
+  | { ok: false; message: string };
+
+/** One image: its price per print (whole dollars) and for its quantity. The order minimum is applied in pricePaperCart. */
+export function pricePaperLine(cfg: PaperOrderConfig, paper: PaperFamily): PaperLinePrice {
+  if (!(cfg.widthCm >= MIN_IMAGE_CM && cfg.heightCm >= MIN_IMAGE_CM)) {
+    return { ok: false, message: `The smallest print is ${MIN_IMAGE_CM} cm on each side.` };
+  }
+  const sheet = sheetSizeCm(cfg);
+  const q = quotePaperPrint({ paper, widthCm: sheet.widthCm, heightCm: sheet.heightCm, quantity: 1 });
+  if (!q.ok) {
+    return {
+      ok: false,
+      message: cleanBorderCm(cfg.borderCm)
+        ? `${paper.name} prints up to ${Math.round(paper.maxPrintWidthCm)} cm wide, border included. Pick a smaller size or border.`
+        : q.message,
+    };
+  }
+  const quantity = Math.max(1, Math.min(MAX_QUANTITY, Math.floor(cfg.quantity) || 1));
+  return { ok: true, unitSGD: q.perPrintCharged, subtotalSGD: q.perPrintCharged * quantity, lines: q.perPrintLines };
+}
+
+export interface PaperCartLine {
+  cfg: PaperOrderConfig;
+  paper: PaperFamily;
+}
+
+export type PaperCartPrice =
+  | {
+      ok: true;
+      lineSGD: number[];
+      /** Added so the prints reach the S$30 minimum job charge, or 0. */
+      minimumTopUpSGD: number;
+      /** Prints plus any minimum top-up. */
+      itemsSGD: number;
+      expressSGD: number;
+      deliverySGD: number;
+      totalSGD: number;
+      delivery: DeliveryQuote;
+    }
+  | { ok: false; message: string; index?: number };
+
+/** Price a whole order: every image, the minimum job charge, express and one delivery charge. */
+export function pricePaperCart(lines: PaperCartLine[], delivery: Delivery, speed: Speed): PaperCartPrice {
+  if (!lines.length) return { ok: false, message: "Add an image to your order." };
+  if (lines.length > MAX_CART_ITEMS) return { ok: false, message: `Up to ${MAX_CART_ITEMS} images per order, please.` };
+  const lineSGD: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const p = pricePaperLine(lines[i]!.cfg, lines[i]!.paper);
+    if (!p.ok) return { ok: false, message: p.message, index: i };
+    lineSGD.push(p.subtotalSGD);
+  }
+  const prints = lineSGD.reduce((a, b) => a + b, 0);
+  const minimumTopUpSGD = Math.max(0, PAPER_PRICING.minJobSell - prints);
+  const itemsSGD = prints + minimumTopUpSGD;
+  const expressSGD = Math.ceil((itemsSGD * SPEEDS[speed].pct) / 100);
+  const dq = paperDeliveryQuote(lines.map((l) => l.cfg));
+  const d = normaliseDelivery(delivery);
+  if (d === "courier" && speed !== "standard") return { ok: false, message: "Express orders can't go by courier. Please pick scheduled delivery or collection." };
+  if (d === "courier" && dq.courierSGD == null) return { ok: false, message: "Your order is too large to courier. Please pick scheduled delivery or collection." };
+  const deliverySGD = d === "courier" ? dq.courierSGD! : d === "scheduled" ? dq.scheduledSGD : 0;
+  return { ok: true, lineSGD, minimumTopUpSGD, itemsSGD, expressSGD, deliverySGD, totalSGD: itemsSGD + expressSGD + deliverySGD, delivery: dq };
+}
+
+/** "No border" or "3 cm white border (46 × 36 cm sheet)". */
+export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm">): string {
+  const b = cleanBorderCm(cfg.borderCm);
+  if (!b) return "No border";
+  const s = sheetSizeCm(cfg);
+  return `${fmtCm(b)} cm white border (${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm sheet)`;
+}
+
+/** One-line description for Stripe, emails and the admin order page. */
+export function describePaperOrder(cfg: PaperOrderConfig, paperName: string, ppi: number): string {
+  return [`${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`, paperName, borderText(cfg), `${Math.round(ppi)} PPI`].join(" · ");
+}

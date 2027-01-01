@@ -6,7 +6,7 @@ import { STAGE_FILTERS, STAGE_LABEL, isStage, type Stage } from "../../../lib/or
 
 type View = "orders" | "payments" | "valuations";
 const VIEWS: { key: View; label: string; kinds: string[] }[] = [
-  { key: "orders", label: "Orders", kinds: ["canvas_print", "shop"] },
+  { key: "orders", label: "Orders", kinds: ["canvas_print", "paper_print", "shop"] },
   { key: "payments", label: "Payments", kinds: ["custom_payment"] },
   { key: "valuations", label: "Valuations", kinds: ["valuation"] },
 ];
@@ -91,7 +91,7 @@ function fmtDate(s: string | null) {
 }
 function canvasInfo(items: any, deliveryMethod: string | null, deliverySGD: number) {
   const list = Array.isArray(items) ? items : [];
-  const cfg = list.find((l) => l?.substrate === "canvas")?.config ?? {};
+  const cfg = list.find((l) => l?.substrate === "canvas" || l?.substrate === "paper")?.config ?? {};
   const express = cfg.speed ? cfg.speed !== "standard" : list.some((l) => l?.kind === "service" && /^Express/.test(l?.artworkTitle ?? ""));
   const opt = cfg.deliveryOption ?? (deliveryMethod !== "local" ? "self" : deliverySGD <= 20 ? "courier" : "scheduled");
   return { express, delivery: opt === "courier" ? "Courier" : opt === "scheduled" ? "Scheduled" : "Self-collect" };
@@ -161,7 +161,7 @@ function lineCount(items: any): number {
       </div>
       {rows.map((row) => {
         const date = row.paid_at ?? row.created_at;
-        const cv = row.kind === "canvas_print" ? canvasInfo(row.line_items, row.delivery_method, Number(row.delivery_sgd) || 0) : null;
+        const cv = row.kind === "canvas_print" || row.kind === "paper_print" ? canvasInfo(row.line_items, row.delivery_method, Number(row.delivery_sgd) || 0) : null;
         return (
           <a class="admin-list__row" href={`/admin/orders/${row.id}`} style="grid-template-columns:140px 1.4fr 2fr 70px 1fr 1fr 1fr;">
             <span class="admin-list__cell admin-list__cell--mono"><strong style="font-family:inherit;">{row.reference}</strong></span>
@@ -188,6 +188,9 @@ function lineCount(items: any): number {
               </span>
               {row.kind === "canvas_print" && (
                 <span class="admin-list__pill admin-list__pill--featured" >Canvas upload</span>
+              )}
+              {row.kind === "paper_print" && (
+                <span class="admin-list__pill admin-list__pill--featured" >Paper upload</span>
               )}
               {row.kind === "shop" && (
                 <span class="admin-list__pill admin-list__pill--featured" >Shop</span>

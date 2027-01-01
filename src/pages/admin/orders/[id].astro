@@ -124,7 +124,7 @@ const lineItems: LineItem[] = Array.isArray(row.line_items) ? row.line_items : [
 const stagesReady = row.stage !== undefined;
 const stage: Stage = isStage(row.stage) ? row.stage : "new";
 const history = parseHistory(row.stage_history).slice().reverse();
-const showStages = (row.kind === "canvas_print" || row.kind === "shop") && row.status === "paid";
+const showStages = (row.kind === "canvas_print" || row.kind === "paper_print" || row.kind === "shop") && row.status === "paid";
 const backHref = row.kind === "custom_payment" ? "/admin/orders?view=payments" : row.kind === "valuation" ? "/admin/orders?view=valuations" : "/admin/orders";
 const shipping = row.shipping_address as ShippingAddr;
 
@@ -158,12 +158,14 @@ const dashPrefix = stripeKey.startsWith("sk_live_")
 type Spec = [string, string];
 type Job = { li: LineItem; n: number; downloadUrl: string | null; previewUrl: string | null; fileDetail: string; specs: Spec[]; edgeHex: string | null };
 const jobs: Job[] = [];
-const isCanvas = row.kind === "canvas_print";
+// Uploaded-image orders (canvas or paper): each image is a job card with its file.
+const isCanvas = row.kind === "canvas_print" || row.kind === "paper_print";
+const isPaper = row.kind === "paper_print";
 const cm = (v: number) => `${Math.round(v * 10) / 10}`;
 if (isCanvas) {
   const admin = createSupabaseAdminClient();
   const bucket = admin?.storage.from("print-uploads");
-  const canvasLines = lineItems.filter((li) => li.kind !== "service" && li.substrate === "canvas");
+  const canvasLines = lineItems.filter((li) => li.kind !== "service" && (li.substrate === "canvas" || li.substrate === "paper"));
   for (const [i, li] of canvasLines.entries()) {
     const c = (li.config ?? {}) as Record<string, any>;
     const [dl, pv] = li.upload?.filePath
@@ -177,6 +179,14 @@ if (isCanvas) {
     const printed = printedSizeCm({ widthCm: w, heightCm: h, finishing: finishing ?? "1in", rollFor: (c.rollFor ?? null) as RollFor | null, rollCustomCm: c.rollCustomCm ?? null, fileWrapCm: c.fileWrapCm ?? 0 });
     const specs: Spec[] = [];
     specs.push(["Image size", `${cm(w)} × ${cm(h)} cm`]);
+    if (li.substrate === "paper") {
+      const b = Number(c.borderCm) || 0;
+      specs.push(["Border", b ? `${cm(b)} cm white, each side` : "None (trim to image)"]);
+      if (b && c.sheetSizeCm) specs.push(["Print sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm`]);
+      specs.push(["Paper", c.paperName ?? "—"]);
+      if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);
+      if (c.framingQuote) specs.push(["Framing", "Customer wants a framing quote"]);
+    } else {
     if (c.fileWrapCm) specs.push(["Sides", `Already in the file: ${c.fileWrapCm} cm each side (print as supplied)`]);
     if (printed.widthCm !== w || printed.heightCm !== h) specs.push(["Print sheet", `${cm(printed.widthCm)} × ${cm(printed.heightCm)} cm (extra canvas for stretching)`]);
     if (c.framedSizeCm) specs.push(["Framed size", `${cm(c.framedSizeCm.widthCm)} × ${cm(c.framedSizeCm.heightCm)} cm overall`]);
@@ -188,6 +198,7 @@ if (isCanvas) {
     }
     if (c.wrap) specs.push(["Edges", WRAP_LABEL[c.wrap as WrapStyle] ?? c.wrap]);
     if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);
+    }
     jobs.push({
       li, n: i + 1,
       downloadUrl: dl?.data?.signedUrl ?? null,
@@ -413,7 +424,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
               </div>
               <div class="order-card__body">
                 <div class="order-card__head">
-                  <span class="order-line__title">{jobs.length > 1 ? `Image ${j.n} of ${jobs.length}` : "Canvas print"}</span>
+                  <span class="order-line__title">{jobs.length > 1 ? `Image ${j.n} of ${jobs.length}` : isPaper ? "Paper print" : "Canvas print"}</span>
                   <span class="order-card__price">
                     <span class="order-line__qty">× {j.li.quantity}</span>
                     <span class="order-line__price">{fmtSGD(j.li.unitPriceSGD * j.li.quantity)}</span>
