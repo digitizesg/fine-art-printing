@@ -100,12 +100,18 @@ const icons: Record<string, string> = {
        <div class="co">
         <!-- 1. Upload -->
         <section class="co-step">
-          <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Your image</span></h2>
+          <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Start here: upload your image</span></h2>
           <label class="co-drop" data-drop>
             <input type="file" accept="image/jpeg,image/png" hidden data-file />
-            <span class="co-drop__main">Drop your image here, or <u>choose a file</u></span>
-            <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file.</span>
+            <svg class="co-drop__icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5v3.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
+            <span class="co-drop__btn">Choose your image</span>
+            <span class="co-drop__main">or drag and drop it here</span>
+            <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
           </label>
+          <p class="co-private" data-private>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+            <span><b>Your files are kept strictly confidential.</b> They're stored privately, used only to produce your order, and never shared or used for anything else. If you don't go ahead with an order, your upload is deleted automatically.</span>
+          </p>
           <button type="button" class="co-link co-back" data-cancel-add hidden>← Back to your order</button>
           <div class="co-file" data-file-card hidden>
             <img data-thumb alt="" />
@@ -700,6 +706,7 @@ const icons: Record<string, string> = {
     renderUploadStatus(it);
     renderPhotoSwatches(it);
     drop.hidden = true;
+    $("[data-private]").hidden = true;
     $("[data-cancel-add]").hidden = true;
     fileCard.hidden = false;
     after.hidden = false;
@@ -719,6 +726,7 @@ const icons: Record<string, string> = {
     fileInput.value = "";
     showFileError("");
     drop.hidden = false;
+    $("[data-private]").hidden = false;
     fileCard.hidden = true;
     after.hidden = true;
     $("[data-ownwrap-row]").hidden = true;
@@ -1042,7 +1050,7 @@ const icons: Record<string, string> = {
   function renderOrder() {
     $("[data-order-steps]").hidden = !items.length;
     $("[data-item-label]").textContent =
-      items.length > 1 || (!cur && items.length) ? `Image ${cur ? items.indexOf(cur) + 1 : items.length + 1}` : "Your image";
+      items.length > 1 || (!cur && items.length) ? `Image ${cur ? items.indexOf(cur) + 1 : items.length + 1}` : cur ? "Your image" : "Start here: upload your image";
     const addBtn = $<HTMLButtonElement>("[data-add]");
     addBtn.hidden = items.length >= MAX_CART_ITEMS || !cur;
     $("[data-add-help]").hidden = addBtn.hidden || items.length > 1;
@@ -1732,6 +1740,16 @@ const icons: Record<string, string> = {
 </script>
 
 <style is:global>
+  .co-step .co-drop { padding: 38px 20px 34px; gap: 8px; }
+  .co-drop__icon { color: var(--color-petrol); margin-bottom: 2px; }
+  .co-drop__btn { display: inline-block; padding: 12px 26px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 16px; font-weight: 600; }
+  .co-drop:hover .co-drop__btn { background: var(--color-petrol); }
+  .co-step .co-drop__main { font-size: 15.5px; color: var(--color-muted); }
+  .co-step .co-drop__sub { max-width: 440px; font-size: 13.5px; line-height: 1.5; }
+  .co-private { display: flex; gap: 10px; align-items: flex-start; margin: 14px 2px 0; font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
+  .co-private svg { flex: none; margin-top: 2px; color: #1e6b3a; }
+  .co-private b { color: var(--color-ink); }
+  .co-private[hidden] { display: none; }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
