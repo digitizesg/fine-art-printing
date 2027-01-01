@@ -540,12 +540,13 @@ const floatFramesJson = JSON.stringify(
           <div class="quote-result__label">Total</div>
           <div class="quote-result__amount">${formatSGDWhole(p.totalSGD)}</div>
         </div>
-        <p class="quote-result__note">Varnish, wire and hooks included. Standard production is 3 to 5 working days; express is available when you order.</p>
+        <p class="quote-result__note">${finishing === "rolled" ? "Varnish included; supplied rolled in a tube." : "Varnish, wire and hooks included, ready to hang."} Production takes 3 to 5 working days as standard (express available when you order)${delivery === "courier" ? "; courier delivery usually arrives within 2 working days after that" : delivery === "scheduled" ? "; we then arrange a delivery date with you" : ""}.</p>
       </div>`;
 
     actions.hidden = false;
     const q = new URLSearchParams({ finish: finishing, canvas: canvas.id, size: `${Math.round(widthCm * 10) / 10}x${Math.round(heightCm * 10) / 10}` });
     if (frame) q.set("frame", frame.id);
+    if (delivery !== "self") q.set("delivery", delivery);
     actions.querySelector<HTMLAnchorElement>("[data-canvas-quote-order]")!.href = `/canvas-printing/order?${q}`;
     const message = buildMessage({ ...state, delivery: delivery as FormState["delivery"] }, formatSGDWhole(p.totalSGD));
     actions.querySelector<HTMLAnchorElement>("[data-canvas-quote-wa]")!.href = `${business.whatsappLink}?text=${encodeURIComponent(message)}`;

@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import {
   featuredFor,
+  listExamples,
   detailLabelFor,
   SERVICE_LABELS,
   type Service,
@@ -18,6 +19,13 @@ interface Props {
   eyebrow?: string;
   /** Max number of examples to surface. */
   limit?: number;
+  /** Include non-featured examples of this service too (featured first). */
+  all?: boolean;
+  /**
+   * Canvas printing: an "Order something similar" link per example, built
+   * only from what's recorded on it (canvas, stretching depth, float frame).
+   */
+  orderSimilar?: boolean;
 }
 
 const {
@@ -25,9 +33,27 @@ const {
   heading = "See it in our work",
   eyebrow = "Examples",
   limit = 6,
+  all = false,
+  orderSimilar = false,
 } = Astro.props;
 
-const examples = await featuredFor(service, limit);
+const examples = all
+  ? (await listExamples())
+      .filter((e) => e.service === service)
+      .sort((a, b) => Number(b.featured) - Number(a.featured))
+      .slice(0, limit)
+  : await featuredFor(service, limit);
+
+function similarHref(ex: (typeof examples)[number]): string | null {
+  if (!orderSimilar) return null;
+  const q = new URLSearchParams();
+  if (ex.canvasId) q.set("canvas", ex.canvasId);
+  if (ex.floatFrameId) {
+    q.set("finish", "float");
+    q.set("frame", ex.floatFrameId);
+  } else if (ex.stretchingDepth) q.set("finish", ex.stretchingDepth);
+  return q.toString() ? `/canvas-printing/order?${q}` : null;
+}
 const floatFrames = await listFloatFrames();
 const canvases = await listCanvases();
 const papers = await listPapers();
@@ -68,6 +94,9 @@ const papers = await listPapers();
               />
               {detail && (
                 <span class="featured-examples__caption">{detail}</span>
+              )}
+              {similarHref(ex) && (
+                <a class="featured-examples__similar" href={similarHref(ex)!} data-similar>Order something similar <span aria-hidden="true">→</span></a>
               )}
             </li>
           );
@@ -173,6 +202,21 @@ const papers = await listPapers();
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
 
+  .featured-examples__similar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--color-petrol);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  }
+  .featured-examples__similar:hover { background: #fff; text-decoration: underline; }
+
   .featured-examples__note {
     margin: 24px 0 0;
     max-width: 60ch;
@@ -182,3 +226,14 @@ const papers = await listPapers();
     font-style: italic;
   }
 </style>
+
+<script>
+  // "Order something similar" sits on a tile that opens the lightbox: follow the link instead.
+  document.querySelectorAll<HTMLAnchorElement>("[data-similar]").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const w = window as unknown as { dataLayer?: unknown[] };
+      (w.dataLayer ||= []).push({ event: "canvas_landing_cta", cta: "example-similar" });
+    }),
+  );
+</script>

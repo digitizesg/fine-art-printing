@@ -11,6 +11,11 @@ import { business } from "../data/business";
 // and refresh on every deploy via scripts/refresh-reviews.mjs. The card
 // grid shows the 5-star reviews returned by the Google Places API on the
 // most recent deploy.
+interface Props {
+  /** Replace the intro line under the heading. */
+  intro?: string;
+}
+const { intro } = Astro.props;
 const { rating, userRatingsTotal, reviews } = reviewsData;
 const cardsToShow = reviews.filter((r) => r.rating === 5).slice(0, 5);
 ---
@@ -26,8 +31,7 @@ const cardsToShow = reviews.filter((r) => r.rating === 5).slice(0, 5);
         Real reviews. From real customers.
       </DisplayHeading>
       <p class="mt-4 text-[16px] leading-relaxed text-subtle">
-        These reviews are pulled live from Google. We capture reviews
-        the slow and genuine way, not 50 uploaded in the same week.
+        {intro ?? "These reviews are pulled live from Google. We capture reviews the slow and genuine way, not 50 uploaded in the same week."}
       </p>
       <p class="mt-5 flex flex-wrap items-center gap-3 text-[16px] text-ink">
         <Stars rating={rating} size={30} ariaHidden />

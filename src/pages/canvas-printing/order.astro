@@ -119,6 +119,7 @@ const icons: Record<string, string> = {
               <button type="button" class="co-link" data-resume-new>Start a new order</button>
             </div>
           </div>
+          <p class="co-preset-banner" data-preset-banner hidden></p>
           <h2 class="co-step__title"><span class="co-step__n">1</span> <span data-item-label>Start here: upload your image</span></h2>
           <label class="co-drop" data-drop>
             <input type="file" accept="image/jpeg,image/png" class="co-vh" data-file aria-label="Choose your image to upload" />
@@ -538,8 +539,40 @@ const icons: Record<string, string> = {
     uploadedAt?: number;
   };
   /** Funnel events for /admin/insights (Vercel Analytics). Never personal details, file names or images. */
+  /**
+   * GA4 (through GTM's dataLayer) for the funnel steps that matter. Only
+   * option names, sizes and values: never file names, images or personal
+   * details. The purchase itself is sent once from /checkout/success.
+   */
+  const GA4_EVENTS: Record<string, string> = {
+    viewed: "canvas_configurator_view",
+    "order link": "canvas_configurator_link",
+    "sample mode": "canvas_sample_started",
+    "upload started": "canvas_upload_started",
+    "upload completed": "canvas_image_uploaded",
+    "size selected": "canvas_option_selected",
+    "canvas selected": "canvas_option_selected",
+    "finishing selected": "canvas_option_selected",
+    "frame selected": "canvas_option_selected",
+    "delivery selected": "canvas_option_selected",
+    "speed selected": "canvas_option_selected",
+    "additional image added": "canvas_image_added",
+    "checkout started": "begin_checkout",
+  };
   const track = (name: string, data: Record<string, string | number> = {}) => {
     try { (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.(`Canvas order: ${name}`, data); } catch {}
+    const ev = GA4_EVENTS[name];
+    if (!ev) return;
+    try {
+      const w = window as unknown as { dataLayer?: unknown[] };
+      w.dataLayer ||= [];
+      if (ev === "begin_checkout") {
+        w.dataLayer.push({ ecommerce: null });
+        w.dataLayer.push({ event: ev, ecommerce: { currency: "SGD", value: Number(data.value) || 0 }, ...data });
+      } else {
+        w.dataLayer.push({ event: ev, option: ev === "canvas_option_selected" ? name.replace(" selected", "") : undefined, ...data });
+      }
+    } catch {}
   };
   track("viewed");
   let summaryInView = false;
@@ -772,6 +805,7 @@ const icons: Record<string, string> = {
 
   /** Put an image into the form: its file, its choices (or sensible ones for a new image), its preview. */
   function showItem(it: Item) {
+    $("[data-preset-banner]").hidden = true;
     file = it.file;
     pxW = it.pxW;
     pxH = it.pxH;
@@ -2074,6 +2108,26 @@ const icons: Record<string, string> = {
   const sizeMatch = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(params.get("size") ?? "");
   let presetSize: { w: number; h: number } | null =
     sizeMatch && Number(sizeMatch[1]) >= 10 && Number(sizeMatch[2]) >= 10 ? { w: Number(sizeMatch[1]), h: Number(sizeMatch[2]) } : null;
+  const presetDelivery = params.get("delivery");
+  if (presetDelivery && ["self", "courier", "scheduled"].includes(presetDelivery)) check("delivery", presetDelivery);
+  // Confirm what the link chose, until the first image is added (the choices then show in the form).
+  {
+    const bits: string[] = [];
+    if (sizeMatch && presetSize) bits.push(`${fmtCm(presetSize.w)} × ${fmtCm(presetSize.h)} cm`);
+    const cv = data.canvases.find((c) => c.id === presetCanvas);
+    if (cv) bits.push(cv.name);
+    if (presetFinish && ["rolled", "1in", "1.5in", "float"].includes(presetFinish)) {
+      const fr = data.frames.find((f) => f.id === presetFrame);
+      bits.push(presetFinish === "float" ? `float frame${fr ? `, ${fr.label}` : ""}` : finishingName(presetFinish));
+    }
+    if (presetDelivery === "courier") bits.push("courier delivery");
+    if (presetDelivery === "scheduled") bits.push("scheduled delivery");
+    if (bits.length && params.get("sample") !== "1") {
+      const b = $("[data-preset-banner]");
+      b.textContent = `Your choices are ready: ${bits.join(" · ")}. Add your image and we'll keep them; you can change anything.`;
+      b.hidden = false;
+    }
+  }
   if (params.toString()) track("order link", { finish: presetFinish ?? "", canvas: presetCanvas ?? "", size: params.get("size") ?? "" });
 
   const waiting = readDraft();
@@ -2546,6 +2600,7 @@ const icons: Record<string, string> = {
   .co-custom label { display: grid; gap: 4px; font-size: 14px; color: var(--color-subtle); }
   .co-custom input { width: 120px; }
   .co-custom__x { padding-bottom: 10px; color: var(--color-subtle); }
+  .co-preset-banner { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--color-selected-bg); border: 1px solid color-mix(in srgb, var(--color-selected) 35%, transparent); font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
   .co-preset-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #f3f0e9; font-size: 14px; line-height: 1.5; color: var(--color-subtle); }
   .co-ppi { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--color-muted); }
   .co-ppi--great b { color: #1e6b3a; }

@@ -29,6 +29,8 @@ import {
   DELIVERY_SCHEDULED_SGD,
   DELIVERY_OVERSIZED_SGD,
   COURIER_MAX_LONG_CM,
+  GOOD_PPI,
+  maxLongEdgeCm,
   type Finishing,
 } from "../../lib/canvas-order";
 import { Image } from "astro:assets";
@@ -56,6 +58,7 @@ function price(w: number, h: number, finishing: Finishing): number | null {
   const p = priceCanvasOrder({ widthCm: w, heightCm: h, finishing, wrap: "mirror", quantity: 1, delivery: "self" }, value, null);
   return p.ok ? p.unitSGD : null;
 }
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const money = (n: number | null) => (n == null ? "" : `S$${n.toLocaleString("en-SG")}`);
 
 const fromStretched = price(30, 20, "1in");
@@ -63,6 +66,9 @@ const fromRolled = price(30, 20, "rolled");
 const fromFloat = price(30, 20, "float");
 
 const { rating, userRatingsTotal } = reviewsData;
+/** A 12-megapixel phone photo (4000 × 3000 px) at 150 PPI, for the phone FAQ. */
+const phoneLong = Math.floor(maxLongEdgeCm(4000, 3000, GOOD_PPI));
+const phoneShort = Math.floor((phoneLong * 3) / 4);
 const waQuote = `${business.whatsappLink}?text=${encodeURIComponent("Hi Fine Art Printing, I'd like a quote for canvas printing.")}`;
 
 const finishes = [
@@ -124,6 +130,22 @@ const whyChooseUs = [
 ];
 
 const faqs = [
+  {
+    q: "How much does canvas printing cost in Singapore?",
+    a: `With us, a stretched, ready-to-hang canvas starts from ${money(price(30, 20, "1in"))} at 30 × 20 cm. A 60 × 40 cm stretched canvas is ${money(price(60, 40, "1in"))} and 90 × 60 cm is ${money(price(90, 60, "1in"))}, on our value canvas. Float framing adds a wooden frame, and the Hahnemühle canvases cost more for their finer surfaces. The order page shows your exact price as you choose, and collection from our studio is free.`,
+  },
+  {
+    q: "Can I print a mobile phone photograph onto canvas?",
+    a: `Yes, most recent phone photos print well. A 12-megapixel photo (4000 × 3000 pixels) prints sharply up to about ${phoneLong} × ${phoneShort} cm. Use the original photo from your phone's library: copies sent through messaging apps or downloaded from social media are usually compressed and much smaller. Upload it on the order page and it shows how sharp each size will be.`,
+  },
+  {
+    q: "What canvas size should I choose for my living room?",
+    a: `Above a sofa or sideboard, a piece about two-thirds the width of the furniture usually looks best: around 120 to 140 cm wide above a 2 m sofa, or a pair or set of smaller canvases. Leave 15 to 25 cm between the furniture and the canvas. Our free [wall planner](/tools/wall-visualiser) suggests a size for your wall.`,
+  },
+  {
+    q: "What is the difference between canvas prints and framed photographs?",
+    a: `A canvas print is printed on textured canvas, varnished and stretched over a wooden frame, with no glass, so there are no reflections and it's light to hang; a float frame adds a finished edge. A framed photograph is printed on fine art paper and framed behind glass or acrylic, often with a mount, which suits smaller pieces and very fine detail. We do both: see [printing on paper](/print-on-paper) and [custom framing](/custom-framing).`,
+  },
   {
     q: "Can I order canvas prints online?",
     a: `Yes. Upload your image on our order page and it checks the resolution, suggests sizes that print sharply, and shows a live preview and price as you choose your canvas, stretching or frame. You pay securely online and we take it from there. If you'd rather talk it through, WhatsApp us for a quote.`,
@@ -190,13 +212,12 @@ function scale(w: number, h: number) {
   return { W, H: floor, sx, sofaW, sofaH, cx: (W - cw) / 2, cy: top, cw, ch, floor };
 }
 const description =
-  "Canvas printing in Singapore: order online or get a quote. Printed, stretched and float-framed in our Hahnemühle Gold-certified studio, from " +
-  (fromStretched ? money(fromStretched) : "S$77") + " ready to hang.";
+  `Order premium canvas prints online in Singapore from ${fromStretched ? money(fromStretched) : "S$77"}. Custom sizes, Hahnemühle Gold-certified printing, canvas stretching, float framing and local delivery.`;
 ---
 <BaseLayout
-  title="Canvas Printing in Singapore | Fine Art Printing"
+  title="Canvas Printing Singapore | Custom Canvas Prints & Framing"
   description={description}
-  jsonLd={[serviceSchema, faqPageSchema(faqs)]}
+  jsonLd={[serviceSchema, faqPageSchema(faqs.map((f) => ({ ...f, a: f.a.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") })))]}
   noindex
 >
   <!-- 1. Hero -->
@@ -222,10 +243,15 @@ const description =
             <a href={ORDER} class="lp-btn lp-btn--primary" data-lp-cta="hero-order">Order Canvas Prints Online <span aria-hidden="true">→</span></a>
             <a href="#sizes" class="lp-btn lp-btn--ghost" data-lp-cta="hero-sizes">Explore Sizes &amp; Prices</a>
           </div>
+          <p class="mt-3 text-[14.5px] text-muted">
+            No image to hand? <a class="lp-link lp-link--inline" href={`${ORDER}?sample=1`} data-lp-cta="hero-sample">Try the order page with our sample</a>
+          </p>
           <ul class="lp-trust mt-7">
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l2.2 4.6 5 .7-3.6 3.5.9 5L10 13.5 5.5 15.8l.9-5L2.8 7.3l5-.7z" fill="currentColor"/></svg>Hahnemühle Gold-certified studio</li>
-            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10zm0-7.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="currentColor"/></svg>Printed and framed in Singapore</li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" fill="#E7B341"/></svg>Rated {rating.toFixed(1)} from {userRatingsTotal} Google reviews</li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm.8 4v4.2l3 1.8-.8 1.3-3.8-2.3V6z" fill="currentColor"/></svg>Ready in 3–5 working days</li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4C5 4 2 10 2 10s3 6 8 6 8-6 8-6-3-6-8-6zm0 9.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z" fill="currentColor"/></svg>Every image checked by a person</li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10zm0-7.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="currentColor"/></svg>Free collection from our studio</li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6v2H5v4H3zm14 14h-6v-2h4v-4h2z" fill="currentColor"/></svg>Custom sizes available</li>
           </ul>
         </div>
@@ -316,7 +342,8 @@ const description =
                 return (
                   <a class="lp-size" href={s.href} data-lp-cta="size">
                     <svg class="lp-size__scale" viewBox={`0 0 ${d.W} ${d.H}`} aria-hidden="true">
-                      <rect x={d.cx} y={d.cy} width={d.cw} height={d.ch} rx="1" fill="#c9b8a6" stroke="#8c7a66" stroke-width="1" />
+                      <image href="/photos/canvas-order-sample.jpg" x={d.cx} y={d.cy} width={d.cw} height={d.ch} preserveAspectRatio="xMidYMid slice" />
+                      <rect x={d.cx} y={d.cy} width={d.cw} height={d.ch} fill="none" stroke="rgba(0,0,0,.25)" stroke-width="0.8" />
                       <g fill="#ddd6ca">
                         <rect x={d.sx} y={d.floor - d.sofaH} width={d.sofaW} height={d.sofaH - 12} rx="10" />
                         <rect x={d.sx + 6} y={d.floor - 12} width="6" height="12" />
@@ -350,25 +377,37 @@ const description =
         <DisplayHeading level={2} class="mt-3">Order online in three steps.</DisplayHeading>
       </div>
       <ol class="mt-10 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-3">
-        <li class="border-t border-ink/10 pt-5">
-          <span class="font-serif italic text-[15.5px] text-[var(--color-gold-text)]">01</span>
+        <li>
+          <div class="lp-step lp-step--upload" aria-hidden="true">
+            <img src="/photos/canvas-order-sample.jpg" alt="" loading="lazy" width="420" height="600" />
+            <span class="lp-step__chip">✓ Sharp at the sizes we suggest</span>
+          </div>
+          <span class="mt-5 block font-serif italic text-[15.5px] text-[var(--color-gold-text)]">01</span>
           <h3 class="mt-2 font-serif text-[20px] font-medium leading-[1.3] text-ink">Upload your image</h3>
           <p class="mt-3 text-[16px] leading-relaxed text-subtle">
             Upload your photograph or artwork. We check its resolution straight away and suggest sizes that will print sharply.
           </p>
         </li>
-        <li class="border-t border-ink/10 pt-5">
-          <span class="font-serif italic text-[15.5px] text-[var(--color-gold-text)]">02</span>
+        <li>
+          <div class="lp-step" aria-hidden="true">
+            <div class="lp-stretch lp-stretch--step"><div class="lp-stretch__box"><div class="lp-stretch__front"></div><div class="lp-stretch__side"></div></div></div>
+            <span class="lp-step__chip">Stretched 1" · Daguerre Canvas</span>
+          </div>
+          <span class="mt-5 block font-serif italic text-[15.5px] text-[var(--color-gold-text)]">02</span>
           <h3 class="mt-2 font-serif text-[20px] font-medium leading-[1.3] text-ink">Customise your canvas</h3>
           <p class="mt-3 text-[16px] leading-relaxed text-subtle">
-            Choose your size, canvas, stretching or frame. Preview it on a wall and see the price update as you go.
+            Choose your size, canvas, stretching or frame, see it from the front, at an angle and on a wall, and watch the price update as you go.
           </p>
         </li>
-        <li class="border-t border-ink/10 pt-5">
-          <span class="font-serif italic text-[15.5px] text-[var(--color-gold-text)]">03</span>
+        <li>
+          <div class="lp-step" aria-hidden="true">
+            <Image src={heroPhoto} alt="" width={600} widths={[360, 600]} sizes="(min-width: 640px) 340px, calc(100vw - 48px)" quality={70} loading="lazy" class="lp-step__wall" />
+            <span class="lp-step__chip">On your wall, ready to hang</span>
+          </div>
+          <span class="mt-5 block font-serif italic text-[15.5px] text-[var(--color-gold-text)]">03</span>
           <h3 class="mt-2 font-serif text-[20px] font-medium leading-[1.3] text-ink">We print and deliver</h3>
           <p class="mt-3 text-[16px] leading-relaxed text-subtle">
-            We check your file, then print, varnish and finish your canvas in our Singapore studio, ready to collect or delivered in 3 to 5 working days as standard.
+            We check your file, then print, varnish and finish your canvas in our Singapore studio. It's ready in 3 to 5 working days as standard, then collected or delivered.
           </p>
         </li>
       </ol>
@@ -380,7 +419,7 @@ const description =
   </section>
 
   <!-- 5. Real examples -->
-  <FeaturedExamples service="canvas-printing" eyebrow="Recent work" heading="Canvases we've printed." />
+  <FeaturedExamples service="canvas-printing" eyebrow="Recent work" heading="Canvases we've printed." all orderSimilar limit={9} />
 
   <!-- 6. Canvas materials -->
   <section id="canvases" class="border-t border-border-soft bg-white scroll-mt-6">
@@ -502,7 +541,7 @@ const description =
   </section>
 
   <!-- 9. Reviews -->
-  <ReviewSection />
+  <ReviewSection intro="Genuine reviews from customers who have trusted us with their photographs, artworks and printing projects." />
 
   <!-- 10. FAQ -->
   <section class="border-t border-border-soft bg-white">
@@ -527,7 +566,9 @@ const description =
                     </span>
                   </summary>
                   <div class="faq-item__a">
-                    {item.a.split("\n").filter(Boolean).map((line) => <p>{line}</p>)}
+                    {item.a.split("\n").filter(Boolean).map((line) => (
+                      <p set:html={esc(line).replace(/\[([^\]]+)\]\((\/[a-z0-9\-\/]+)\)/g, '<a href="$2" class="underline">$1</a>')} />
+                    ))}
                   </div>
                 </details>
               </li>
@@ -557,11 +598,25 @@ const description =
     </div>
   </section>
 
+  <a href={ORDER} class="lp-sticky" data-lp-sticky data-lp-cta="sticky-order" hidden>Order online <span aria-hidden="true">→</span></a>
+
   <RelatedArticles ids={["print-on-canvas-or-paper", "canvas-wrapping-options", "mirror-wrap-photoshop"]} />
   <VisitSection />
 </BaseLayout>
 
 <script>
+  // Phones: a compact "Order online" button once the page's own order buttons are out of view.
+  // It sits left of the WhatsApp button, never over it.
+  const sticky = document.querySelector<HTMLElement>("[data-lp-sticky]");
+  if (sticky && "IntersectionObserver" in window) {
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+      sticky.hidden = visible.size > 0 || window.scrollY < 300;
+    });
+    document.querySelectorAll(".lp-btn--primary, [data-canvas-quote-order], footer").forEach((el) => io.observe(el));
+  }
+
   // Which landing-page buttons lead to the order page (no personal data).
   document.querySelectorAll<HTMLAnchorElement>("[data-lp-cta]").forEach((a) =>
     a.addEventListener("click", () => {
@@ -581,6 +636,18 @@ const description =
   .lp-link { display: inline-flex; gap: 6px; font-size: 15.5px; font-weight: 600; color: var(--color-petrol); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(26, 53, 80, .3); }
   .lp-link:hover { text-decoration-color: currentColor; }
   .lp-link--quiet { font-weight: 500; color: var(--color-muted); }
+  .lp-link--inline { display: inline; font-size: inherit; }
+
+  .lp-step { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #efeae2; }
+  .lp-step--upload { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #f3efe8 0 12px, #efeae2 12px 24px); outline: 2px dashed rgba(26,53,80,.25); outline-offset: -10px; }
+  .lp-step--upload img { position: absolute; top: 12%; left: 50%; height: 76%; width: auto; aspect-ratio: 7 / 10; transform: translateX(-50%); object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .lp-stretch--step .lp-stretch__box { width: 36%; }
+  .lp-step__wall { width: 100%; height: 100%; object-fit: cover; object-position: 60% 45%; }
+  .lp-step__chip { position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.94); font-size: 13px; font-weight: 600; color: var(--color-ink); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+  .lp-sticky { position: fixed; left: 16px; bottom: 16px; right: 92px; z-index: 40; display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 999px; background: var(--color-petrol); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .lp-sticky[hidden] { display: none; }
+  @media (min-width: 768px) { .lp-sticky { display: none !important; } }
 
   .lp-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; font-size: 14.5px; color: var(--color-subtle); }
   .lp-trust li { display: flex; align-items: center; gap: 8px; }

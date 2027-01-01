@@ -729,10 +729,15 @@ const lookup = canvases.reduce<Record<string, { brand: string; shortName: string
             <p class="canvas-recommender__pick-name">${meta?.shortName ?? pick.canvasId}</p>
             <p class="canvas-recommender__pick-reason">${pick.reason}</p>
           </div>
-          <button type="button" class="canvas-recommender__pick-cta">See in detail →</button>
+          ${
+            // Pages without the canvas tabs (the new landing page) go straight to ordering on it.
+            document.querySelector("[data-paper-showcase]")
+              ? `<button type="button" class="canvas-recommender__pick-cta">See in detail →</button>`
+              : `<a class="canvas-recommender__pick-cta" href="/canvas-printing/order?canvas=${encodeURIComponent(pick.canvasId)}&finish=1in">Order on this canvas →</a>`
+          }
         `;
-        const cta = li.querySelector<HTMLButtonElement>(".canvas-recommender__pick-cta")!;
-        cta.addEventListener("click", () => jumpToCanvas(pick.canvasId));
+        const cta = li.querySelector<HTMLElement>("button.canvas-recommender__pick-cta");
+        cta?.addEventListener("click", () => jumpToCanvas(pick.canvasId));
         listEl.appendChild(li);
       });
     }
