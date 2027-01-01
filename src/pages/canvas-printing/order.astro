@@ -1041,8 +1041,8 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       x.fillRect(fx - d, fy + H, W + 2 * d, d);
       x.fillRect(fx - d, fy, d, H);
       x.fillRect(fx + W, fy, d, H);
-      x.fillStyle = "#ece8df";
-      for (const [cx, cy] of [[fx - d, fy - d], [fx + W, fy - d], [fx - d, fy + H], [fx + W, fy + H]] as const) x.fillRect(cx, cy, d, d);
+      // The corners fold away behind the canvas: cut them out so the wall shows through.
+      for (const [cx, cy] of [[fx - d, fy - d], [fx + W, fy - d], [fx - d, fy + H], [fx + W, fy + H]] as const) x.clearRect(cx, cy, d, d);
       x.setLineDash([6, 5]);
       x.lineWidth = 1.5;
       x.strokeStyle = "rgba(255,255,255,.95)";
