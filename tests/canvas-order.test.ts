@@ -169,9 +169,9 @@ describe("delivery tiers (artframing.com.sg rates)", () => {
     expect(q(100, 150, "rolled").courierSGD).toBe(20);
     expect(q(120, 150, "rolled").courierSGD).toBeNull();
   });
-  it("scheduled is $50 up to 230 × 120 cm, then $80", () => {
+  it("scheduled is $50 up to 230 × 120 cm, then $90", () => {
     expect(q(120, 230, "1in").scheduledSGD).toBe(50);
-    expect(q(121, 200, "1in").scheduledSGD).toBe(80);
+    expect(q(121, 200, "1in").scheduledSGD).toBe(90);
     expect(q(100, 231, "1in").oversized).toBe(true);
   });
   it("prices the chosen option and refuses courier when too big", () => {

@@ -150,7 +150,7 @@ export type Delivery = "self" | "courier" | "scheduled" | "local";
 /* Delivery rates, the same as artframing.com.sg/rates: charged once per order, by the largest piece. */
 export const DELIVERY_COURIER_SGD = 20;
 export const DELIVERY_SCHEDULED_SGD = 50;
-export const DELIVERY_OVERSIZED_SGD = 80;
+export const DELIVERY_OVERSIZED_SGD = 90;
 /** Courier: finished piece's longest side up to this. */
 export const COURIER_MAX_LONG_CM = 75;
 /** Rolled prints go in a tube, so only the width across the roll matters. */
