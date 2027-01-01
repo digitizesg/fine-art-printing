@@ -247,11 +247,13 @@ describe("estimated dates", () => {
   // Times are Singapore time (UTC+8).
   const sg = (iso: string) => new Date(`${iso}+08:00`);
   const fmt = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
-  it("standard: 5 to 7 working days, Saturdays count, Sundays don't", () => {
+  it("standard: 3 to 5 working days, Saturdays count, Sundays don't", () => {
     // Monday 4 Jan 2027, 10 am (no holidays in range)
     const e = estimateDates(sg("2027-01-04T10:00:00"), "standard", "self", false);
-    expect(fmt(e.readyFrom)).toBe("2027-01-09"); // Sat
-    expect(fmt(e.readyTo)).toBe("2027-01-12"); // Tue (skips Sun 10th)
+    expect(fmt(e.readyFrom)).toBe("2027-01-07"); // Thu
+    expect(fmt(e.readyTo)).toBe("2027-01-09"); // Sat
+    // Thursday start: day 5 skips Sunday
+    expect(fmt(estimateDates(sg("2027-01-07T10:00:00"), "standard", "self", false).readyTo)).toBe("2027-01-13"); // Wed
     expect(e.deliveredBy).toBeNull();
   });
   it("after the 6 pm cut-off it starts the next working day", () => {
@@ -294,9 +296,9 @@ describe("float frame outer size", () => {
 describe("estimate wording", () => {
   const sg = (iso: string) => new Date(`${iso}+08:00`);
   it("reads the same on the page and in emails", () => {
-    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "self", false)).toBe("ready to collect Sat, 9 Jan to Tue, 12 Jan");
+    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "self", false)).toBe("ready to collect Thu, 7 Jan to Sat, 9 Jan");
     expect(estimateText(sg("2027-01-04T10:00:00"), "2day", "scheduled", true)).toBe("ready Tue, 5 Jan to Thu, 7 Jan, then delivered on a date we arrange with you");
-    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "courier", false)).toBe("ready Sat, 9 Jan to Tue, 12 Jan, delivered by Thu, 14 Jan");
+    expect(estimateText(sg("2027-01-04T10:00:00"), "standard", "courier", false)).toBe("ready Thu, 7 Jan to Sat, 9 Jan, delivered by Tue, 12 Jan");
   });
 });
 

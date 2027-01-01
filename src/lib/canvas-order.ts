@@ -331,7 +331,7 @@ export type Speed = "standard" | "2day" | "nextday";
  * prints (not delivery). Express can't go by courier.
  */
 export const SPEEDS: Record<Speed, { label: string; note: string; pct: number }> = {
-  standard: { label: "Standard", note: "Ready to collect or send out in 5 to 7 working days.", pct: 0 },
+  standard: { label: "Standard", note: "Ready to collect or send out in 3 to 5 working days.", pct: 0 },
   "2day": { label: "Express, within 2 working days", note: "Ready to collect or send out within 2 working days.", pct: 30 },
   nextday: { label: "Express, next working day", note: "Ready the next working day when you order by 6 pm.", pct: 60 },
 };
@@ -406,14 +406,14 @@ export function largestSizeAt(list: SizeSuggestion[], ppi: number): SizeSuggesti
  * is a half day but counts); the studio is closed on Singapore public holidays
  * (SG_PUBLIC_HOLIDAYS below). Orders after the
  * day's cut-off (6 pm weekdays, 1 pm Saturdays, when the workshop stops; the showroom stays open to 5 pm) or on
- * a Sunday start the next working day. Production: standard 5 to 7 working
+ * a Sunday start the next working day. Production: standard 3 to 5 working
  * days, express within 2, next day 1. A proof adds up to 1 day; courier
  * delivery up to 2 more after it's ready.
  * ------------------------------------------------------------------------- */
 
 const SG_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
-const PRODUCTION_DAYS: Record<Speed, [number, number]> = { standard: [5, 7], "2day": [1, 2], nextday: [1, 1] };
+const PRODUCTION_DAYS: Record<Speed, [number, number]> = { standard: [3, 5], "2day": [1, 2], nextday: [1, 1] };
 export const PROOF_EXTRA_DAYS = 1;
 export const COURIER_EXTRA_DAYS = 2;
 

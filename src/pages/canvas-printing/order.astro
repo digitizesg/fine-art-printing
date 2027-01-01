@@ -284,7 +284,7 @@ const icons: Record<string, string> = {
               {(["standard", "2day", "nextday"] as const).map((k, i) => (
                 <label class="co-opt">
                   <input type="radio" name="speed" value={k} checked={i === 0} />
-                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{k === "standard" ? "5 to 7 working days" : k === "2day" ? "Within 2 working days" : "Next working day, order by 6 pm"}<i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
+                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{k === "standard" ? "3 to 5 working days" : k === "2day" ? "Within 2 working days" : "Next working day, order by 6 pm"}<i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
                 </label>
               ))}
             </div>
@@ -530,7 +530,7 @@ const icons: Record<string, string> = {
    */
   type ItemState = {
     w: string; h: string; canvas: string; finishing: string; wrap: string; frame: string;
-    edgeHex: string; ownWrap: boolean; ownWrapCm: string; qty: string;
+    edgeHex: string; ownWrap: boolean; ownWrapCm: string; rollFor?: string; qty: string;
   };
   type Item = {
     file: File; pxW: number; pxH: number;
@@ -1402,7 +1402,7 @@ const icons: Record<string, string> = {
                }${edgeText(l)}</span></div>`,
           )
           .join("") +
-        `<div><span>${speed === "standard" ? "Standard production, 5 to 7 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
+        `<div><span>${speed === "standard" ? "Standard production, 3 to 5 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
         (proof ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
         (!chosen ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>` : `<div><span>${delivery === "courier" ? "Courier delivery" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${
           price.deliverySGD ? money(price.deliverySGD) : "Free"
