@@ -84,15 +84,7 @@ const icons: Record<string, string> = {
             Print your image on canvas.
           </h1>
           {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> <span>for 30 × 20 cm, stretched and varnished</span></p>}
-          <p class="co-hero__intro">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</p>
-        </div>
-        <div class="co-hero__ctas" data-hero-ctas>
-          <button type="button" class="co-cta" data-hero-upload>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5v3.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
-            Upload your image
-          </button>
-          <button type="button" class="co-cta co-cta--ghost" data-hero-sample>Explore sizes &amp; prices</button>
-          <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a>
+          <p class="co-hero__intro"><span class="co-hero__introtext">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</span> <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a></p>
         </div>
       </div>
 
@@ -131,6 +123,7 @@ const icons: Record<string, string> = {
             <span class="co-drop__btn">Choose your image</span>
             <span class="co-drop__main">or drag and drop it here</span>
             <span class="co-drop__sub">JPG or PNG, up to {maxMb} MB. Use the original, full-size file. We'll show you how large it can print sharply.</span>
+            <span class="co-drop__alt">No image to hand? <button type="button" data-explore-go>Explore sizes &amp; prices with our sample</button></span>
           </label>
           <span data-explore hidden></span>
           <p class="co-private" data-private>
@@ -878,13 +871,9 @@ const icons: Record<string, string> = {
     showItem(it);
     track("sample mode");
   }
-  document.querySelector("[data-hero-sample]")!.addEventListener("click", () => {
+  $("[data-explore-go]").addEventListener("click", (e) => {
+    e.preventDefault(); // it sits inside the upload label: don't open the file picker
     if (!items.length) startSample();
-    form.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  document.querySelector("[data-hero-upload]")!.addEventListener("click", () => {
-    fileInput.value = "";
-    fileInput.click();
   });
   $("[data-use-own]").addEventListener("click", () => {
     replacing = cur;
@@ -1239,7 +1228,6 @@ const icons: Record<string, string> = {
     if (!items.length) {
       $("[data-dock]").hidden = true;
       document.body.classList.remove("co-active");
-      (document.querySelector("[data-hero-ctas]") as HTMLElement).hidden = false;
       syncMobileBar();
       return;
     }
@@ -1414,7 +1402,6 @@ const icons: Record<string, string> = {
     syncMobileBar();
     saveDraftSoon();
     document.body.classList.toggle("co-active", items.length > 0);
-    (document.querySelector("[data-hero-ctas]") as HTMLElement).hidden = items.length > 0;
   }
 
   /**
@@ -2212,7 +2199,7 @@ const icons: Record<string, string> = {
 </script>
 
 <style is:global>
-  .co-step .co-drop { padding: 38px 20px 34px; gap: 8px; }
+  .co-step .co-drop { padding: 30px 20px 28px; gap: 8px; }
   .co-drop__icon { color: var(--color-petrol); margin-bottom: 2px; }
   .co-drop__btn { display: inline-block; padding: 12px 26px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 16px; font-weight: 600; }
   .co-drop:hover .co-drop__btn { background: var(--color-petrol); }
@@ -2241,6 +2228,17 @@ const icons: Record<string, string> = {
   .co-guide__more { padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
   @media (max-width: 560px) { .co-guide__body { padding-left: 16px; } }
   .co-vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  @media (max-width: 640px) {
+    .co-hero__introtext { display: none; }
+    .co-hero__wa { margin-left: 0; font-size: 15px; }
+    .co-step .co-drop { padding: 20px 16px; gap: 6px; }
+    .co-step .co-drop .co-drop__icon, .co-step .co-drop .co-drop__main { display: none; }
+    .co-step .co-drop .co-drop__alt { order: 1; margin-top: 2px; padding-top: 0; border-top: 0; }
+    .co-step .co-drop .co-drop__sub { order: 2; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
+  }
+  .co-drop__alt { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--color-border-soft); font-size: 14px; color: var(--color-muted); }
+  .co-drop__alt button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .co-drop__alt button:hover { color: var(--color-petrol); }
   .co-drop:focus-within { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
   .co-explore { display: grid; justify-items: center; gap: 8px; margin-top: 14px; text-align: center; }
   .co-explore[hidden] { display: none; }
@@ -2285,9 +2283,9 @@ const icons: Record<string, string> = {
   .co-cta--ghost { background: #fff; color: var(--color-ink); }
   .co-cta--ghost:hover { background: #f4f1ea; border-color: var(--color-ink); }
   .co-cta:focus-visible, .co-pack:focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 3px; }
-  .co-hero__wa { margin-left: 8px; font-size: 14px; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .co-hero__wa { margin-left: 4px; white-space: nowrap; font-size: inherit; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }
   .co-hero__wa:hover { color: var(--color-ink); }
-  @media (max-width: 560px) { .co-hero__wa { margin: 2px auto 0; } }
+
   @media (max-width: 560px) { .co-cta { flex: 1 1 100%; } }
   .co-notice { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; border: 1px solid #f0d9a8; font-size: 13.5px; line-height: 1.5; color: var(--color-ink); }
   .co-notice[hidden] { display: none; }
@@ -2367,6 +2365,13 @@ const icons: Record<string, string> = {
   .co-promises span { display: grid; gap: 3px; }
   .co-promises b { font-size: 14.5px; color: var(--color-ink); }
   .co-promises small { font-size: 13px; line-height: 1.4; color: var(--color-muted); }
+  @media (max-width: 640px) {
+    .co-promises { gap: 8px; }
+    .co-promises li { align-items: center; padding: 9px 10px; gap: 8px; }
+    .co-promises svg { width: 20px; height: 20px; }
+    .co-promises b { font-size: 13px; line-height: 1.3; }
+    .co-promises small { display: none; }
+  }
   .co-proofline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 18px; }
   .co-made { margin: 0; font-size: 14px; color: var(--color-muted); }
   .co-made b { font-family: var(--font-serif, serif); font-size: 20px; font-weight: 500; color: var(--color-ink); margin-right: 2px; }
