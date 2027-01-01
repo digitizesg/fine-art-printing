@@ -83,7 +83,7 @@ const icons: Record<string, string> = {
           <h1 class="mt-4 font-serif text-[clamp(2rem,4.5vw,2.7rem)] font-medium leading-[1.1] text-ink text-balance">
             Print your image on canvas.
           </h1>
-          {fromPrice && <p class="co-hero__from">From <b>{fromPrice}</b> <span>for 30 × 20 cm, stretched and varnished</span></p>}
+          {fromPrice && <p class="co-hero__from">Our pricing starts from <b>{fromPrice}</b> for 30 × 20 cm, stretched and varnished</p>}
           <p class="co-hero__intro"><span class="co-hero__introtext">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</span> <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a></p>
         </div>
       </div>
@@ -2293,9 +2293,8 @@ const icons: Record<string, string> = {
   .co-dock__help svg { color: #1d9e58; }
   @media (max-width: 979px) { .co-dock__help { display: none !important; } }
   .co-hero { display: grid; gap: 20px; }
-  .co-hero__from { margin: 10px 0 0; font-size: 17px; color: var(--color-muted); }
-  .co-hero__from b { font-family: var(--font-serif, serif); font-size: 24px; font-weight: 500; color: var(--color-ink); }
-  .co-hero__from span { margin-left: 4px; font-size: 15px; }
+  .co-hero__from { margin: 12px 0 0; font-size: 19px; line-height: 1.45; color: var(--color-muted); }
+  .co-hero__from b { font-family: var(--font-serif, serif); font-size: 27px; font-weight: 500; color: var(--color-ink); }
   .co-hero__intro { margin: 6px 0 0; max-width: 620px; font-size: 16.5px; line-height: 1.5; color: var(--color-muted); }
   .co-hero__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
   .co-hero__ctas[hidden] { display: none; }
