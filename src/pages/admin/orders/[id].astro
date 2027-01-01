@@ -2,6 +2,10 @@
 export const prerender = false;
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../../../lib/supabase-server";
+import {
+  SPEEDS, WRAP_LABEL, FINISHING_LABEL, ppiBand, printedSizeCm, estimateDates, formatEstimateDay, normaliseDelivery, DELIVERY_COURIER_SGD,
+  type Speed, type WrapStyle, type Finishing, type RollFor,
+} from "../../../lib/canvas-order";
 
 type ShippingAddr = {
   line1?: string | null;
@@ -13,6 +17,7 @@ type ShippingAddr = {
 } | null;
 
 type LineItem = {
+  kind?: string;
   artworkTitle: string;
   artworkArtist?: string | null;
   artworkImageUrl?: string;
@@ -102,27 +107,71 @@ const dashPrefix = stripeKey.startsWith("sk_live_")
   : "https://dashboard.stripe.com/test";
 // Customer-uploaded print files live in a private bucket: sign short-lived
 // links each time the page loads (this page is behind the admin login).
-const printFiles: { name: string; detail: string; downloadUrl: string | null; previewUrl: string | null }[] = [];
-if (row.kind === "canvas_print") {
+type Spec = [string, string];
+type Job = { li: LineItem; n: number; downloadUrl: string | null; previewUrl: string | null; fileDetail: string; specs: Spec[]; edgeHex: string | null };
+const jobs: Job[] = [];
+const isCanvas = row.kind === "canvas_print";
+const cm = (v: number) => `${Math.round(v * 10) / 10}`;
+if (isCanvas) {
   const admin = createSupabaseAdminClient();
-  for (const li of lineItems) {
-    if (!li.upload?.filePath) continue;
-    const bucket = admin?.storage.from("print-uploads");
-    const [dl, pv] = await Promise.all([
-      bucket?.createSignedUrl(li.upload.filePath, 60 * 60, { download: li.upload.fileName || true }),
-      li.upload.previewPath ? bucket?.createSignedUrl(li.upload.previewPath, 60 * 60) : undefined,
-    ]);
-    printFiles.push({
-      name: li.upload.fileName || "Print file",
-      detail: [
-        li.upload.pxW && li.upload.pxH ? `${li.upload.pxW} × ${li.upload.pxH} px` : null,
-        li.upload.bytes ? `${(li.upload.bytes / 1024 / 1024).toFixed(1)} MB` : null,
-      ].filter(Boolean).join(" · "),
+  const bucket = admin?.storage.from("print-uploads");
+  const canvasLines = lineItems.filter((li) => li.kind !== "service" && li.substrate === "canvas");
+  for (const [i, li] of canvasLines.entries()) {
+    const c = (li.config ?? {}) as Record<string, any>;
+    const [dl, pv] = li.upload?.filePath
+      ? await Promise.all([
+          bucket?.createSignedUrl(li.upload.filePath, 60 * 60, { download: li.upload.fileName || true }),
+          li.upload.previewPath ? bucket?.createSignedUrl(li.upload.previewPath, 60 * 60) : undefined,
+        ])
+      : [undefined, undefined];
+    const w = Number(li.widthCm) || 0, h = Number(li.heightCm) || 0;
+    const finishing = c.finishing as Finishing | undefined;
+    const printed = printedSizeCm({ widthCm: w, heightCm: h, finishing: finishing ?? "1in", rollFor: (c.rollFor ?? null) as RollFor | null, rollCustomCm: c.rollCustomCm ?? null, fileWrapCm: c.fileWrapCm ?? 0 });
+    const specs: Spec[] = [];
+    specs.push(["Image size", `${cm(w)} × ${cm(h)} cm`]);
+    if (c.fileWrapCm) specs.push(["Sides", `Already in the file: ${c.fileWrapCm} cm each side (print as supplied)`]);
+    if (printed.widthCm !== w || printed.heightCm !== h) specs.push(["Print sheet", `${cm(printed.widthCm)} × ${cm(printed.heightCm)} cm (extra canvas for stretching)`]);
+    if (c.framedSizeCm) specs.push(["Framed size", `${cm(c.framedSizeCm.widthCm)} × ${cm(c.framedSizeCm.heightCm)} cm overall`]);
+    specs.push(["Canvas", c.canvasName ?? "—"]);
+    specs.push(["Finishing", finishing ? FINISHING_LABEL[finishing] : "—"]);
+    if (c.floatFrame) specs.push(["Float frame", c.floatFrame]);
+    if (finishing === "rolled") {
+      specs.push(["Extra canvas", c.rollFor === "custom" ? `Custom, ${c.rollCustomCm} cm each side` : c.rollFor ? `For ${c.rollFor === "1.5in" ? '1.5"' : '1"'} bars` : "None (print only)"]);
+    }
+    if (c.wrap) specs.push(["Edges", WRAP_LABEL[c.wrap as WrapStyle] ?? c.wrap]);
+    if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);
+    jobs.push({
+      li, n: i + 1,
       downloadUrl: dl?.data?.signedUrl ?? null,
       previewUrl: pv?.data?.signedUrl ?? null,
+      fileDetail: [
+        li.upload?.pxW && li.upload?.pxH ? `${li.upload.pxW} × ${li.upload.pxH} px` : null,
+        li.upload?.bytes ? `${(li.upload.bytes / 1024 / 1024).toFixed(1)} MB` : null,
+      ].filter(Boolean).join(" · "),
+      specs,
+      edgeHex: c.wrap === "colour" && typeof c.edgeColour === "string" ? c.edgeColour : null,
     });
   }
 }
+const serviceLines = lineItems.filter((li) => li.kind === "service");
+const otherLines = isCanvas ? serviceLines : lineItems;
+
+// Production summary for canvas orders. Newer orders record speed, proof and
+// the delivery option on each item; older ones are worked out from the
+// service lines and the delivery charge.
+const firstCfg = ((jobs[0]?.li.config ?? {}) as Record<string, any>);
+const speedKey = ((firstCfg.speed as Speed | undefined) ??
+  ((Object.keys(SPEEDS) as Speed[]).find((k) => k !== "standard" && serviceLines.some((l) => l.artworkTitle === SPEEDS[k].label)) ?? "standard")) as Speed;
+const proofFirst = firstCfg.proof ?? serviceLines.some((l) => /proof/i.test(l.artworkTitle));
+const deliveryOption = firstCfg.deliveryOption
+  ? normaliseDelivery(firstCfg.deliveryOption)
+  : row.delivery_method !== "local" ? "self" : Number(row.delivery_sgd) <= DELIVERY_COURIER_SGD ? "courier" : "scheduled";
+const deliveryText = deliveryOption === "courier" ? "Standard courier" : deliveryOption === "scheduled" ? "Scheduled delivery (we arrange a date)" : "Self-collection from studio";
+const est = isCanvas && row.paid_at ? estimateDates(new Date(row.paid_at), speedKey, deliveryOption, !!proofFirst) : null;
+const readyText = est
+  ? est.readyFrom.getTime() === est.readyTo.getTime() ? formatEstimateDay(est.readyTo) : `${formatEstimateDay(est.readyFrom)} – ${formatEstimateDay(est.readyTo)}`
+  : null;
+const pieces = jobs.reduce((s2, j) => s2 + (j.li.quantity || 1), 0);
 const customerNotes = lineItems.map((li) => li.notes).filter(Boolean).join("\n");
 
 const stripeDashUrl = row.stripe_payment_intent_id
@@ -170,6 +219,38 @@ const stripeDashUrl = row.stripe_payment_intent_id
       </div>
     </section>
 
+    {isCanvas && (
+      <section class="order-panel order-panel--job">
+        <h3 class="order-panel__title">Production</h3>
+        <div class="order-job">
+          <div>
+            <span class="order-job__label">Ready</span>
+            <span class="order-job__value">{readyText ?? "After payment"}</span>
+            {est?.deliveredBy && <span class="order-job__sub">Courier delivery by {formatEstimateDay(est.deliveredBy)}</span>}
+          </div>
+          <div>
+            <span class="order-job__label">Speed</span>
+            <span class="order-job__value">{speedKey === "standard" ? "Standard, 3 to 5 working days" : SPEEDS[speedKey].label}</span>
+          </div>
+          <div>
+            <span class="order-job__label">Delivery</span>
+            <span class="order-job__value">{deliveryText}</span>
+          </div>
+          <div>
+            <span class="order-job__label">Job</span>
+            <span class="order-job__value">{jobs.length} image{jobs.length === 1 ? "" : "s"} · {pieces} piece{pieces === 1 ? "" : "s"}</span>
+          </div>
+        </div>
+        {(speedKey !== "standard" || proofFirst) && (
+          <div class="order-flags">
+            {speedKey !== "standard" && <span class="order-flag order-flag--rush">Express</span>}
+            {proofFirst && <span class="order-flag">Proof first: email a proof and wait for approval</span>}
+          </div>
+        )}
+        {customerNotes && <p class="order-notes"><strong>Customer notes</strong>{customerNotes}</p>}
+      </section>
+    )}
+
     <section class="order-panel">
       <h3 class="order-panel__title">Customer</h3>
       <dl class="order-dl">
@@ -184,7 +265,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
         <h3 class="order-panel__title">Delivery</h3>
         <dl class="order-dl">
           <dt>Method</dt>
-          <dd>{row.delivery_method === "local" ? `Local Singapore delivery (${fmtSGD(row.delivery_sgd)} charged)` : "Self-collection from studio"}</dd>
+          <dd>{isCanvas ? `${deliveryText}${Number(row.delivery_sgd) > 0 ? ` (${fmtSGD(row.delivery_sgd)} charged)` : ""}` : row.delivery_method === "local" ? `Local Singapore delivery (${fmtSGD(row.delivery_sgd)} charged)` : "Self-collection from studio"}</dd>
           {row.delivery_method === "local" ? (
             <Fragment>
               <dt>Address</dt><dd>{fmtAddress(shipping)}</dd>
@@ -208,36 +289,58 @@ const stripeDashUrl = row.stripe_payment_intent_id
       </section>
     )}
 
-    {row.kind === "canvas_print" && (
-      <section class="order-panel">
-        <h3 class="order-panel__title">Print file</h3>
-        {printFiles.length === 0 && <p style="margin:0;font-size:14px;">No file recorded on this order.</p>}
-        {printFiles.map((f) => (
-          <div style="display:flex;gap:16px;align-items:center;">
-            {f.previewUrl && <img src={f.previewUrl} alt="" style="width:120px;height:120px;object-fit:contain;background:#f4f1ea;border-radius:8px;" />}
-            <div>
-              <p style="margin:0;font-weight:600;font-size:14.5px;">{f.name}</p>
-              {f.detail && <p style="margin:2px 0 0;font-size:13px;color:var(--admin-subtle);">{f.detail}</p>}
-              {f.downloadUrl ? (
-                <a href={f.downloadUrl} class="admin-btn" style="margin-top:10px;">Download print file</a>
-              ) : (
-                <p style="margin:8px 0 0;font-size:13px;color:#b42318;">Couldn't make a download link. Check the print-uploads bucket.</p>
-              )}
-            </div>
-          </div>
-        ))}
-        {customerNotes && (
-          <p style="margin:14px 0 0;font-size:14px;white-space:pre-wrap;"><strong>Customer notes:</strong> {customerNotes}</p>
-        )}
-      </section>
-    )}
-
     <section class="order-panel">
       <h3 class="order-panel__title">Items</h3>
-      <ul class="order-lines">
-        {lineItems.map((li) => (
-          <li class="order-line">
-            {li.artworkImageUrl ? (
+      {jobs.length > 0 && (
+        <div class="order-jobs">
+          {jobs.map((j) => (
+            <article class="order-card">
+              <div class="order-card__media">
+                {j.previewUrl ? (
+                  <a href={j.previewUrl} target="_blank" rel="noopener" title="Open the preview"><img src={j.previewUrl} alt="" /></a>
+                ) : (
+                  <div class="order-line__placeholder"></div>
+                )}
+              </div>
+              <div class="order-card__body">
+                <div class="order-card__head">
+                  <span class="order-line__title">{jobs.length > 1 ? `Image ${j.n} of ${jobs.length}` : "Canvas print"}</span>
+                  <span class="order-card__price">
+                    <span class="order-line__qty">× {j.li.quantity}</span>
+                    <span class="order-line__price">{fmtSGD(j.li.unitPriceSGD * j.li.quantity)}</span>
+                  </span>
+                </div>
+                <dl class="order-spec">
+                  {j.specs.map(([k, v]) => (
+                    <Fragment>
+                      <dt>{k}</dt>
+                      <dd>
+                        {k === "Edges" && j.edgeHex && <span class="order-swatch" style={`background:${j.edgeHex}`}></span>}
+                        {v}{k === "Edges" && j.edgeHex && ` (${j.edgeHex})`}
+                      </dd>
+                    </Fragment>
+                  ))}
+                </dl>
+                <div class="order-file">
+                  <div class="order-file__meta">
+                    <span class="order-file__name">{j.li.upload?.fileName ?? "Print file"}</span>
+                    {j.fileDetail && <span class="order-file__detail">{j.fileDetail}</span>}
+                  </div>
+                  {j.downloadUrl ? (
+                    <a href={j.downloadUrl} class="admin-btn order-file__btn">Download print file</a>
+                  ) : (
+                    <span class="order-file__err">No download link. Check the print-uploads bucket.</span>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <ul class="order-lines" style={jobs.length > 0 && otherLines.length > 0 ? "margin-top:12px" : undefined}>
+        {otherLines.map((li) => (
+          <li class:list={["order-line", li.kind === "service" && "order-line--service"]}>
+            {li.kind === "service" ? null : li.artworkImageUrl ? (
               <img src={li.artworkImageUrl} alt={li.artworkTitle} loading="lazy" />
             ) : (
               <div class="order-line__placeholder"></div>
@@ -274,7 +377,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
           placeholder="Production status, customer correspondence, anything else you want to remember about this order…"
           style="width:100%;padding:10px 12px;border:1px solid rgba(0,0,0,0.15);border-radius:8px;font:inherit;font-size:13.5px;resize:vertical;"
         >{row.internal_note ?? ""}</textarea>
-        <button type="submit" class="admin-btn" style="margin-top:10px;">Save note</button>
+        <div style="margin-top:10px;"><button type="submit" class="admin-btn">Save note</button></div>
       </form>
     </section>
 
@@ -290,9 +393,9 @@ const stripeDashUrl = row.stripe_payment_intent_id
           </Fragment>
         )}
       </dl>
-      <a href={stripeDashUrl} target="_blank" rel="noopener" class="admin-btn admin-btn--ghost" style="margin-top:8px;">
-        Open in Stripe Dashboard ↗
-      </a>
+      <div style="margin-top:14px;">
+        <a href={stripeDashUrl} target="_blank" rel="noopener" class="admin-btn admin-btn--ghost">Open in Stripe Dashboard ↗</a>
+      </div>
     </section>
   </div>
 </AdminLayout>
@@ -338,6 +441,38 @@ const stripeDashUrl = row.stripe_payment_intent_id
   .order-dl a {
     color: var(--admin-petrol);
   }
+  .order-job { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .order-job > div { display: grid; gap: 2px; align-content: start; }
+  .order-job__label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--admin-muted); }
+  .order-job__value { font-size: 14px; font-weight: 600; color: var(--admin-ink); }
+  .order-job__sub { font-size: 12.5px; color: var(--admin-subtle); }
+  .order-flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .order-flag { padding: 4px 10px; border-radius: 999px; background: #eef3f6; color: #1f3a52; font-size: 12.5px; font-weight: 600; }
+  .order-flag--rush { background: #fdecea; color: #b42318; }
+  .order-notes { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: #fff8e6; border: 1px solid #f1e2b5; font-size: 13.5px; white-space: pre-wrap; }
+  .order-notes strong { display: block; margin-bottom: 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #7a5a1e; }
+  .order-jobs { display: grid; gap: 12px; }
+  .order-card { display: grid; grid-template-columns: 180px 1fr; gap: 18px; padding: 14px; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 10px; background: #faf7f1; }
+  .order-card__media img, .order-card__media .order-line__placeholder { width: 180px; height: 180px; object-fit: contain; background: #f1ece3; border-radius: 8px; display: block; }
+  .order-card__body { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .order-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .order-card__price { display: flex; align-items: baseline; gap: 10px; }
+  .order-spec { display: grid; grid-template-columns: 110px 1fr; gap: 5px 12px; margin: 0; }
+  .order-spec dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--admin-muted); padding-top: 1px; }
+  .order-spec dd { margin: 0; font-size: 13.5px; color: var(--admin-ink); }
+  .order-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); }
+  .order-file { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.06); }
+  .order-file__meta { display: grid; gap: 2px; min-width: 0; }
+  .order-file__name { font-weight: 600; font-size: 13.5px; word-break: break-all; }
+  .order-file__detail { font-size: 12.5px; color: var(--admin-subtle); }
+  .order-file__err { font-size: 13px; color: #b42318; }
+  @media (max-width: 720px) {
+    .order-job { grid-template-columns: 1fr 1fr; }
+    .order-card { grid-template-columns: 1fr; }
+    .order-card__media img, .order-card__media .order-line__placeholder { width: 100%; height: 220px; }
+  }
+  .order-lines .order-line--service { grid-template-columns: 1fr auto; padding: 10px 14px; }
+  .order-line--service .order-line__side { align-content: center; }
   .order-lines {
     list-style: none;
     margin: 0;

@@ -325,6 +325,10 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           framedSizeCm: it.cfg.finishing === "float" ? floatOuterCm(it.cfg.widthCm, it.cfg.heightCm, it.frame?.id) : null,
           ppi: Math.round(it.ppi),
           priceLines: it.priceLines,
+          // Order-wide choices, kept on each image for the admin job view.
+          deliveryOption,
+          speed,
+          proof,
         },
         upload: it.upload,
         // Order notes ride on the first image.
