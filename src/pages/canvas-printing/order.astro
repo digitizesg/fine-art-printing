@@ -41,6 +41,8 @@ const data = {
 };
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
+// Prints made over the years (the owner's figure, Jan 2027; the ops system alone holds 800+ since it started).
+const printsMade = "5,000+";
 const rating = `${reviewsData.rating.toFixed(1)} from ${reviewsData.userRatingsTotal} Google reviews`;
 // Why order from us: each claim is one the site already makes (canvas-printing page, home page).
 const promises = [
@@ -87,9 +89,12 @@ const icons: Record<string, string> = {
           </li>
         ))}
       </ul>
-      <a class="co-rating" href={business.googleReviewsUrl} target="_blank" rel="noopener">
-        <span class="co-rating__stars" aria-hidden="true">★★★★★</span> Rated {rating}
-      </a>
+      <div class="co-proofline">
+        <p class="co-made"><b>{printsMade}</b> prints made in our Singapore studio</p>
+        <a class="co-rating" href={business.googleReviewsUrl} target="_blank" rel="noopener">
+          <span class="co-rating__stars" aria-hidden="true">★★★★★</span> Rated {rating}
+        </a>
+      </div>
 
       <form class="co-layout" data-co novalidate>
        <div class="co">
@@ -247,7 +252,7 @@ const icons: Record<string, string> = {
             <ul class="co-checked">
               <li><b>Every file checked by a person.</b> If anything looks off, we'll contact you before we print.</li>
               <li><b>Premium Hahnemühle varnish</b> included on every canvas.</li>
-              <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified.</li>
+              <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified, with {printsMade} prints made.</li>
             </ul>
             <button type="submit" class="co-pay" data-pay disabled>Pay</button>
             <p class="co-small">You'll pay securely on Stripe. Prices in SGD. <a href={business.googleReviewsUrl} target="_blank" rel="noopener">Rated {rating}</a>.</p>
@@ -1769,7 +1774,10 @@ const icons: Record<string, string> = {
   .co-promises span { display: grid; gap: 3px; }
   .co-promises b { font-size: 14.5px; color: var(--color-ink); }
   .co-promises small { font-size: 13px; line-height: 1.4; color: var(--color-muted); }
-  .co-rating { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
+  .co-proofline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 14px; }
+  .co-made { margin: 0; font-size: 14px; color: var(--color-muted); }
+  .co-made b { font-family: var(--font-serif, serif); font-size: 20px; font-weight: 500; color: var(--color-ink); margin-right: 2px; }
+  .co-rating { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
   .co-rating:hover { text-decoration: underline; }
   .co-rating__stars { color: #e0a526; letter-spacing: 1px; }
   .co-assure { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #f4f1ea; font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
