@@ -60,8 +60,14 @@ function price(w: number, h: number, finishing: Finishing): number | null {
 }
 /** Step 2 picture: the order page's preview and running price, for the step 1 size on Daguerre. */
 const stepCanvas = canvases.find((c) => c.slug === "hahnemuhle-daguerre-canvas") ?? value;
+/** Smooth black float frame, like the room photo in step 3. */
+const stepFrame = frames.find((f) => f.slug === "smooth-black") ?? null;
 const stepQuote = stepCanvas
-  ? priceCanvasOrder({ widthCm: 35, heightCm: 50, finishing: "1in", wrap: "mirror", quantity: 1, delivery: "self" }, stepCanvas, null)
+  ? priceCanvasOrder(
+      { widthCm: 35, heightCm: 50, finishing: stepFrame ? "float" : "1in", wrap: "mirror", quantity: 1, delivery: "self" },
+      stepCanvas,
+      stepFrame,
+    )
   : null;
 const stepPrice = stepQuote?.ok ? stepQuote.unitSGD : null;
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -428,11 +434,11 @@ const description =
                 <div class="lp-front">
                   <span class="lp-front__w">35 cm</span>
                   <span class="lp-front__h">50 cm</span>
-                  <img src="/photos/canvas-order-sample.jpg" alt="" loading="lazy" width="56" height="80" />
+                  <span class={stepFrame ? "lp-front__frame" : ""}><img src="/photos/canvas-order-sample.jpg" alt="" loading="lazy" width="56" height="80" /></span>
                 </div>
               </div>
               <div class="lp-cfg__sum">
-                <small>35 × 50 cm · {stepCanvas?.shortName ?? "Canvas"} · stretched 1"</small>
+                <small>35 × 50 cm · {stepCanvas?.shortName ?? "Canvas"} · {stepFrame ? `${stepFrame.label.toLowerCase()} float frame` : 'stretched 1"'}</small>
                 {stepPrice != null && <b>{money(stepPrice)}</b>}
               </div>
             </div>
@@ -703,10 +709,13 @@ const description =
   .lp-cfg__tabs .is-on { background: #fff; color: var(--color-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   .lp-cfg__view { height: 132px; margin-top: 8px; border-radius: 8px; overflow: hidden; }
   .lp-front { position: relative; display: grid; place-items: center; height: 100%; background: #c98f72; }
-  .lp-front img { width: 56px; height: 80px; object-fit: cover; box-shadow: 3px 5px 10px rgba(0,0,0,.25); }
+  .lp-front img { display: block; width: 56px; height: 80px; object-fit: cover; box-shadow: 3px 5px 10px rgba(0,0,0,.25); }
+  /* Float frame: a thin black face, with the small gap round the canvas. */
+  .lp-front__frame { display: block; padding: 2px; border: 3px solid #1d1d1f; background: #0c0c0d; box-shadow: 3px 5px 10px rgba(0,0,0,.3); }
+  .lp-front__frame img { box-shadow: none; }
   .lp-front__w, .lp-front__h { position: absolute; left: 50%; top: 50%; padding: 0 4px; border-radius: 3px; background: #fff; font-size: 9.5px; font-weight: 600; color: var(--color-ink); line-height: 1.5; white-space: nowrap; }
-  .lp-front__w { transform: translate(-50%, -59px); }
-  .lp-front__h { transform: translate(-57px, -50%) rotate(-90deg); transform-origin: center; }
+  .lp-front__w { transform: translate(-50%, -64px); }
+  .lp-front__h { transform: translate(-62px, -50%) rotate(-90deg); transform-origin: center; }
   .lp-cfg__sum { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 8px; }
   .lp-cfg__sum small { font-size: 12px; color: var(--color-muted); }
   .lp-cfg__sum b { font-size: 16px; color: var(--color-ink); }
