@@ -8,6 +8,13 @@
  * snippet; the matching <noscript> fallback lives right after <body> in
  * BaseLayout.astro (GTM needs both parts).
  *
+ * Do NOT remove GA4 (decided Jan 2027): reporting has moved to Vercel Analytics
+ * and /admin/insights, but every Fine Art Printing conversion in Google Ads
+ * (purchase, valuation, general form, phone click, WhatsApp click) is imported
+ * from this GA4 property. GA4 stays only as the feed for Google Ads; removing
+ * it would stop Ads seeing conversions. Replace them with Google Ads' own
+ * conversion tags first if GA4 ever has to go.
+ *
  * Consent Mode v2 default is set BEFORE GTM loads so its tags respect it:
  * analytics/functionality/security and the advertising categories are all
  * granted, so Google Ads conversion tracking can attribute conversions.
