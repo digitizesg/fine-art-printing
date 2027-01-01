@@ -42,7 +42,7 @@ const openingHoursSpecification = [
     "@type": "OpeningHoursSpecification",
     dayOfWeek: "Saturday",
     opens: "10:00",
-    closes: "13:00",
+    closes: "17:00",
   },
 ];
 
