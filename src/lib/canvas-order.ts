@@ -281,12 +281,15 @@ export function describeCanvasOrder(
   canvasName: string,
   frameLabel: string | null,
   ppi: number,
+  frameSlug: string | null = null,
 ): string {
   const parts = [
     `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`,
     canvasName,
     cfg.finishing === "float" && frameLabel ? `Float frame (${frameLabel})` : FINISHING_LABEL[cfg.finishing],
   ];
+  const outer = cfg.finishing === "float" ? floatOuterCm(cfg.widthCm, cfg.heightCm, frameSlug) : null;
+  if (outer) parts.push(`${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm framed`);
   if (cfg.fileWrapCm && cfg.fileWrapCm > 0) parts.push(`Wrap already in file (${fmtCm(cfg.fileWrapCm)} cm per side), print as supplied`);
   else if (cfg.finishing !== "rolled") parts.push(cfg.wrap === "colour" && cfg.edgeColour ? `Colour edges (${cfg.edgeColour.toUpperCase()})` : WRAP_LABEL[cfg.wrap]);
   parts.push(`${Math.round(ppi)} PPI`);
@@ -431,4 +434,32 @@ export function estimateDates(now: Date, speed: Speed, delivery: Delivery | "", 
 /** "Wed 8 Jan" for one of the dates above. */
 export function formatEstimateDay(d: Date): string {
   return d.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/* ---------------------------------------------------------------------------
+ * Float frame outer size
+ *
+ * The studio's measurements (Jan 2027): the visible face of each moulding, and
+ * a 0.5 cm shadow gap all round between canvas and frame. Outer size = canvas
+ * + 2 × (gap + face). A frame not listed here shows no outer size.
+ * ------------------------------------------------------------------------- */
+
+export const FLOAT_GAP_CM = 0.5;
+export const FLOAT_FRAME_FACE_CM: Record<string, number> = {
+  gold: 0.8,
+  champagne: 1.2,
+  "smooth-white": 1.2,
+  "smooth-black": 1.2,
+  "natural-brown-oak": 1.2,
+  "natural-dark-brown-oak": 1.2,
+  "natural-black-oak": 1.2,
+  "glossy-light-brown-pine": 1.2,
+};
+
+export function floatOuterCm(widthCm: number, heightCm: number, frameSlug: string | null | undefined): { widthCm: number; heightCm: number } | null {
+  const face = frameSlug ? FLOAT_FRAME_FACE_CM[frameSlug] : undefined;
+  if (face == null) return null;
+  const add = 2 * (FLOAT_GAP_CM + face);
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return { widthCm: r(widthCm + add), heightCm: r(heightCm + add) };
 }

@@ -15,6 +15,7 @@ import {
   deliveryQuote,
   priceCanvasCart,
   estimateDates,
+  floatOuterCm,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -260,5 +261,17 @@ describe("estimated dates", () => {
     expect(fmt(e.readyFrom)).toBe("2027-01-05");
     expect(fmt(e.readyTo)).toBe("2027-01-07"); // 2 + 1 for the proof
     expect(fmt(e.deliveredBy)).toBe("2027-01-09"); // +2 working days
+  });
+});
+
+describe("float frame outer size", () => {
+  it("adds the 0.5 cm gap and the face on each side", () => {
+    expect(floatOuterCm(40, 60, "gold")).toEqual({ widthCm: 42.6, heightCm: 62.6 });
+    expect(floatOuterCm(40, 60, "smooth-white")).toEqual({ widthCm: 43.4, heightCm: 63.4 });
+    expect(floatOuterCm(33.3, 50, "natural-black-oak")).toEqual({ widthCm: 36.7, heightCm: 53.4 });
+  });
+  it("shows nothing for a frame without measurements", () => {
+    expect(floatOuterCm(40, 60, "new-frame")).toBeNull();
+    expect(floatOuterCm(40, 60, null)).toBeNull();
   });
 });

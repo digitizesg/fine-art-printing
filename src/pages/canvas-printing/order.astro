@@ -296,7 +296,7 @@ const icons: Record<string, string> = {
             </div>
             <div class="co-eta" data-eta hidden>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-              <p><b data-eta-main></b><small>An estimate, not a guarantee. Working days are Monday to Saturday; we'll confirm as soon as it's ready.</small></p>
+              <p><b data-eta-main></b><small><span data-eta-proof hidden>Allows a day for you to approve your proof; a later approval moves it back. </span>An estimate, not a guarantee. Working days are Monday to Saturday; we'll confirm as soon as it's ready.</small></p>
             </div>
           </section>
 
@@ -312,7 +312,7 @@ const icons: Record<string, string> = {
                 <p>Every image is personally reviewed by our printing team. You can also ask for a <b>complimentary digital proof</b> showing your artwork and wrapped edges before production begins.</p>
                 <label class="co-check">
                   <input type="checkbox" name="proof" data-proof />
-                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it, which can add up to a working day.</small></span>
+                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it. Dates assume you reply within a day; a later approval moves them back.</small></span>
                 </label>
               </div>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
@@ -322,7 +322,7 @@ const icons: Record<string, string> = {
 
           <aside class="co-summary" data-summary aria-live="polite">
             <div class="co-summary__lines" data-summary-lines></div>
-            <div class="co-summary__total"><span>Total</span><b data-total>—</b></div>
+            <div class="co-summary__total"><span data-total-label>Total</span><b data-total>—</b></div>
             <p class="co-error" data-pay-error hidden></p>
             <ul class="co-checked">
               <li><b>Every file checked by a person.</b> If anything looks off, we'll contact you before we print.</li>
@@ -391,6 +391,7 @@ const icons: Record<string, string> = {
     cartDeliveryQuote,
     estimateDates,
     formatEstimateDay,
+    floatOuterCm,
     largestSizeAt,
     MAX_CART_ITEMS,
     SPEEDS,
@@ -825,6 +826,12 @@ const icons: Record<string, string> = {
     previewEl.hidden = false;
     form.classList.add("has-preview");
     setEdge(edgeHex); // also runs update()
+  }
+
+  /** "Float frame, Gold, 42.6 × 62.6 cm framed" (outer size only for measured frames). */
+  function floatText(cfg: { widthCm: number; heightCm: number }, frame: { id: string; label: string } | null | undefined): string {
+    const o = floatOuterCm(cfg.widthCm, cfg.heightCm, frame?.id);
+    return `Float frame, ${esc(frame?.label ?? "")}${o ? `, ${fmtCm(o.widthCm)} × ${fmtCm(o.heightCm)} cm framed` : ""}`;
   }
 
   /** Back to the upload box, for another image (or the first). */
@@ -1297,7 +1304,7 @@ const icons: Record<string, string> = {
           <img src="${l.it.previewUrl}" alt="" />
           <div class="co-cart__info">
             <b>${single ? "" : `${i + 1}. `}${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</b>
-            <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? `Float frame, ${esc(l.frame?.label ?? "")}` : esc(finishingName(l.cfg.finishing))}${
+            <small>${esc(l.canvas.name)} · ${l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))}${
               l.cfg.fileWrapCm ? " · Wrap in your file" : l.cfg.finishing !== "rolled" && l.cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> edges` : ""
             }</small>
             ${status}
@@ -1335,6 +1342,7 @@ const icons: Record<string, string> = {
           : `Ready to collect ${range(eta.readyFrom, eta.readyTo)}`;
     $("[data-eta]").hidden = !chosen;
     $("[data-eta-main]").textContent = `Estimated: ${etaText.charAt(0).toLowerCase()}${etaText.slice(1)}.`;
+    $("[data-eta-proof]").hidden = !proofOn;
 
     // Summary and pay.
     const sum = $("[data-summary-lines]");
@@ -1362,7 +1370,7 @@ const icons: Record<string, string> = {
             (l, i) =>
               `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
                <div class="co-summary__sub"><span>${esc(l.canvas.name)} · ${
-                 l.cfg.finishing === "float" ? `Float frame, ${esc(l.frame?.label ?? "")}` : esc(finishingName(l.cfg.finishing))
+                 l.cfg.finishing === "float" ? floatText(l.cfg, l.frame) : esc(finishingName(l.cfg.finishing))
                }${edgeText(l)}</span></div>`,
           )
           .join("") +
@@ -1391,7 +1399,10 @@ const icons: Record<string, string> = {
     const dockLabel = single
       ? `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm · ${lines[0]!.canvas.name.replace("Hahnemühle ", "")}`
       : `${lines.length} images`;
-    const label = `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`;
+    const label = chosen
+      ? `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`
+      : `Subtotal, before delivery · ${dockLabel}`;
+    $("[data-total-label]").textContent = chosen ? "Total" : "Subtotal (before delivery)";
     $("[data-dock]").hidden = false;
     $("[data-dock-help]").hidden = false;
     $("[data-dock-label]").textContent = label;
@@ -1863,6 +1874,8 @@ const icons: Record<string, string> = {
     const availH = stage.clientHeight || 520;
     const url = `url('${previewUrl}')`;
     const sizeText = `${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`;
+    const outer = float ? floatOuterCm(cfg.widthCm, cfg.heightCm, fr.id) : null;
+    const outerText = outer ? ` Overall framed size ${fmtCm(outer.widthCm)} × ${fmtCm(outer.heightCm)} cm.` : "";
 
     if (view === "front") {
       stage.replaceChildren(drawLayout({ ...cfg, wrap }, availW, availH, look));
@@ -1875,7 +1888,7 @@ const icons: Record<string, string> = {
       if (ownCm) {
         caption.textContent =
           `Your file as supplied: the ${sizeText} front is inside the dashed line, and the ${fmtCm(ownCm)} cm you built in on each side goes round the ${fin === "rolled" ? "edges" : "sides"}.` +
-          (float ? ` The canvas then sits in the ${fr.label.toLowerCase()} float frame.` : "") +
+          (float ? ` The canvas then sits in the ${fr.label.toLowerCase()} float frame.${outerText}` : "") +
           (short ? ` That's a little tight for stretching (we need about ${fin === "1.5in" ? "5" : "3.8"} cm); we'll be in touch if it needs more.` : "");
         return;
       }
@@ -1883,7 +1896,7 @@ const icons: Record<string, string> = {
         fin === "rolled"
           ? `${sizeText}, printed flat and rolled, not stretched.`
           : float
-            ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame, with a slim shadow gap so the canvas appears to float.${wrap === "image" ? " With image wrap, the outer edge of your photo goes round the sides." : ""}`
+            ? `${sizeText} canvas in a ${fr.label.toLowerCase()} float frame, with a 0.5 cm shadow gap so the canvas appears to float.${outerText}${wrap === "image" ? " With image wrap, the outer edge of your photo goes round the sides." : ""}`
             : `Front ${sizeText} inside the dashed line. The band outside it goes round the ${fin === "1.5in" ? "4 cm" : "2.5 cm"} sides. ${sides}`;
       return;
     }
@@ -1928,7 +1941,7 @@ const icons: Record<string, string> = {
       fin === "rolled"
         ? `${sizeText}, rolled: printed flat, ready to stretch or frame later.`
         : float
-          ? `${sizeText} on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.`
+          ? `${sizeText} on ${depthName} bars inside a ${fr.label.toLowerCase()} float frame.${outerText}`
           : `${sizeText} on ${depthName} bars with ${ownCm ? "your file's own wrap on the" : wrap === "image" ? "the image wrapping round the" : wrap === "mirror" ? "mirrored" : edgeName(cfg)} sides.`;
   }
 
