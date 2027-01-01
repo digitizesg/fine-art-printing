@@ -204,16 +204,17 @@ const icons: Record<string, string> = {
           <!-- 3. Canvas + finishing -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
+            <p class="co-help co-help--tight">All five print beautifully. Each step up in price buys a finer surface and richer detail; <b>Daguerre</b> is our pick for photographs and artwork you want to look their best.</p>
             <p class="co-assure"><b>Varnish included.</b> Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus.</p>
             <div class="co-options" data-canvases></div>
 
             <h3 class="co-sub">Finishing</h3>
             <p class="co-help co-help--tight">Stretched and framed in our own studio in Singapore, on solid pine bars.</p>
             <div class="co-options co-options--4">
-              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><b>Stretched 1"</b><small>Classic gallery profile, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><b>Stretched 1.5"</b><small>Deeper, more contemporary sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><b>Float frame</b><small>Stretched, in a wooden frame.</small><em class="co-delta" data-delta="finishing:float"></em></span></label>
-              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><b>Rolled</b><small>Printed only, not stretched.</small><em class="co-delta" data-delta="finishing:rolled"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1in" checked /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M10 8h36v30H10z" fill="#e9e4da"/><path d="M46 8l6 -3v30l-6 3z" fill="#c9c0b0"/><path d="M10 8l6-3h36l-6 3z" fill="#f3efe7"/><path d="M14 30c8-10 14-4 20-12s10 0 12 4v16H10z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1"</b><small>About 2.5 cm deep. Classic gallery profile, ready to hang.</small><em class="co-delta" data-delta="finishing:1in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="1.5in" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 10h34v30H8z" fill="#e9e4da"/><path d="M42 10l11-5v30l-11 5z" fill="#c9c0b0"/><path d="M8 10l11-5h34l-11 5z" fill="#f3efe7"/><path d="M12 32c8-10 12-4 18-12s10 0 12 4v16H8z" fill="#b9a27d" opacity=".6"/></svg></i><b>Stretched 1.5"</b><small>About 3.8 cm deep. Bolder, more contemporary sides.</small><em class="co-delta" data-delta="finishing:1.5in"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="float" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="6" y="4" width="46" height="36" fill="#3b3430"/><rect x="9" y="7" width="40" height="30" fill="#1f1b19"/><rect x="11.5" y="9.5" width="35" height="25" fill="#e9e4da"/><path d="M15 29c7-8 11-3 16-9s9 0 11 3v11H11.5z" fill="#b9a27d" opacity=".6"/><path d="M52 4l5-2v36l-5 2z" fill="#5a504a"/></svg></i><b>Float frame</b><small>Stretched, then set in a frame with a slim shadow gap.</small><em class="co-delta" data-delta="finishing:float"></em></span></label>
+              <label class="co-opt"><input type="radio" name="finishing" value="rolled" /><span><i class="co-thumb"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 14h40v18H8z" fill="#e9e4da"/><ellipse cx="48" cy="23" rx="5" ry="9" fill="#d8d0c2"/><ellipse cx="48" cy="23" rx="2" ry="3.6" fill="#b7ad9c"/><ellipse cx="8" cy="23" rx="5" ry="9" fill="#efe9de"/><path d="M14 28c6-6 10-2 14-6s8 0 10 2v8H10z" fill="#b9a27d" opacity=".5"/></svg></i><b>Rolled</b><small>Print only, rolled in a tube, for framing later.</small><em class="co-delta" data-delta="finishing:rolled"></em></span></label>
             </div>
             <div data-frame-row hidden>
               <h3 class="co-sub">Frame</h3>
@@ -233,9 +234,9 @@ const icons: Record<string, string> = {
               <h3 class="co-sub">Edges</h3>
               <p class="co-help" data-float-edge-hint hidden>In a float frame the sides only show through the shadow gap, so your whole photo stays on the front. Mirror or black edges work best.</p>
               <div class="co-options co-options--4">
-                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Sides mirror your edges; the whole photo stays on the front.</small></span></label>
-                <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>Your photo continues round; its outer 2.5–4 cm is on the sides.</small></span></label>
-                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><b>Colour edges</b><small>Plain sides in any colour you like; the whole photo stays on the front.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg1" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient><linearGradient id="eg2" x1="1" x2="0"><stop offset="0" stop-color="#5f8a6e"/><stop offset="1" stop-color="#4d7560"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg1)"/><path d="M46 6l10-4v28l-10 4z" fill="url(#eg2)" opacity=".85"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Mirror wrap</b><small>The sides mirror the outer edge of your image, so your whole picture stays on the front.</small></span></label>
+                <label class="co-opt" data-image-wrap-opt><input type="radio" name="wrap" value="image" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg3" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset=".8" stop-color="#5f8a6e"/><stop offset="1" stop-color="#2f5a7a"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg3)"/><path d="M46 6l10-4v28l-10 4z" fill="#2f5a7a" opacity=".9"/><path d="M46 6v28" stroke="#fff" stroke-dasharray="2 2"/></svg></i><b>Image wrap</b><small>Your picture continues round the sides. The outer 2.5 to 4 cm moves onto the sides (outside the dashed line in the preview).</small></span></label>
+                <label class="co-opt co-opt--wide"><input type="radio" name="wrap" value="colour" /><span><i class="co-thumb co-thumb--edge"><svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="eg4" x1="0" x2="1"><stop offset="0" stop-color="#d9826a"/><stop offset=".5" stop-color="#e3c26a"/><stop offset="1" stop-color="#5f8a6e"/></linearGradient></defs><rect x="6" y="6" width="40" height="28" fill="url(#eg4)"/><path d="M46 6l10-4v28l-10 4z" fill="#2b2b2e"/></svg></i><b>Colour edges</b><small>Plain sides in any colour you like, so your whole picture stays on the front.</small></span></label>
               </div>
               <div class="co-edgecolour" data-edge-row hidden>
                 <div class="co-swatches" data-swatches role="radiogroup" aria-label="Edge colour"></div>
@@ -289,10 +290,14 @@ const icons: Record<string, string> = {
               <label class="co-field">Name<input name="name" autocomplete="name" required /></label>
               <label class="co-field">Phone<input name="phone" type="tel" autocomplete="tel" required /></label>
               <label class="co-field co-field--full">Email<input name="email" type="email" autocomplete="email" required /></label>
-              <label class="co-check co-proof co-field--full">
-                <input type="checkbox" name="proof" data-proof />
-                <span><b>Send me a proof before printing</b><small>We'll email you a digital proof showing the front and the wrapped sides, and start printing once you approve it. No charge.</small></span>
-              </label>
+              <div class="co-confidence co-field--full">
+                <p class="co-confidence__title">Print with confidence.</p>
+                <p>Every image is personally reviewed by our printing team. You can also ask for a <b>complimentary digital proof</b> showing your artwork and wrapped edges before production begins.</p>
+                <label class="co-check">
+                  <input type="checkbox" name="proof" data-proof />
+                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it, so allow a little extra time, especially with express.</small></span>
+                </label>
+              </div>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
             </div>
             {turnstileSiteKey && <div class="cf-turnstile co-turnstile" data-sitekey={turnstileSiteKey}></div>}
@@ -404,12 +409,12 @@ const icons: Record<string, string> = {
    * Help choosing a canvas: a short label and what each is best for, from
    * each canvas's own page. Canvases added later show their blurb instead.
    */
-  const CANVAS_ADVICE: Record<string, { tag: string; bestFor: string }> = {
-    "datajet-polycotton-canvas": { tag: "Best value", bestFor: "Everyday prints and larger runs. Our heaviest canvas, with results on par with Daguerre." },
-    "hahnemuhle-photo-canvas": { tag: "Great for photos", bestFor: "Portraits, family and product photos: fine surface, bright white, a friendlier price." },
-    "hahnemuhle-daguerre-canvas": { tag: "Premium · finest matt", bestFor: "The cleanest, most consistent surface: crisp detail, vivid colour, strong black and white." },
-    "hahnemuhle-metallic-canvas": { tag: "Premium · shimmer", bestFor: "City lights, water, glass, architecture and black and white, with a silvery high gloss." },
-    "hahnemuhle-artist-canvas": { tag: "Premium · painterly", bestFor: "Artwork reproductions, with a traditional woven texture showing under the image." },
+  const CANVAS_ADVICE: Record<string, { tag: string; bestFor: string; recommended?: boolean }> = {
+    "datajet-polycotton-canvas": { tag: "Best value", bestFor: "Ideal for everyday photographs, decorative prints and larger print runs." },
+    "hahnemuhle-photo-canvas": { tag: "Great for photography", bestFor: "Ideal for family photographs, portraits and photographic prints, with a fine, uniform surface." },
+    "hahnemuhle-daguerre-canvas": { tag: "Premium recommendation", bestFor: "Ideal for fine art photography, detailed imagery and exhibition-quality prints: our finest, most consistent surface.", recommended: true },
+    "hahnemuhle-artist-canvas": { tag: "Traditional artist texture", bestFor: "Ideal for painting reproductions and artworks that benefit from a traditional woven canvas texture." },
+    "hahnemuhle-metallic-canvas": { tag: "Specialty finish", bestFor: "Ideal for architectural photography, cityscapes and images that benefit from a distinctive metallic sheen." },
   };
   const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : "");
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -421,10 +426,10 @@ const icons: Record<string, string> = {
     .map((c, i) => {
       const adv = CANVAS_ADVICE[c.id];
       const specs = [c.gsm ? `${c.gsm}gsm` : "", cap(c.finish ?? ""), cap(c.texture ?? ""), cap(c.tone ?? "")].filter(Boolean).join(" · ");
-      return `<label class="co-opt co-opt--canvas"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span>${
+      return `<label class="co-opt co-opt--canvas ${adv?.recommended ? "is-recommended" : ""}"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span>${
         c.image ? `<img src="${c.image}" alt="" loading="lazy" />` : `<i aria-hidden="true"></i>`
       }<em class="co-canvas__body">
-        <b>${esc(c.name)}${adv ? ` <i class="co-tag">${adv.tag}</i>` : ""}</b>
+        <b>${esc(c.name)}${adv ? ` <i class="co-tag ${adv.recommended ? "co-tag--rec" : ""}">${adv.tag}</i>` : ""}</b>
         <small>${esc(adv?.bestFor ?? c.blurb ?? "")}</small>
         ${specs ? `<small class="co-canvas__specs">${esc(specs)}</small>` : ""}
         ${c.notice ? `<small class="co-canvas__notice">${esc(c.notice)}</small>` : ""}
@@ -1270,20 +1275,30 @@ const icons: Record<string, string> = {
       sum.innerHTML = msg ? `<p class="co-error">${esc(msg)}</p>` : "";
       total.textContent = "—";
     } else {
+      const edgeText = (l: (typeof lines)[number]) =>
+        l.cfg.finishing === "rolled" && !l.cfg.fileWrapCm
+          ? ""
+          : l.cfg.fileWrapCm
+            ? " · wrap in your file"
+            : l.cfg.wrap === "colour"
+              ? ` · <i class="co-dot" style="background:${l.cfg.edgeColour}"></i> colour edges`
+              : l.cfg.wrap === "image"
+                ? " · image wrap"
+                : " · mirror wrap";
+      const proof = $<HTMLInputElement>("[data-proof]").checked;
       sum.innerHTML =
         lines
           .map(
             (l, i) =>
-              `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>`,
+              `<div><span>${single ? "Canvas print" : `Image ${i + 1}`}, ${fmtCm(l.cfg.widthCm)} × ${fmtCm(l.cfg.heightCm)} cm${l.cfg.quantity > 1 ? ` × ${l.cfg.quantity}` : ""}</span><b>${money(price.lineSGD[i]!)}</b></div>
+               <div class="co-summary__sub"><span>${esc(l.canvas.name)} · ${
+                 l.cfg.finishing === "float" ? `Float frame, ${esc(l.frame?.label ?? "")}` : esc(finishingName(l.cfg.finishing))
+               }${edgeText(l)}</span></div>`,
           )
           .join("") +
-        (single
-          ? `<div class="co-summary__sub"><span>${esc(lines[0]!.canvas.name)} · ${
-              lines[0]!.cfg.finishing === "float" ? `Float frame (${esc(lines[0]!.frame?.label ?? "")})` : esc(finishingName(lines[0]!.cfg.finishing))
-            }</span></div>`
-          : "") +
-        (price.expressSGD ? `<div><span>${SPEEDS[speed].label}</span><b>${money(price.expressSGD)}</b></div>` : "") +
-        `<div><span>${delivery === "courier" ? "Courier" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collection"}</span><b>${
+        `<div><span>${speed === "standard" ? "Standard production, 5 to 7 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
+        (proof ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
+        `<div><span>${delivery === "courier" ? "Courier delivery" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${
           price.deliverySGD ? money(price.deliverySGD) : "Free"
         }</b></div>`;
       total.textContent = money(price.totalSGD);
@@ -2016,6 +2031,15 @@ const icons: Record<string, string> = {
   .co-mbar b { font-family: var(--font-serif, serif); font-size: 21px; font-weight: 500; }
   .co-mbar button { flex: none; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
   body.co-has-mbar .fap-fab-wa { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  .co-thumb { display: block; width: 64px; height: 42px; margin-bottom: 4px; }
+  .co-thumb svg { width: 100%; height: 100%; }
+  .co-thumb--edge { width: 60px; height: 38px; }
+  .co-opt--canvas.is-recommended > span { border-color: #b08a3e; box-shadow: 0 0 0 1px #b08a3e inset; }
+  .co-tag--rec { background: #b08a3e !important; color: #fff !important; }
+  .co-confidence { padding: 16px 18px; border-radius: 14px; background: #f1f6f2; border: 1px solid #cfe3d5; }
+  .co-confidence__title { margin: 0 0 4px !important; font-family: var(--font-serif, serif); font-size: 19px; color: var(--color-ink); }
+  .co-confidence p { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: var(--color-muted); }
+  .co-confidence b { color: var(--color-ink); }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }
