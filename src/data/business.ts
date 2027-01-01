@@ -20,7 +20,7 @@ export const business = {
   },
   hours: [
     { day: "Mon - Fri", time: "10am - 6pm" },
-    { day: "Saturday", time: "10am - 5pm" },
+    { day: "Saturday", time: "10am - 1pm" },
     { day: "Sun & PH", time: "Closed" },
   ],
   placeId: "ChIJke7_b1gZ2jERBZIUs8hiUJE",

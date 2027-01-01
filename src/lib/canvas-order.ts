@@ -382,7 +382,7 @@ export function largestSizeAt(list: SizeSuggestion[], ppi: number): SizeSuggesti
  *
  * The studio's rules (Jan 2027): Monday to Saturday are working days (Saturday
  * is a half day but counts); public holidays are ignored. Orders after the
- * day's cut-off (6 pm weekdays, 5 pm Saturdays, when the studio closes) or on
+ * day's cut-off (6 pm weekdays, 1 pm Saturdays, when the studio closes) or on
  * a Sunday start the next working day. Production: standard 5 to 7 working
  * days, express within 2, next day 1. A proof adds up to 1 day; courier
  * delivery up to 2 more after it's ready.
@@ -418,7 +418,7 @@ export interface DateEstimate {
 
 export function estimateDates(now: Date, speed: Speed, delivery: Delivery | "", proof: boolean): DateEstimate {
   const { day, hour } = sgDay(now);
-  const cutoff = day.getUTCDay() === 6 ? 17 : 18;
+  const cutoff = day.getUTCDay() === 6 ? 13 : 18;
   // The day counting starts from: today if it's a working day before the cut-off, else the next working day.
   const start = isWorkingDay(day) && hour < cutoff ? day : addWorkingDays(day, 1);
   const [lo, hi] = PRODUCTION_DAYS[speed];

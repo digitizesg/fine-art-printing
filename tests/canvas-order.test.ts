@@ -250,9 +250,9 @@ describe("estimated dates", () => {
     const before = estimateDates(sg("2027-01-04T17:59:00"), "nextday", "self", false);
     expect(fmt(before.readyTo)).toBe("2027-01-05");
   });
-  it("Saturday cut-off is 5 pm; Sunday orders start Monday", () => {
-    expect(fmt(estimateDates(sg("2027-01-09T16:00:00"), "nextday", "self", false).readyTo)).toBe("2027-01-11"); // Sat → Mon
-    expect(fmt(estimateDates(sg("2027-01-09T17:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // after 5 pm → Tue
+  it("Saturday cut-off is 1 pm; Sunday orders start Monday", () => {
+    expect(fmt(estimateDates(sg("2027-01-09T12:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-11"); // Sat → Mon
+    expect(fmt(estimateDates(sg("2027-01-09T13:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // after 1 pm → Tue
     expect(fmt(estimateDates(sg("2027-01-10T11:00:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // Sun → Tue
   });
   it("a proof adds up to a day, courier up to two more", () => {
