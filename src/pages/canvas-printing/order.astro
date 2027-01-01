@@ -289,7 +289,7 @@ const icons: Record<string, string> = {
               {(["standard", "2day", "nextday"] as const).map((k, i) => (
                 <label class="co-opt">
                   <input type="radio" name="speed" value={k} checked={i === 0} />
-                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{SPEEDS[k].note}</small><em class="co-delta" data-speed-price={k}></em></span>
+                  <span><b>{k === "standard" ? "Standard" : k === "2day" ? "Express" : "Next working day"}</b><small>{SPEEDS[k].note} <i class="co-eta-inline" data-speed-eta={k}></i></small><em class="co-delta" data-speed-price={k}></em></span>
                 </label>
               ))}
             </div>
@@ -298,8 +298,12 @@ const icons: Record<string, string> = {
             <p class="co-notice" data-delivery-notice role="status" hidden></p>
             <div class="co-options co-options--delivery">
               <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>{studioAddress}. {hoursText}. We'll let you know when it's ready. <a href={mapsUrl} target="_blank" rel="noopener" class="co-maplink">Map</a></small><em class="co-delta">Free</em></span></label>
-              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered to you once it's ready.</small><em class="co-delta" data-courier-price></em></span></label>
+              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered once it's ready; usually with you within 2 working days.</small><em class="co-delta" data-courier-price></em></span></label>
               <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>Choose a date and time; we'll arrange it with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
+            </div>
+            <div class="co-eta" data-eta hidden>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+              <p><b data-eta-main></b><small>An estimate, not a guarantee. Working days are Monday to Saturday; we'll confirm as soon as it's ready.</small></p>
             </div>
           </section>
 
@@ -315,7 +319,7 @@ const icons: Record<string, string> = {
                 <p>Every image is personally reviewed by our printing team. You can also ask for a <b>complimentary digital proof</b> showing your artwork and wrapped edges before production begins.</p>
                 <label class="co-check">
                   <input type="checkbox" name="proof" data-proof />
-                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it, so allow a little extra time, especially with express.</small></span>
+                  <span><b>Yes, send me a free digital proof</b><small>We start printing once you approve it, which can add up to a working day.</small></span>
                 </label>
               </div>
               <label class="co-field co-field--full">Notes for us (optional)<textarea name="notes" rows="3" placeholder="Anything we should know, e.g. colour matching, a date you need it by."></textarea></label>
@@ -392,6 +396,8 @@ const icons: Record<string, string> = {
     COURIER_MAX_ROLL_CM,
     priceCanvasCart,
     cartDeliveryQuote,
+    estimateDates,
+    formatEstimateDay,
     largestSizeAt,
     MAX_CART_ITEMS,
     SPEEDS,
@@ -1257,7 +1263,7 @@ const icons: Record<string, string> = {
           ? anyRolled && lines.every((l) => l.cfg.finishing === "rolled")
             ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
             : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
-          : "Boxed and couriered to you once it's ready.";
+          : "Boxed and couriered once it's ready; usually with you within 2 working days.";
     $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
     $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
     $("[data-scheduled-text]").textContent = dq.oversized
@@ -1323,6 +1329,24 @@ const icons: Record<string, string> = {
       el.textContent = k === "standard" ? "Included" : itemsSGD == null ? `+${SPEEDS[k].pct}%` : `+${money(Math.ceil((itemsSGD * SPEEDS[k].pct) / 100))}`;
     });
 
+    // Estimated dates (Monday to Saturday working days; see estimateDates).
+    const proofOn = $<HTMLInputElement>("[data-proof]").checked;
+    const now = new Date();
+    const range = (a: Date, b: Date) => (a.getTime() === b.getTime() ? formatEstimateDay(a) : `${formatEstimateDay(a)} to ${formatEstimateDay(b)}`);
+    form.querySelectorAll<HTMLElement>("[data-speed-eta]").forEach((el) => {
+      const e = estimateDates(now, el.dataset.speedEta as Speed, "self", proofOn);
+      el.textContent = `Est. ${e.readyFrom.getTime() === e.readyTo.getTime() ? "" : "by "}${formatEstimateDay(e.readyTo)}.`;
+    });
+    const eta = estimateDates(now, speed, chosen, proofOn);
+    const etaText =
+      chosen === "courier" && eta.deliveredBy
+        ? `Ready ${range(eta.readyFrom, eta.readyTo)}, delivered by ${formatEstimateDay(eta.deliveredBy)}`
+        : chosen === "scheduled"
+          ? `Ready ${range(eta.readyFrom, eta.readyTo)}, then delivered on a date we arrange with you`
+          : `Ready to collect ${range(eta.readyFrom, eta.readyTo)}`;
+    $("[data-eta]").hidden = !chosen;
+    $("[data-eta-main]").textContent = `Estimated: ${etaText.charAt(0).toLowerCase()}${etaText.slice(1)}.`;
+
     // Summary and pay.
     const sum = $("[data-summary-lines]");
     const total = $("[data-total]");
@@ -1358,6 +1382,7 @@ const icons: Record<string, string> = {
         (!chosen ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>` : `<div><span>${delivery === "courier" ? "Courier delivery" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${
           price.deliverySGD ? money(price.deliverySGD) : "Free"
         }</b></div>`);
+      if (chosen) sum.innerHTML += `<div class="co-summary__sub co-summary__eta"><span>Estimated: ${esc(etaText.charAt(0).toLowerCase() + etaText.slice(1))}</span></div>`;
       total.textContent = money(price.totalSGD);
     }
     const allUploaded = items.every((it) => it.uploadDone);
@@ -2293,6 +2318,13 @@ const icons: Record<string, string> = {
   .co-resume p { margin: 0; font-size: 14.5px; color: var(--color-ink); }
   .co-resume > div { display: flex; align-items: center; gap: 14px; }
   .co-resume .co-own { margin: 0; }
+  .co-eta { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; color: var(--color-petrol); }
+  .co-eta[hidden] { display: none; }
+  .co-eta svg { flex: none; margin-top: 1px; }
+  .co-eta p { display: grid; gap: 3px; margin: 0; }
+  .co-eta b { font-size: 14.5px; color: var(--color-ink); }
+  .co-eta small { font-size: 12.5px; line-height: 1.45; color: var(--color-muted); }
+  .co-eta-inline { font-style: normal; color: var(--color-ink); font-weight: 600; }
   .co-order { display: grid; gap: 22px; }
   .co-order[hidden] { display: none; }
   .co-back { margin-top: 10px; }

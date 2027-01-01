@@ -14,6 +14,7 @@ import {
   cleanHexColour,
   deliveryQuote,
   priceCanvasCart,
+  estimateDates,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -229,5 +230,35 @@ describe("recommended size", () => {
   it("still opens at 60 cm when that is sharp enough", () => {
     const d = defaultSize(suggestSizes(6000, 4000, 150, 300))!;
     expect(Math.max(d.widthCm, d.heightCm)).toBe(60);
+  });
+});
+
+describe("estimated dates", () => {
+  // Times are Singapore time (UTC+8).
+  const sg = (iso: string) => new Date(`${iso}+08:00`);
+  const fmt = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  it("standard: 5 to 7 working days, Saturdays count, Sundays don't", () => {
+    // Monday 4 Jan 2027, 10 am
+    const e = estimateDates(sg("2027-01-04T10:00:00"), "standard", "self", false);
+    expect(fmt(e.readyFrom)).toBe("2027-01-09"); // Sat
+    expect(fmt(e.readyTo)).toBe("2027-01-12"); // Tue (skips Sun 10th)
+    expect(e.deliveredBy).toBeNull();
+  });
+  it("after the 6 pm cut-off it starts the next working day", () => {
+    const e = estimateDates(sg("2027-01-04T19:00:00"), "nextday", "self", false);
+    expect(fmt(e.readyTo)).toBe("2027-01-06"); // Wed, not Tue
+    const before = estimateDates(sg("2027-01-04T17:59:00"), "nextday", "self", false);
+    expect(fmt(before.readyTo)).toBe("2027-01-05");
+  });
+  it("Saturday cut-off is 5 pm; Sunday orders start Monday", () => {
+    expect(fmt(estimateDates(sg("2027-01-09T16:00:00"), "nextday", "self", false).readyTo)).toBe("2027-01-11"); // Sat → Mon
+    expect(fmt(estimateDates(sg("2027-01-09T17:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // after 5 pm → Tue
+    expect(fmt(estimateDates(sg("2027-01-10T11:00:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // Sun → Tue
+  });
+  it("a proof adds up to a day, courier up to two more", () => {
+    const e = estimateDates(sg("2027-01-04T10:00:00"), "2day", "courier", true);
+    expect(fmt(e.readyFrom)).toBe("2027-01-05");
+    expect(fmt(e.readyTo)).toBe("2027-01-07"); // 2 + 1 for the proof
+    expect(fmt(e.deliveredBy)).toBe("2027-01-09"); // +2 working days
   });
 });

@@ -376,3 +376,59 @@ export function priceCanvasCart(lines: CartLine[], delivery: Delivery, speed: Sp
 export function largestSizeAt(list: SizeSuggestion[], ppi: number): SizeSuggestion | undefined {
   return [...list].reverse().find((s) => s.ppi >= ppi);
 }
+
+/* ---------------------------------------------------------------------------
+ * Estimated dates (shown as estimates, never promises)
+ *
+ * The studio's rules (Jan 2027): Monday to Saturday are working days (Saturday
+ * is a half day but counts); public holidays are ignored. Orders after the
+ * day's cut-off (6 pm weekdays, 5 pm Saturdays, when the studio closes) or on
+ * a Sunday start the next working day. Production: standard 5 to 7 working
+ * days, express within 2, next day 1. A proof adds up to 1 day; courier
+ * delivery up to 2 more after it's ready.
+ * ------------------------------------------------------------------------- */
+
+const SG_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const PRODUCTION_DAYS: Record<Speed, [number, number]> = { standard: [5, 7], "2day": [1, 2], nextday: [1, 1] };
+export const PROOF_EXTRA_DAYS = 1;
+export const COURIER_EXTRA_DAYS = 2;
+
+/** A Singapore calendar day, as a UTC-midnight Date (so the device's own time zone never matters). */
+function sgDay(now: Date): { day: Date; hour: number } {
+  const sg = new Date(now.getTime() + SG_OFFSET_MS);
+  return { day: new Date(Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth(), sg.getUTCDate())), hour: sg.getUTCHours() + sg.getUTCMinutes() / 60 };
+}
+const isWorkingDay = (d: Date) => d.getUTCDay() !== 0; // Sunday off
+function addWorkingDays(d: Date, n: number): Date {
+  let x = d;
+  while (n > 0) {
+    x = new Date(x.getTime() + DAY);
+    if (isWorkingDay(x)) n--;
+  }
+  return x;
+}
+
+export interface DateEstimate {
+  readyFrom: Date;
+  readyTo: Date;
+  /** Latest expected courier delivery; only for courier. */
+  deliveredBy: Date | null;
+}
+
+export function estimateDates(now: Date, speed: Speed, delivery: Delivery | "", proof: boolean): DateEstimate {
+  const { day, hour } = sgDay(now);
+  const cutoff = day.getUTCDay() === 6 ? 17 : 18;
+  // The day counting starts from: today if it's a working day before the cut-off, else the next working day.
+  const start = isWorkingDay(day) && hour < cutoff ? day : addWorkingDays(day, 1);
+  const [lo, hi] = PRODUCTION_DAYS[speed];
+  const readyFrom = addWorkingDays(start, lo);
+  const readyTo = addWorkingDays(start, hi + (proof ? PROOF_EXTRA_DAYS : 0));
+  const deliveredBy = normaliseDelivery(delivery || "self") === "courier" ? addWorkingDays(readyTo, COURIER_EXTRA_DAYS) : null;
+  return { readyFrom, readyTo, deliveredBy };
+}
+
+/** "Wed 8 Jan" for one of the dates above. */
+export function formatEstimateDay(d: Date): string {
+  return d.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
