@@ -355,9 +355,9 @@ const icons: Record<string, string> = {
           <p class="co-preview__note">A guide to look and scale; colours on screen vary.</p>
           <div class="co-dock" data-dock hidden>
             <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
-            <a class="co-wa-mini" href={business.whatsappLink} target="_blank" rel="noopener" aria-label="Questions? WhatsApp us"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></a>
             <button type="button" class="co-dock__btn" data-go-checkout>Continue to checkout</button>
           </div>
+          <p class="co-dock__help" data-dock-help hidden>Questions about your print? <a href={business.whatsappLink} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg> Chat with us on WhatsApp</a></p>
         </aside>
         <div class="co-mbar" data-mbar hidden>
           <div><span data-mbar-label>Total</span><b data-mbar-total>—</b></div>
@@ -1227,6 +1227,7 @@ const icons: Record<string, string> = {
     $("[data-add-help]").hidden = addBtn.hidden || items.length > 1;
     if (!items.length) {
       $("[data-dock]").hidden = true;
+      $("[data-dock-help]").hidden = true;
       document.body.classList.remove("co-active");
       syncMobileBar();
       return;
@@ -1392,6 +1393,7 @@ const icons: Record<string, string> = {
       : `${lines.length} images`;
     const label = `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`;
     $("[data-dock]").hidden = false;
+    $("[data-dock-help]").hidden = false;
     $("[data-dock-label]").textContent = label;
     $("[data-dock-total]").textContent = totalText;
     $("[data-mbar-label]").textContent = label;
@@ -2260,7 +2262,7 @@ const icons: Record<string, string> = {
   .co-dock b { font-family: var(--font-serif, serif); font-size: 22px; font-weight: 500; }
   .co-dock__btn { flex: none; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
   @media (max-width: 979px) { .co-dock { display: none !important; } }
-  .co-mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-border-soft); box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
+  .co-mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-border-soft); box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
   .co-mbar[hidden] { display: none; }
   .co-mbar > div { display: grid; min-width: 0; }
   .co-mbar span { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2270,7 +2272,13 @@ const icons: Record<string, string> = {
      under way (WhatsApp moves into the price panel and bar), and on phones this page never shows it. */
   body.co-active .fap-fab-wa { display: none !important; }
   @media (max-width: 979px) { .fap-fab-wa { display: none !important; } }
-  .co-wa-mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #25d366; color: #fff; }
+  .co-wa-mini { flex: none; display: grid; place-items: center; width: 42px; height: 42px; margin-left: auto; border: 1px solid var(--color-border); border-radius: 50%; background: #fff; color: #1d9e58; }
+  .co-wa-mini:hover { border-color: #1d9e58; background: #f1faf4; }
+  .co-dock__help { margin: 8px 2px 0; font-size: 13px; color: var(--color-muted); }
+  .co-dock__help[hidden] { display: none; }
+  .co-dock__help a { display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; font-weight: 600; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .co-dock__help svg { color: #1d9e58; }
+  @media (max-width: 979px) { .co-dock__help { display: none !important; } }
   .co-hero { display: grid; gap: 20px; }
   .co-hero__from { margin: 10px 0 0; font-size: 17px; color: var(--color-muted); }
   .co-hero__from b { font-family: var(--font-serif, serif); font-size: 24px; font-weight: 500; color: var(--color-ink); }
@@ -2399,7 +2407,7 @@ const icons: Record<string, string> = {
   .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
   .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
   .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .co-preview__stage { display: grid; place-items: center; height: clamp(380px, calc(100vh - 290px), 800px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
+  .co-preview__stage { display: grid; place-items: center; height: clamp(380px, calc(100vh - 314px), 800px); margin-top: 12px; border-radius: 12px; background: linear-gradient(var(--wall, #f3f0e9), color-mix(in srgb, var(--wall, #f3f0e9) 90%, #000)); overflow: hidden; transition: background-color .2s; }
   .co-wallpick { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .co-wallpick__label { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-right: 2px; }
   .co-wallpick__swatches { display: flex; flex-wrap: wrap; gap: 6px; }
