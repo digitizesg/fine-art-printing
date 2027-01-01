@@ -139,15 +139,16 @@ const icons: Record<string, string> = {
               </div>
               <div>
                 <h4>How big can it go?</h4>
+                <p>Ideally 300 PPI (pixels per inch) for the finest detail. Canvas is more forgiving than paper: its woven texture softens fine detail, so on canvas 150 PPI still looks sharp at a normal viewing distance.</p>
                 <table class="co-guide__table">
-                  <thead><tr><th>Your image</th><th>Sharp up to about</th></tr></thead>
+                  <thead><tr><th>Your image</th><th>Finest detail<br /><small>300 PPI</small></th><th>Still sharp on canvas<br /><small>150 PPI</small></th></tr></thead>
                   <tbody>
-                    <tr><td>Phone photo, 12 MP (4032 × 3024 px)</td><td>68 × 51 cm</td></tr>
-                    <tr><td>Camera, 24 MP (6000 × 4000 px)</td><td>100 × 68 cm</td></tr>
-                    <tr><td>Camera, 45 MP (8256 × 5504 px)</td><td>140 × 93 cm</td></tr>
+                    <tr><td>Phone photo, 12 MP (4032 × 3024 px)</td><td>34 × 26 cm</td><td>68 × 51 cm</td></tr>
+                    <tr><td>Camera, 24 MP (6000 × 4000 px)</td><td>51 × 34 cm</td><td>100 × 68 cm</td></tr>
+                    <tr><td>Camera, 45 MP (8256 × 5504 px)</td><td>70 × 47 cm</td><td>140 × 93 cm</td></tr>
                   </tbody>
                 </table>
-                <p class="co-guide__small">At 150 PPI, which looks great at a normal viewing distance. No need to work it out: upload your image and we'll show you the sizes that print sharply.</p>
+                <p class="co-guide__small">No need to work it out: upload your image and we'll show the PPI for every size.</p>
               </div>
               <div>
                 <h4>Keep it simple</h4>
@@ -2238,7 +2239,8 @@ const icons: Record<string, string> = {
   .co-guide__table { width: 100%; margin: 4px 0 6px; border-collapse: collapse; font-size: 13.5px; }
   .co-guide__table th { text-align: left; font-weight: 600; color: var(--color-subtle); font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--color-border-soft); }
   .co-guide__table td { padding: 6px 0; border-bottom: 1px solid var(--color-border-soft); color: var(--color-ink); }
-  .co-guide__table td:last-child, .co-guide__table th:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+  .co-guide__table td:not(:first-child), .co-guide__table th:not(:first-child) { text-align: right; white-space: nowrap; padding-left: 12px; vertical-align: bottom; }
+  .co-guide__table th small { font-size: 12px; font-weight: 500; }
   .co-guide__small { font-size: 12.5px !important; }
   .co-guide__more { padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
   @media (max-width: 560px) { .co-guide__body { padding-left: 16px; } }

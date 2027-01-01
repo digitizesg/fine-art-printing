@@ -127,12 +127,18 @@ export function suggestSizes(pxW: number, pxH: number, maxShortCm: number, maxLo
 }
 
 /**
- * The size the page opens on (and calls "Recommended"): the largest up to a
- * 60 cm long edge that still prints at Good quality (150+ PPI). If none of
- * those is that sharp, the largest up to 60 cm the image allows.
+ * The size the page opens on (and calls "Recommended"), up to a 60 cm long edge:
+ * the largest at the ideal 300+ PPI, if that is still a worthwhile size (40 cm
+ * or more on the long edge); otherwise the largest at Good quality (150+ PPI);
+ * otherwise the largest the image allows.
  */
+export const IDEAL_PPI = 300;
+const MIN_IDEAL_LONG_EDGE_CM = 40;
 export function defaultSize(list: SizeSuggestion[]): SizeSuggestion | undefined {
   const upTo = list.filter((s) => Math.max(s.widthCm, s.heightCm) <= DEFAULT_LONG_EDGE_CM);
+  const ideal = upTo.filter((s) => s.ppi >= IDEAL_PPI);
+  const bestIdeal = ideal[ideal.length - 1];
+  if (bestIdeal && Math.max(bestIdeal.widthCm, bestIdeal.heightCm) >= MIN_IDEAL_LONG_EDGE_CM) return bestIdeal;
   const good = upTo.filter((s) => s.ppi >= GOOD_PPI);
   return good[good.length - 1] ?? upTo[upTo.length - 1] ?? list[0];
 }
