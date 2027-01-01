@@ -58,8 +58,8 @@ const rating = `${reviewsData.rating.toFixed(1)} from ${reviewsData.userRatingsT
 // Why order from us: each claim is one the site already makes (canvas-printing page, home page).
 const promises = [
   { icon: "medal", title: "Hahnemühle Gold-certified", body: "Singapore's only Gold-certified print studio." },
-  { icon: "drop", title: "Varnished as standard", body: "Premium Hahnemühle varnish against fading and humidity." },
-  { icon: "pin", title: "Made in Singapore", body: "Printed, stretched and framed in our own studio." },
+  { icon: "drop", title: "Varnished as standard", body: "Hahnemühle varnish against fading." },
+  { icon: "pin", title: "Made in Singapore", body: "Printed, stretched and framed in-house." },
   { icon: "eye", title: "Every file checked", body: "A person checks your file before it prints." },
 ];
 const icons: Record<string, string> = {
@@ -2436,7 +2436,7 @@ const icons: Record<string, string> = {
     .co-step .co-drop .co-drop__alt { order: 1; margin-top: 2px; padding-top: 0; border-top: 0; }
     .co-step .co-drop .co-drop__sub { order: 2; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--color-border-soft); }
   }
-  .co-tip { display: inline-block; position: relative; vertical-align: -4px; margin-left: 4px; font-family: var(--font-sans, inherit); font-size: 14px; font-weight: 400; line-height: 1.45; }
+  .co-tip { display: inline-block; position: relative; vertical-align: middle; margin-left: 4px; font-family: var(--font-sans, inherit); font-size: 14px; font-weight: 400; line-height: 1.45; }
   .co-tip__btn { position: relative; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1.5px solid var(--color-border); border-radius: 50%; background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-muted); cursor: pointer; }
   .co-tip__btn::before { content: ""; position: absolute; inset: -12px; }
   .co-tip__btn[aria-expanded=true], .co-tip__btn:hover { border-color: var(--color-petrol); color: var(--color-petrol); }
@@ -2446,6 +2446,10 @@ const icons: Record<string, string> = {
   @media (max-width: 640px) { .co-tip__pop { position: fixed; left: 16px; right: 16px; top: auto; bottom: 90px; width: auto; } }
   .co-tip--end { margin-left: auto; align-self: center; }
   .co-tip--end .co-tip__pop { left: auto; right: -8px; }
+  /* Headings with an info icon: text and icon centred on one line. */
+  .co-sub:has(.co-tip) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+  .co-sub:has(.co-tip) .co-sub__note { display: inline-flex; align-items: center; gap: 8px; margin-left: 2px; }
+  .co-sub .co-tip { vertical-align: baseline; margin-left: 0; }
   .co-sub__note { margin-left: 10px; font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 500; color: var(--color-muted); }
   .co-opt--canvas input:not(:checked) + span .co-canvas__best { display: none; }
   .co-when-on, .co-when-off { font-style: normal; }
@@ -2556,7 +2560,7 @@ const icons: Record<string, string> = {
   .co-add:hover { border-color: var(--color-ink); background: #fff; }
   .co-add span { font-size: 20px; line-height: 1; }
   .co-add[hidden], .co-add__help[hidden] { display: none; }
-  .co-add__help { margin-top: 8px; }
+  .co-help.co-add__help { margin: 10px 0 0; }
   .co-lowres { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f4f1ea; font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
   .co-lowres[hidden] { display: none; }
   .co-lowres.is-soft { background: #fff6e6; border: 1px solid #f0d9a8; color: var(--color-ink); }
