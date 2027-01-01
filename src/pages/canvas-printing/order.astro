@@ -1781,6 +1781,19 @@ const icons: Record<string, string> = {
           strip(iw - sw, 0, sw, ih, fx + W, fy, d, H, true); // right
           strip(0, 0, iw, sh, fx, fy - d, W, d, false); // top
           strip(0, ih - sh, iw, sh, fx, fy + H, W, d, false); // bottom
+          // Corners: the image's corner flipped both ways, as a mirror-wrapped print has them.
+          // (On a stretched canvas they fold away and are cut out below.)
+          const corner = (sx: number, sy: number, dx: number, dy: number) => {
+            x.save();
+            x.translate(dx + d, dy + d);
+            x.scale(-1, -1);
+            x.drawImage(img, sx, sy, sw, sh, 0, 0, d, d);
+            x.restore();
+          };
+          corner(0, 0, fx - d, fy - d);
+          corner(iw - sw, 0, fx + W, fy - d);
+          corner(0, ih - sh, fx - d, fy + H);
+          corner(iw - sw, ih - sh, fx + W, fy + H);
         } else {
           x.fillStyle = edgeFill(cfg);
           x.fillRect(fx - d, fy - d, W + 2 * d, d);
