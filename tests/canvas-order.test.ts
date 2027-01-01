@@ -239,7 +239,7 @@ describe("estimated dates", () => {
   const sg = (iso: string) => new Date(`${iso}+08:00`);
   const fmt = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
   it("standard: 5 to 7 working days, Saturdays count, Sundays don't", () => {
-    // Monday 4 Jan 2027, 10 am
+    // Monday 4 Jan 2027, 10 am (no holidays in range)
     const e = estimateDates(sg("2027-01-04T10:00:00"), "standard", "self", false);
     expect(fmt(e.readyFrom)).toBe("2027-01-09"); // Sat
     expect(fmt(e.readyTo)).toBe("2027-01-12"); // Tue (skips Sun 10th)
@@ -255,6 +255,12 @@ describe("estimated dates", () => {
     expect(fmt(estimateDates(sg("2027-01-09T12:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-11"); // Sat → Mon
     expect(fmt(estimateDates(sg("2027-01-09T13:30:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // after 1 pm → Tue
     expect(fmt(estimateDates(sg("2027-01-10T11:00:00"), "nextday", "self", false).readyTo)).toBe("2027-01-12"); // Sun → Tue
+  });
+  it("skips Singapore public holidays, including Saturday ones and days in lieu", () => {
+    // Fri 5 Feb 2027: Sat 6 CNY, Sun 7, Mon 8 in lieu → next working day Tue 9
+    expect(fmt(estimateDates(sg("2027-02-05T10:00:00"), "nextday", "self", false).readyTo)).toBe("2027-02-09");
+    // Ordered on a holiday (Thu 20 May, Vesak): counting starts as if after the cut-off
+    expect(fmt(estimateDates(sg("2027-05-20T10:00:00"), "nextday", "self", false).readyTo)).toBe("2027-05-22");
   });
   it("a proof adds up to a day, courier up to two more", () => {
     const e = estimateDates(sg("2027-01-04T10:00:00"), "2day", "courier", true);

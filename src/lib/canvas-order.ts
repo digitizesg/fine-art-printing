@@ -384,7 +384,8 @@ export function largestSizeAt(list: SizeSuggestion[], ppi: number): SizeSuggesti
  * Estimated dates (shown as estimates, never promises)
  *
  * The studio's rules (Jan 2027): Monday to Saturday are working days (Saturday
- * is a half day but counts); public holidays are ignored. Orders after the
+ * is a half day but counts); the studio is closed on Singapore public holidays
+ * (SG_PUBLIC_HOLIDAYS below). Orders after the
  * day's cut-off (6 pm weekdays, 1 pm Saturdays, when the workshop stops; the showroom stays open to 5 pm) or on
  * a Sunday start the next working day. Production: standard 5 to 7 working
  * days, express within 2, next day 1. A proof adds up to 1 day; courier
@@ -402,7 +403,26 @@ function sgDay(now: Date): { day: Date; hour: number } {
   const sg = new Date(now.getTime() + SG_OFFSET_MS);
   return { day: new Date(Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth(), sg.getUTCDate())), hour: sg.getUTCHours() + sg.getUTCMinutes() / 60 };
 }
-const isWorkingDay = (d: Date) => d.getUTCDay() !== 0; // Sunday off
+/**
+ * Singapore gazetted public holidays, including days in lieu, from MOM
+ * (press release 18 June 2026). MOM publishes each year's list about six
+ * months ahead: add 2028 when it's out. Dates past the list count as normal.
+ */
+export const SG_PUBLIC_HOLIDAYS = new Set([
+  "2027-01-01", // New Year's Day
+  "2027-02-06", // Chinese New Year
+  "2027-02-07", // Chinese New Year (Sunday)
+  "2027-02-08", // Chinese New Year, in lieu
+  "2027-03-10", // Hari Raya Puasa
+  "2027-03-26", // Good Friday
+  "2027-05-01", // Labour Day
+  "2027-05-17", // Hari Raya Haji
+  "2027-05-20", // Vesak Day
+  "2027-08-09", // National Day
+  "2027-10-28", // Deepavali
+  "2027-12-25", // Christmas Day
+]);
+const isWorkingDay = (d: Date) => d.getUTCDay() !== 0 && !SG_PUBLIC_HOLIDAYS.has(d.toISOString().slice(0, 10));
 function addWorkingDays(d: Date, n: number): Date {
   let x = d;
   while (n > 0) {
