@@ -1,5 +1,6 @@
 {
   "trailingSlash": false,
+  "crons": [{ "path": "/api/cron/cleanup-uploads", "schedule": "0 19 * * *" }],
   "redirects": [
     { "source": "/fine-art-printing",                       "destination": "/print-on-paper",          "permanent": true },
     { "source": "/print-on-canvas",                         "destination": "/canvas-printing",         "permanent": true },
