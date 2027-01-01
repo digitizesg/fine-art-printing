@@ -223,8 +223,9 @@ function showItem(it: Item) {
   } else {
     // A new image keeps the paper, border, sizing mode and sheet just chosen (sets usually match),
     // with its own size and an orientation that matches its shape.
-    $<HTMLInputElement>("[data-qty]").value = "1";
-    // A link's orientation applies to the first image only.
+    // A link's quantity and orientation apply to the first image only.
+    $<HTMLInputElement>("[data-qty]").value = String(presetQty ?? 1);
+    presetQty = null;
     check("orient", presetOrient ?? (it.pxW > it.pxH ? "landscape" : "portrait"));
     presetOrient = null;
     pickDefaultSize();
@@ -1072,6 +1073,10 @@ if (presetBorder) {
 }
 // ?sheet=A3 &orient=landscape opens standard paper sizing.
 let presetOrient: Orientation | null = null;
+// ?qty=2 (1 to 10) for the first image; ?framing=1 preselects the framing-quote request (still optional).
+const qtyParam = Math.floor(Number(params.get("qty")));
+let presetQty: number | null = qtyParam >= 1 && qtyParam <= 10 ? qtyParam : null;
+if (params.get("framing") === "1") check("framing", "yes");
 const presetSheet = (params.get("sheet") ?? "").toUpperCase();
 if (isSheetName(presetSheet)) {
   check("sizemode", "standard");
@@ -1088,13 +1093,22 @@ let presetSize: { w: number; h: number } | null =
   const pp = data.papers.find((p) => p.id === presetPaper);
   if (pp) bits.push(pp.name);
   if (presetBorder && cleanBorderCm(presetBorder)) bits.push(`${fmtCm(cleanBorderCm(presetBorder))} cm white border`);
+  if (presetQty && presetQty > 1) bits.push(`${presetQty} copies`);
+  if (params.get("framing") === "1") bits.push("custom framing quote requested");
   if (bits.length && params.get("sample") !== "1") {
     const b = $("[data-preset-banner]");
     b.textContent = `Your choices are ready: ${bits.join(" · ")}. Add your image and we'll keep them; you can change anything.`;
     b.hidden = false;
   }
 }
-if (params.toString()) track("order link", { paper: presetPaper ?? "", size: params.get("size") ?? "", border: presetBorder ?? "" });
+// Where the visitor came from on our own site (a path only, never a full URL), so landing-page traffic shows up.
+const fromPath = (() => { try { const r = new URL(document.referrer); return r.origin === location.origin ? r.pathname : r.hostname ? "external" : ""; } catch { return ""; } })();
+if (params.toString() || fromPath) {
+  track("order link", {
+    paper: presetPaper ?? "", size: params.get("size") ?? "", sheet: isSheetName(presetSheet) ? presetSheet : "",
+    border: presetBorder ?? "", qty: presetQty ?? 1, framing: params.get("framing") === "1" ? "yes" : "no", from: fromPath || "direct",
+  });
+}
 
 const waiting = readDraft();
 if (waiting) {

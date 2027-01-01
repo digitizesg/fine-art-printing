@@ -26,6 +26,13 @@ interface Props {
    * only from what's recorded on it (canvas, stretching depth, float frame).
    */
   orderSimilar?: boolean;
+  /**
+   * Print on paper: framing examples that record the paper we printed them
+   * on come first, marked "Printed here", with an "Order something similar"
+   * link (that paper, framing quote requested). Framing-only examples follow,
+   * captioned by their frame alone.
+   */
+  printedFirst?: boolean;
 }
 
 const {
@@ -35,9 +42,15 @@ const {
   limit = 6,
   all = false,
   orderSimilar = false,
+  printedFirst = false,
 } = Astro.props;
 
-const examples = all
+const examples = printedFirst
+  ? (await listExamples())
+      .filter((e) => e.service === service)
+      .sort((a, b) => Number(!!b.paperId) - Number(!!a.paperId) || Number(b.featured) - Number(a.featured) || a.displayOrder - b.displayOrder)
+      .slice(0, limit)
+  : all
   ? (await listExamples())
       .filter((e) => e.service === service)
       .sort((a, b) => Number(b.featured) - Number(a.featured))
@@ -45,6 +58,8 @@ const examples = all
   : await featuredFor(service, limit);
 
 function similarHref(ex: (typeof examples)[number]): string | null {
+  // Only papers offered online (featured), so the link never drops the paper silently.
+  if (printedFirst) return ex.paperId && papers.some((p) => p.slug === ex.paperId && p.featured) ? `/print-on-paper/order?${new URLSearchParams({ paper: ex.paperId, framing: "1" })}` : null;
   if (!orderSimilar) return null;
   const q = new URLSearchParams();
   if (ex.canvasId) q.set("canvas", ex.canvasId);
@@ -93,7 +108,7 @@ const papers = await listPapers();
                 loading="lazy"
               />
               {detail && (
-                <span class="featured-examples__caption">{detail}</span>
+                <span class="featured-examples__caption">{printedFirst && ex.paperId ? `Printed here · ${detail}` : detail}</span>
               )}
               {similarHref(ex) && (
                 <a class="featured-examples__similar" href={similarHref(ex)!} data-similar>Order something similar<span aria-hidden="true">→</span></a>

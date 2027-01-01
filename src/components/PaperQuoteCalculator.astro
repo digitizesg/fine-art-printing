@@ -4,6 +4,14 @@ import { formatSGD } from "../data/pricing/paper";
 import { listPapers } from "../lib/papers";
 import WhatsAppIcon from "./icons/WhatsAppIcon.astro";
 
+interface Props {
+  /**
+   * Adds "Configure & Order Online", opening /print-on-paper/order with this
+   * paper, size, quantity and framing choice, when the online flow can take it.
+   */
+  online?: boolean;
+}
+const { online = false } = Astro.props;
 const papers = await listPapers();
 const featured = papers.filter((p) => p.featured);
 const papersJson = JSON.stringify(
@@ -19,6 +27,7 @@ const papersJson = JSON.stringify(
 <form
   class="paper-quote"
   data-quote-form
+  data-online={online ? "" : undefined}
   novalidate
 >
   <fieldset class="paper-quote__group">
@@ -122,6 +131,22 @@ const papersJson = JSON.stringify(
   </div>
 
   <div class="paper-quote__actions" data-quote-actions hidden>
+    {online && (
+      <div class="paper-quote__online" data-quote-online-box>
+        <a class="paper-quote__btn paper-quote__btn--primary" data-quote-online href="/print-on-paper/order">
+          Configure &amp; Order Online <span aria-hidden="true">→</span>
+        </a>
+        <p class="paper-quote__online-note" data-quote-online-note>
+          Upload your image to order. Your image's shape sets the exact size: we keep it as close to this size as it allows, without cropping, or you can pick a standard paper size.
+        </p>
+      </div>
+    )}
+    {online && <p class="paper-quote__online-note" data-quote-bespoke-note hidden></p>}
+    {online && (
+      <a class="paper-quote__btn paper-quote__btn--secondary" data-quote-bespoke href="/contact">
+        Request a bespoke quote
+      </a>
+    )}
     <a class="paper-quote__btn paper-quote__btn--wa" data-quote-wa href="#" target="_blank" rel="noopener">
       <WhatsAppIcon size={16} />
       <span>WhatsApp this quote</span>
@@ -564,6 +589,10 @@ const papersJson = JSON.stringify(
     background: #fff;
   }
   .paper-quote__btn--secondary:hover { background: rgba(0,0,0,0.03); }
+  .paper-quote__online { flex-basis: 100%; display: grid; gap: 8px; justify-items: start; margin-bottom: 6px; }
+  .paper-quote__btn--primary { background: var(--color-petrol); color: #fff; padding: 14px 24px; font-size: 16.5px; }
+  .paper-quote__btn--primary:hover { background: #142a40; }
+  .paper-quote__online-note { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-subtle); }
   .paper-quote__legalese {
     font-size: 15px;
     color: var(--color-subtle);
@@ -683,6 +712,35 @@ const papersJson = JSON.stringify(
     const message = buildQuoteMessage(state, formatSGD(result.grandTotal));
     wa.href = `${import.meta.env.PUBLIC_WA_LINK ?? "https://wa.me/6588753330"}?text=${encodeURIComponent(message)}`;
     contact.href = `/contact?message=${encodeURIComponent(message)}`;
+    if (form.hasAttribute("data-online")) renderOnline(form, state, widthCm, heightCm, message);
+  }
+
+  /** The online order: what the order page can take (up to 10 copies, at least 10 cm a side); otherwise a bespoke quote. */
+  const ONLINE_MAX_QTY = 10;
+  const ONLINE_MIN_CM = 10;
+  function renderOnline(form: HTMLFormElement, state: FormState, widthCm: number, heightCm: number, message: string) {
+    const box = form.querySelector<HTMLElement>("[data-quote-online-box]")!;
+    const link = form.querySelector<HTMLAnchorElement>("[data-quote-online]")!;
+    const note = form.querySelector<HTMLElement>("[data-quote-bespoke-note]")!;
+    const bespoke = form.querySelector<HTMLAnchorElement>("[data-quote-bespoke]")!;
+    const bespokeMsg = `${message}\n\nThis is a bespoke order: please get in touch.`;
+    bespoke.href = `/contact?message=${encodeURIComponent(bespokeMsg)}`;
+    const reason =
+      state.quantity > ONLINE_MAX_QTY
+        ? `Online orders take up to ${ONLINE_MAX_QTY} copies of each image. For ${state.quantity}, request a bespoke quote and we'll price the run for you.`
+        : Math.min(widthCm, heightCm) < ONLINE_MIN_CM
+          ? `Online orders start at ${ONLINE_MIN_CM} cm on each side. For smaller prints, request a bespoke quote.`
+          : "";
+    box.hidden = !!reason;
+    note.hidden = !reason;
+    note.textContent = reason;
+    const q = new URLSearchParams();
+    q.set("paper", state.paperId);
+    // The order page takes whole or one-decimal centimetres.
+    q.set("size", `${Math.round(widthCm * 10) / 10}x${Math.round(heightCm * 10) / 10}`);
+    if (state.quantity > 1) q.set("qty", String(state.quantity));
+    if (state.wantsFraming) q.set("framing", "1");
+    link.href = `/print-on-paper/order?${q}`;
   }
 
   function escapeHtml(s: string) {
@@ -692,6 +750,14 @@ const papersJson = JSON.stringify(
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+
+  // Which way people leave the quick quote (no personal details, sizes or files).
+  document.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("[data-quote-online], [data-quote-bespoke], [data-quote-wa], [data-quote-contact]");
+    if (!a || !a.closest("[data-online]")) return;
+    const action = a.matches("[data-quote-online]") ? "order online" : a.matches("[data-quote-bespoke]") ? "bespoke quote" : a.matches("[data-quote-wa]") ? "whatsapp" : "contact form";
+    (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.("Paper quote: next step", { action });
+  });
 
   function init() {
     document
