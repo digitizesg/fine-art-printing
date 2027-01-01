@@ -47,7 +47,10 @@ const family = (p: (typeof papers)[number]) => ({
   maxPrintLengthCm: p.maxPrintLengthCm,
 });
 const value = [...papers].sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
-const hahnemuhle = [...papers].filter((p) => /hahnem/i.test(p.brand)).sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
+/** The second price on each size: Photo Rag, the best-known Hahnemühle paper (else the first Hahnemühle). */
+const hahnemuhle =
+  papers.find((p) => /^photo rag$/i.test(p.shortName.trim()) || /hahnem(ü|u)hle photo rag$/i.test(p.name.trim())) ??
+  [...papers].filter((p) => /hahnem/i.test(p.brand)).sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
 const minOrder = PAPER_PRICING.minJobSell;
 
 /** Price per print, no border, from the order page's pricing. */
