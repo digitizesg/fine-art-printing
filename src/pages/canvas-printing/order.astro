@@ -134,6 +134,16 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
               <h3 class="co-sub">Frame</h3>
               <div class="co-frames" data-frames></div>
             </div>
+            <dialog class="co-lightbox" data-lightbox aria-label="Frame sample">
+              <button type="button" class="co-lightbox__close" data-lb-close aria-label="Close">×</button>
+              <img data-lb-img alt="" />
+              <div class="co-lightbox__bar">
+                <button type="button" class="co-lightbox__nav" data-lb-prev aria-label="Previous frame">‹</button>
+                <p><b data-lb-name></b><span data-lb-delta></span></p>
+                <button type="button" class="co-lightbox__nav" data-lb-next aria-label="Next frame">›</button>
+              </div>
+              <button type="button" class="co-lightbox__choose" data-lb-choose>Choose this frame</button>
+            </dialog>
             <div data-wrap-row>
               <h3 class="co-sub">Edges</h3>
               <div class="co-options co-options--4">
@@ -287,9 +297,50 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       (f, i) =>
         `<label class="co-frame"><input type="radio" name="frame" value="${f.id}" ${i === 0 ? "checked" : ""} /><span>${
           f.image ? `<img src="${f.image}" alt="" loading="lazy" />` : `<i aria-hidden="true" data-swatch="${f.id}"></i>`
-        }<b>${esc(f.label)}</b><em class="co-delta" data-delta="frame:${f.id}"></em></span></label>`,
+        }<b>${esc(f.label)}</b><em class="co-delta" data-delta="frame:${f.id}"></em></span>${
+          f.image ? `<button type="button" class="co-frame__zoom" data-zoom="${i}" aria-label="See ${esc(f.label)} larger"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.5 12.5 17 17M8.5 6v5M6 8.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ""
+        }</label>`,
     )
     .join("");
+
+  // Larger view of the frame samples.
+  const lightbox = form.querySelector<HTMLDialogElement>("[data-lightbox]")!;
+  const withImages = data.frames.map((f, i) => ({ f, i })).filter((x) => x.f.image);
+  let lbAt = 0;
+  function showFrame(at: number) {
+    lbAt = (at + withImages.length) % withImages.length;
+    const { f } = withImages[lbAt]!;
+    lightbox.querySelector<HTMLImageElement>("[data-lb-img]")!.src = f.image!;
+    lightbox.querySelector<HTMLImageElement>("[data-lb-img]")!.alt = `${f.label} float frame sample`;
+    lightbox.querySelector("[data-lb-name]")!.textContent = f.label;
+    const d = form.querySelector(`[data-delta="frame:${f.id}"]`)?.textContent ?? "";
+    lightbox.querySelector("[data-lb-delta]")!.textContent = d ? ` · ${d}` : "";
+    const chosen = radio("frame") === f.id;
+    const btn = lightbox.querySelector<HTMLButtonElement>("[data-lb-choose]")!;
+    btn.textContent = chosen ? "Selected" : "Choose this frame";
+    btn.disabled = chosen;
+  }
+  form.addEventListener("click", (e) => {
+    const z = (e.target as HTMLElement).closest<HTMLElement>("[data-zoom]");
+    if (!z) return;
+    e.preventDefault();
+    showFrame(withImages.findIndex((x) => x.i === Number(z.dataset.zoom)));
+    lightbox.showModal();
+  });
+  lightbox.querySelector("[data-lb-prev]")!.addEventListener("click", () => showFrame(lbAt - 1));
+  lightbox.querySelector("[data-lb-next]")!.addEventListener("click", () => showFrame(lbAt + 1));
+  lightbox.querySelector("[data-lb-close]")!.addEventListener("click", () => lightbox.close());
+  lightbox.addEventListener("click", (e) => { if (e.target === lightbox) lightbox.close(); }); // backdrop
+  lightbox.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") showFrame(lbAt - 1);
+    if (e.key === "ArrowRight") showFrame(lbAt + 1);
+  });
+  lightbox.querySelector("[data-lb-choose]")!.addEventListener("click", () => {
+    const r = form.querySelector<HTMLInputElement>(`input[name="frame"][value="${withImages[lbAt]!.f.id}"]`)!;
+    r.checked = true;
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+    lightbox.close();
+  });
 
   // State
   let file: File | null = null;
@@ -1214,6 +1265,18 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-frame .co-delta { margin-top: 0; font-size: 12px; }
   .co-frame:hover span { border-color: var(--color-petrol); }
   .co-frame input:checked + span { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
+  .co-frame__zoom { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--color-ink); box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: zoom-in; }
+  .co-frame__zoom:hover { background: #fff; }
+  .co-lightbox { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(92vw, 860px); max-height: 92vh; padding: 0; border: 0; border-radius: 16px; background: #fff; overflow: hidden; }
+  .co-lightbox::backdrop { background: rgba(20,20,20,.7); }
+  .co-lightbox img { display: block; width: 100%; max-height: calc(92vh - 140px); object-fit: contain; background: #eee; }
+  .co-lightbox__close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 24px; line-height: 1; cursor: pointer; }
+  .co-lightbox__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 4px; }
+  .co-lightbox__bar p { margin: 0; text-align: center; font-size: 15px; }
+  .co-lightbox__bar span { color: var(--color-muted); }
+  .co-lightbox__nav { width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+  .co-lightbox__choose { display: block; margin: 8px auto 16px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--color-ink); color: #fff; font-weight: 600; cursor: pointer; }
+  .co-lightbox__choose:disabled { background: var(--color-selected-bg); color: var(--color-ink); cursor: default; }
   .co-frame input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
   @media (max-width: 640px) { .co-frames { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .co-opt--canvas img, .co-opt--canvas > span > i { flex: none; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #efe9dc; }
