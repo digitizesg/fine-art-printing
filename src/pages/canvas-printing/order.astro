@@ -25,6 +25,7 @@ const data = {
     id: c.slug,
     name: c.name,
     blurb: c.blurb,
+    image: c.imageUrls[0] ?? null,
     sellPricePerSqm: c.sellPricePerSqm,
     maxPrintWidthCm: c.maxPrintWidthCm,
     maxPrintLengthCm: c.maxPrintLengthCm,
@@ -116,10 +117,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             <div data-wrap-row>
               <h3 class="co-sub">Edges</h3>
               <div class="co-options co-options--4">
-                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Edges mirror the image. Keeps all of it on the front.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>The image carries round the sides, so the outer 2.5 cm (4 cm on deep) of each edge is on the sides.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="white" /><span><b>White edges</b><small>Plain white sides.</small></span></label>
-                <label class="co-opt"><input type="radio" name="wrap" value="black" /><span><b>Black edges</b><small>Plain black sides.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="mirror" checked /><span><b>Mirror wrap</b><small>Sides mirror your edges; the whole photo stays on the front.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="image" /><span><b>Image wrap</b><small>Your photo continues round; its outer 2.5–4 cm is on the sides.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="white" /><span><b>White edges</b><small>Plain white sides; the whole photo stays on the front.</small></span></label>
+                <label class="co-opt"><input type="radio" name="wrap" value="black" /><span><b>Black edges</b><small>Plain black sides; the whole photo stays on the front.</small></span></label>
               </div>
             </div>
           </section>
@@ -132,7 +133,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             </div>
             <div class="co-options">
               <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre.</small></span></label>
-              <label class="co-opt"><input type="radio" name="delivery" value="local" /><span><b>Deliver in Singapore</b><small>S$30. Very large pieces may need a bigger vehicle; we'll be in touch if so.</small></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="local" /><span><b>Deliver in Singapore</b><small>S$30. We'll be in touch if a large piece needs a bigger vehicle.</small></span></label>
             </div>
           </section>
 
@@ -189,7 +190,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   } from "../../lib/canvas-order";
   import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
 
-  type CanvasOpt = { id: string; name: string; blurb: string; sellPricePerSqm: number; maxPrintWidthCm: number; maxPrintLengthCm: number };
+  type CanvasOpt = { id: string; name: string; blurb: string; image: string | null; sellPricePerSqm: number; maxPrintWidthCm: number; maxPrintLengthCm: number };
   type FrameOpt = { id: string; label: string; sellPerM: number };
   const data = JSON.parse(document.getElementById("co-data")!.textContent!) as {
     canvases: CanvasOpt[];
@@ -216,10 +217,13 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   const fmtCm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
   // Canvas choices
+  $("[data-canvases]").className = "co-options co-options--canvas";
   $("[data-canvases]").innerHTML = data.canvases
     .map(
       (c, i) =>
-        `<label class="co-opt"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span><b>${c.name}</b><small>${c.blurb ?? ""}</small></span></label>`,
+        `<label class="co-opt co-opt--canvas"><input type="radio" name="canvas" value="${c.id}" ${i === 0 ? "checked" : ""} /><span>${
+          c.image ? `<img src="${c.image}" alt="" loading="lazy" />` : `<i aria-hidden="true"></i>`
+        }<em><b>${c.name}</b><small>${c.blurb ?? ""}</small></em></span></label>`,
     )
     .join("");
   frameSel.innerHTML = data.frames.map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
@@ -400,7 +404,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             return `<button type="button" class="co-size ${on ? "is-on" : ""}" data-size="${s.widthCm}x${s.heightCm}">
               <b>${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm</b>
               <span class="co-badge co-badge--${s.level}">${Math.round(s.ppi)} PPI</span>
-              ${s.tag === "sharpest" ? '<span class="co-size__rec">Largest at 300+ PPI</span>' : s.tag === "largest" ? '<span class="co-size__rec">Largest at 150+ PPI</span>' : ""}
+              <span class="co-size__rec">${s.tag === "sharpest" ? "Largest at 300+ PPI" : s.tag === "largest" ? "Largest at 150+ PPI" : "&nbsp;"}</span>
             </button>`;
           })
           .join("")
@@ -771,7 +775,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
 <style is:global>
   .co-layout { display: grid; gap: 28px; margin-top: 36px; align-items: start; max-width: 860px; }
   .co-layout.has-preview { max-width: none; }
-  @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); } }
+  @media (min-width: 980px) { .co-layout.has-preview { grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); } }
   .co { display: grid; gap: 22px; min-width: 0; }
 
   .co-preview { position: sticky; top: 24px; border: 1px solid var(--color-border-soft); border-radius: 16px; background: #fff; padding: 16px; }
@@ -780,7 +784,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-preview__tabs { display: flex; gap: 6px; padding: 4px; background: #f4f1ea; border-radius: 999px; }
   .co-preview__tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; color: var(--color-subtle); cursor: pointer; }
   .co-preview__tabs button.is-on { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .co-preview__stage { display: grid; place-items: center; height: clamp(420px, calc(100vh - 230px), 760px); margin-top: 12px; border-radius: 12px; background: linear-gradient(#f7f5f0, #ece8df); overflow: hidden; }
+  .co-preview__stage { display: grid; place-items: center; height: clamp(380px, calc(100vh - 270px), 720px); margin-top: 12px; border-radius: 12px; background: linear-gradient(#f7f5f0, #ece8df); overflow: hidden; }
   .co-preview__caption { margin: 12px 2px 0; font-size: 14.5px; line-height: 1.5; color: var(--color-ink); }
   .co-preview__note { margin: 6px 2px 0; font-size: 12.5px; color: var(--color-subtle); }
 
@@ -824,12 +828,14 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-progress span { display: block; height: 100%; width: 0; background: var(--color-petrol); transition: width .2s; }
   .co-link { background: none; border: 0; padding: 0; color: var(--color-petrol); text-decoration: underline; text-underline-offset: 2px; font-size: 14.5px; cursor: pointer; }
 
-  .co-sizes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .co-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+  .co-sizes > p { grid-column: 1 / -1; }
   .co-size { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font-size: 15px; color: var(--color-ink); }
   .co-size:hover { border-color: var(--color-petrol); }
   .co-size.is-on { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); }
-  .co-size b { font-variant-numeric: tabular-nums; }
-  .co-size__rec { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-gold-text); }
+  .co-size { padding: 10px; }
+  .co-size b { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .co-size__rec { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--color-gold-text); }
   .co-badge { font-size: 12.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; }
   .co-badge--great { background: #e7f5ec; color: #1e6b3a; }
   .co-badge--good { background: #e8eef5; color: var(--color-petrol); }
@@ -845,8 +851,12 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-ppi--borderline b { color: #8a5a12; }
   .co-ppi--poor b { color: #b42318; }
 
-  .co-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .co-options--4 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .co-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: 1fr; }
+  .co-options--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .co-options--canvas { grid-template-columns: 1fr; }
+  .co-opt.co-opt--canvas span { display: flex; gap: 12px; align-items: center; }
+  .co-opt--canvas img, .co-opt--canvas i { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #efe9dc; }
+  .co-opt--canvas em { display: grid; gap: 3px; font-style: normal; }
   .co-opt { position: relative; cursor: pointer; }
   .co-opt input { position: absolute; opacity: 0; }
   .co-opt span { display: grid; gap: 3px; align-content: start; height: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
@@ -867,12 +877,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     .co-grid { grid-template-columns: 1fr; }
     .co-step { padding: 18px; }
     .co-file img { width: 96px; height: 96px; }
-    .co-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .co-sizes > p { grid-column: 1 / -1; }
+    .co-sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .co-custom { padding: 14px; gap: 8px; }
     .co-custom input { width: 100%; }
     .co-custom label { flex: 1 1 0; min-width: 0; }
-    .co-options--4 { grid-template-columns: 1fr 1fr; gap: 8px; }
     .co-opt span { padding: 10px 12px; }
   }
 
