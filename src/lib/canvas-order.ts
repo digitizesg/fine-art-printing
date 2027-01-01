@@ -10,7 +10,6 @@ import {
   quoteCanvasPrint,
   type CanvasSubstrate,
   type FloatFrameColour,
-  DELIVERY_LOCAL_SELL,
 } from "../data/pricing/canvas";
 
 export const PRINT_UPLOADS_BUCKET = "print-uploads";
@@ -145,7 +144,58 @@ export type WrapStyle = "mirror" | "image" | "colour" | "white" | "black";
 export function cleanHexColour(v: unknown): string | null {
   return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : null;
 }
-export type Delivery = "self" | "local";
+/** "local" is the old single delivery option; it's treated as "scheduled". */
+export type Delivery = "self" | "courier" | "scheduled" | "local";
+
+/* Delivery rates, the same as artframing.com.sg/rates: charged once per order, by the largest piece. */
+export const DELIVERY_COURIER_SGD = 20;
+export const DELIVERY_SCHEDULED_SGD = 50;
+export const DELIVERY_OVERSIZED_SGD = 80;
+/** Courier: finished piece's longest side up to this. */
+export const COURIER_MAX_LONG_CM = 75;
+/** Rolled prints go in a tube, so only the width across the roll matters. */
+export const COURIER_MAX_ROLL_CM = 110;
+/** Scheduled delivery, regular: up to 230 × 120 cm; bigger is oversized. */
+export const SCHEDULED_MAX_LONG_CM = 230;
+export const SCHEDULED_MAX_SHORT_CM = 120;
+/** What a float frame adds to each dimension (frame plus shadow gap, both sides). */
+export const FLOAT_FRAME_EXTRA_CM = 4;
+
+export const DELIVERY_LABEL: Record<Exclude<Delivery, "local">, string> = {
+  self: "Self-collect",
+  courier: "Standard courier",
+  scheduled: "Scheduled delivery",
+};
+
+export interface DeliveryQuote {
+  /** Finished size that decides the tier. */
+  longCm: number;
+  shortCm: number;
+  /** Courier price, or null when the piece is too big to courier. */
+  courierSGD: number | null;
+  scheduledSGD: number;
+  oversized: boolean;
+}
+
+export function deliveryQuote(cfg: Pick<CanvasOrderConfig, "widthCm" | "heightCm" | "finishing">): DeliveryQuote {
+  const extra = cfg.finishing === "float" ? FLOAT_FRAME_EXTRA_CM : 0;
+  const longCm = Math.max(cfg.widthCm, cfg.heightCm) + extra;
+  const shortCm = Math.min(cfg.widthCm, cfg.heightCm) + extra;
+  const courierOk = cfg.finishing === "rolled" ? shortCm <= COURIER_MAX_ROLL_CM : longCm <= COURIER_MAX_LONG_CM;
+  const oversized = longCm > SCHEDULED_MAX_LONG_CM || shortCm > SCHEDULED_MAX_SHORT_CM;
+  return {
+    longCm,
+    shortCm,
+    courierSGD: courierOk ? DELIVERY_COURIER_SGD : null,
+    scheduledSGD: oversized ? DELIVERY_OVERSIZED_SGD : DELIVERY_SCHEDULED_SGD,
+    oversized,
+  };
+}
+
+/** Normalise an incoming delivery choice ("local" was the old name for scheduled). */
+export function normaliseDelivery(v: unknown): Exclude<Delivery, "local"> {
+  return v === "courier" ? "courier" : v === "scheduled" || v === "local" ? "scheduled" : "self";
+}
 
 export const FINISHING_LABEL: Record<Finishing, string> = {
   rolled: "Rolled (no stretching)",
@@ -204,7 +254,12 @@ export function priceCanvasOrder(
   if (!q.ok) return { ok: false, message: q.message };
   const quantity = Math.max(1, Math.min(MAX_QUANTITY, Math.floor(cfg.quantity)));
   const subtotalSGD = q.grandTotal * quantity;
-  const deliverySGD = cfg.delivery === "local" ? DELIVERY_LOCAL_SELL : 0;
+  const dq = deliveryQuote(cfg);
+  const delivery = normaliseDelivery(cfg.delivery);
+  if (delivery === "courier" && dq.courierSGD == null) {
+    return { ok: false, message: "This piece is too large to courier. Please pick scheduled delivery or collection." };
+  }
+  const deliverySGD = delivery === "courier" ? dq.courierSGD! : delivery === "scheduled" ? dq.scheduledSGD : 0;
   return {
     ok: true,
     unitSGD: q.grandTotal,

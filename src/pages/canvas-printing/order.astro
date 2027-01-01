@@ -170,9 +170,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             <div class="co-row">
               <label class="co-field co-field--sm">Quantity<input type="number" min="1" max="10" value="1" data-qty /></label>
             </div>
-            <div class="co-options">
-              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre.</small></span></label>
-              <label class="co-opt"><input type="radio" name="delivery" value="local" /><span><b>Deliver in Singapore</b><small>S$30. We'll be in touch if a large piece needs a bigger vehicle.</small></span></label>
+            <div class="co-options co-options--delivery">
+              <label class="co-opt"><input type="radio" name="delivery" value="self" checked /><span><b>Collect from our studio</b><small>120 Lower Delta Road, Cendex Centre, when it's ready.</small><em class="co-delta">Free</em></span></label>
+              <label class="co-opt" data-courier-opt><input type="radio" name="delivery" value="courier" /><span><b>Standard courier</b><small data-courier-text>Boxed and couriered, 5 to 7 working days.</small><em class="co-delta" data-courier-price></em></span></label>
+              <label class="co-opt"><input type="radio" name="delivery" value="scheduled" /><span><b data-scheduled-name>Scheduled delivery</b><small data-scheduled-text>Choose a date and time; we'll arrange it with you.</small><em class="co-delta" data-scheduled-price></em></span></label>
             </div>
           </section>
 
@@ -228,6 +229,10 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     defaultSize,
     type Finishing,
     type WrapStyle,
+    type Delivery,
+    deliveryQuote,
+    COURIER_MAX_LONG_CM,
+    COURIER_MAX_ROLL_CM,
   } from "../../lib/canvas-order";
   import { STRETCHING_OPTIONS } from "../../data/pricing/canvas";
 
@@ -675,7 +680,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
       edgeColour: edgeHex,
       fileWrapCm: ownWrap(),
       quantity: Math.max(1, Math.min(10, Math.floor(Number($<HTMLInputElement>("[data-qty]").value) || 1))),
-      delivery: radio("delivery") === "local" ? ("local" as const) : ("self" as const),
+      delivery: (radio("delivery") || "self") as Delivery,
     };
   }
 
@@ -690,7 +695,30 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
     $("[data-wrap-row]").hidden = finishing() === "rolled" || ownWrap() > 0;
     $("[data-edge-row]").hidden = radio("wrap") !== "colour";
 
-    const cfg = config();
+    let cfg = config();
+    // Delivery options depend on the finished size (same rates as artframing.com.sg).
+    if (cfg.widthCm > 0 && cfg.heightCm > 0) {
+      const dq = deliveryQuote(cfg);
+      const courierInput = form.querySelector<HTMLInputElement>('input[name="delivery"][value="courier"]')!;
+      courierInput.disabled = dq.courierSGD == null;
+      $("[data-courier-opt]").classList.toggle("is-off", dq.courierSGD == null);
+      $("[data-courier-price]").textContent = dq.courierSGD == null ? "Not for this size" : money(dq.courierSGD);
+      $("[data-courier-text]").textContent =
+        dq.courierSGD == null
+          ? cfg.finishing === "rolled"
+            ? `For rolls up to ${COURIER_MAX_ROLL_CM} cm wide.`
+            : `For pieces up to ${COURIER_MAX_LONG_CM} cm on the longest side.`
+          : "Boxed and couriered, 5 to 7 working days.";
+      $("[data-scheduled-name]").textContent = dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
+      $("[data-scheduled-price]").textContent = money(dq.scheduledSGD);
+      $("[data-scheduled-text]").textContent = dq.oversized
+        ? "For pieces over 230 × 120 cm. Choose a date and time; we'll arrange it with you."
+        : "Choose a date and time; we'll arrange it with you.";
+      if (courierInput.checked && courierInput.disabled) {
+        form.querySelector<HTMLInputElement>('input[name="delivery"][value="scheduled"]')!.checked = true;
+        cfg = config();
+      }
+    }
     let blocker = "";
     if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) {
       ppiEl.textContent = "";
@@ -721,7 +749,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
         <div class="co-summary__sub"><span>${canvas().name} · ${
           cfg.finishing === "float" ? `Float frame (${frame()?.label ?? ""})` : form.querySelector(`input[name="finishing"]:checked + span b`)?.textContent
         }${cfg.fileWrapCm ? " · Wrap in your file" : cfg.finishing !== "rolled" && cfg.wrap === "colour" ? ` · <i class="co-dot" style="background:${cfg.edgeColour}"></i> edges` : ""}</span></div>
-        <div><span>${cfg.delivery === "local" ? "Delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
+        <div><span>${cfg.delivery === "courier" ? "Courier" : cfg.delivery === "scheduled" ? "Scheduled delivery" : "Collection"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`;
       total.textContent = money(price.totalSGD);
     }
     renderDeltas(cfg, blocker ? null : price);
@@ -1264,6 +1292,15 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
   .co-delta.is-more, .co-price.is-more small { color: #8a5a1c; }
   .co-delta.is-less, .co-price.is-less small { color: #2f6b3a; }
   .co-opt--wide { grid-column: 1 / -1; }
+  .co-options--delivery { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
+  .co-options--delivery .co-opt span { grid-template-columns: 1fr auto; column-gap: 14px; }
+  .co-options--delivery .co-opt b { grid-column: 1; }
+  .co-options--delivery .co-opt small { grid-column: 1; }
+  .co-options--delivery .co-opt .co-delta { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; padding: 0; font-size: 15px; color: var(--color-ink); }
+  .co-opt.is-off { cursor: not-allowed; }
+  .co-opt.is-off span { opacity: .55; }
+  .co-opt.is-off:hover span { border-color: var(--color-border); }
+  .co-opt span .co-delta { margin-top: auto; padding-top: 4px; }
   .co-edgecolour { margin-top: 12px; padding: 14px; background: #faf7f1; border-radius: 12px; display: grid; gap: 10px; }
   .co-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
   .co-swatches:empty { display: none; }

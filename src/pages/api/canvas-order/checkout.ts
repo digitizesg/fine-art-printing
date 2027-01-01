@@ -20,6 +20,8 @@ import {
   MIN_ORDER_PPI,
   PRINT_UPLOADS_BUCKET,
   describeCanvasOrder,
+  deliveryQuote,
+  normaliseDelivery,
   cleanHexColour,
   ppiForFront,
   matchesFileShape,
@@ -92,7 +94,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     finishing: str("finishing") as Finishing,
     wrap: str("wrap") as WrapStyle,
     quantity: Math.floor(num("quantity")),
-    delivery: (str("delivery") === "local" ? "local" : "self") as Delivery,
+    delivery: normaliseDelivery(str("delivery")) as Delivery,
     fileWrapCm: Math.round(Math.max(0, num("fileWrapCm") || 0) * 10) / 10,
   };
   if (cfg.fileWrapCm! > MAX_FILE_WRAP_CM) return bad(`The wrap in your file can be up to ${MAX_FILE_WRAP_CM} cm per side.`);
@@ -143,13 +145,19 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       },
     },
   ];
-  if (cfg.delivery === "local") {
+  // Orders elsewhere on the site know delivery as "self" or "local"; keep that, and record the option.
+  const deliveryOption = normaliseDelivery(cfg.delivery);
+  const deliveryMethod = deliveryOption === "self" ? "self" : "local";
+  const dq = deliveryQuote(cfg);
+  const deliveryName =
+    deliveryOption === "courier" ? "Standard courier delivery" : dq.oversized ? "Scheduled delivery (oversized)" : "Scheduled delivery";
+  if (price.deliverySGD > 0) {
     stripeLineItems.push({
       quantity: 1,
       price_data: {
         currency: "sgd",
         unit_amount: Math.round(price.deliverySGD * 100),
-        product_data: { name: "Local Singapore delivery" },
+        product_data: { name: deliveryName },
       },
     });
   }
@@ -162,10 +170,10 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
         mode: "payment",
         customer_email: email,
         line_items: stripeLineItems,
-        shipping_address_collection: cfg.delivery === "local" ? { allowed_countries: ["SG"] } : undefined,
+        shipping_address_collection: deliveryMethod === "local" ? { allowed_countries: ["SG"] } : undefined,
         success_url: `${url.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${url.origin}/canvas-printing/order`,
-        metadata: { source: "fineartprinting", kind: "canvas_print", delivery: cfg.delivery },
+        metadata: { source: "fineartprinting", kind: "canvas_print", delivery: deliveryMethod, delivery_option: deliveryOption, delivery_name: deliveryName },
       },
       { idempotencyKey: idempotencyKey("canvas_print", { filePath, cfg, email, canvas: canvas.slug, frame: frame?.id }) },
     );
@@ -179,7 +187,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     stripe_session_id: session.id,
     status: "pending",
     kind: "canvas_print",
-    delivery_method: cfg.delivery,
+    delivery_method: deliveryMethod,
     customer_name: name,
     customer_email: email,
     customer_phone: phone,

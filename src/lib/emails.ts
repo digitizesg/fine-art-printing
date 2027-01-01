@@ -41,6 +41,8 @@ export interface OrderEmailContext {
   /** Studio email only: anything the customer wrote at checkout. */
   customerNotes?: string | null;
   customerPhone?: string | null;
+  /** How it's being delivered, when the order chose a specific option (e.g. "Standard courier delivery"). */
+  deliveryName?: string | null;
 }
 
 const fmtSGD = (n: number) => `S$${n.toLocaleString("en-SG")}`;
@@ -120,7 +122,7 @@ function shellHtml(opts: {
     </table>
     <table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
       <tr><td style="padding:10px 12px;text-align:right;font-size:14.5px;color:#666;">Subtotal</td><td style="padding:10px 12px;text-align:right;width:90px;font-size:14.5px;color:#1a1a1a;font-variant-numeric:tabular-nums;">${fmtSGD(ctx.subtotalSGD)}</td></tr>
-      <tr><td style="padding:6px 12px;text-align:right;font-size:14.5px;color:#666;">Delivery</td><td style="padding:6px 12px;text-align:right;width:90px;font-size:14.5px;color:#1a1a1a;font-variant-numeric:tabular-nums;">${ctx.deliverySGD === 0 ? "Free" : fmtSGD(ctx.deliverySGD)}</td></tr>
+      <tr><td style="padding:6px 12px;text-align:right;font-size:14.5px;color:#666;">${ctx.deliveryName ? escapeHtml(ctx.deliveryName) : "Delivery"}</td><td style="padding:6px 12px;text-align:right;width:90px;font-size:14.5px;color:#1a1a1a;font-variant-numeric:tabular-nums;">${ctx.deliverySGD === 0 ? "Free" : fmtSGD(ctx.deliverySGD)}</td></tr>
       <tr><td style="padding:10px 12px;text-align:right;font-family:'Lora',Georgia,serif;font-size:16px;color:#1a1a1a;border-top:1px solid #eee;font-weight:500;">Total</td><td style="padding:10px 12px;text-align:right;width:90px;font-family:'Lora',Georgia,serif;font-size:16px;color:#1a1a1a;border-top:1px solid #eee;font-weight:500;font-variant-numeric:tabular-nums;">${fmtSGD(ctx.totalSGD)}</td></tr>
     </table>
     <div style="padding:20px 28px 28px;border-top:1px solid #eee;background:#faf7f1;">
@@ -159,7 +161,11 @@ export async function sendCustomerOrderConfirmation(ctx: OrderEmailContext): Pro
   // Local delivery is charged as a from-price, so flag that a bigger or more
   // fragile piece may need a top-up we'll agree with the customer first.
   const deliveryNote =
-    ctx.deliveryMethod === "local"
+    ctx.deliveryName && /courier/i.test(ctx.deliveryName)
+      ? "We'll courier your order, boxed, once it's ready; it usually arrives within 5 to 7 working days. "
+      : ctx.deliveryName
+        ? "We'll contact you to arrange a delivery date and time once your order is ready. "
+        : ctx.deliveryMethod === "local"
       ? "Local delivery starts at S$30. If your piece needs a bigger vehicle or extra handling, we'll contact you to confirm the difference before we deliver. "
       : "";
   const footer =

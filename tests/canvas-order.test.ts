@@ -12,6 +12,7 @@ import {
   matchesFileShape,
   ppiForFront,
   cleanHexColour,
+  deliveryQuote,
 } from "../src/lib/canvas-order";
 import { quoteCanvasPrint, type CanvasSubstrate } from "../src/data/pricing/canvas";
 
@@ -86,8 +87,8 @@ describe("priceCanvasOrder", () => {
     expect(p.ok).toBe(true);
     if (p.ok) {
       expect(p.subtotalSGD).toBe(p.unitSGD * 3);
-      expect(p.deliverySGD).toBe(30);
-      expect(p.totalSGD).toBe(p.unitSGD * 3 + 30);
+      expect(p.deliverySGD).toBe(50); // "local" is now scheduled delivery
+      expect(p.totalSGD).toBe(p.unitSGD * 3 + 50);
     }
   });
   it("float frame needs a colour", () => {
@@ -152,5 +153,33 @@ describe("colour edges", () => {
   it("names the colour in the order description", () => {
     const d = describeCanvasOrder({ widthCm: 40, heightCm: 60, finishing: "1in", wrap: "colour", edgeColour: "#1f2a44", quantity: 1, delivery: "self" }, "Canvas", null, 250);
     expect(d).toContain("Colour edges (#1F2A44)");
+  });
+});
+
+describe("delivery tiers (artframing.com.sg rates)", () => {
+  const q = (w: number, h: number, finishing: "1in" | "1.5in" | "float" | "rolled") => deliveryQuote({ widthCm: w, heightCm: h, finishing });
+  it("couriers pieces up to 75 cm on the longest side", () => {
+    expect(q(50, 75, "1in").courierSGD).toBe(20);
+    expect(q(50, 76, "1in").courierSGD).toBeNull();
+  });
+  it("counts the float frame in the finished size", () => {
+    expect(q(50, 72, "float").courierSGD).toBeNull(); // 76 cm with the frame
+  });
+  it("couriers rolled prints by the width across the roll", () => {
+    expect(q(100, 150, "rolled").courierSGD).toBe(20);
+    expect(q(120, 150, "rolled").courierSGD).toBeNull();
+  });
+  it("scheduled is $50 up to 230 × 120 cm, then $80", () => {
+    expect(q(120, 230, "1in").scheduledSGD).toBe(50);
+    expect(q(121, 200, "1in").scheduledSGD).toBe(80);
+    expect(q(100, 231, "1in").oversized).toBe(true);
+  });
+  it("prices the chosen option and refuses courier when too big", () => {
+    const cfg = { widthCm: 60, heightCm: 90, finishing: "1in" as const, wrap: "mirror" as const, quantity: 2 };
+    const sched = priceCanvasOrder({ ...cfg, delivery: "scheduled" }, polycotton, null);
+    expect(sched.ok && sched.deliverySGD).toBe(50);
+    expect(priceCanvasOrder({ ...cfg, delivery: "courier" }, polycotton, null).ok).toBe(false);
+    const small = priceCanvasOrder({ ...cfg, widthCm: 40, heightCm: 60, delivery: "courier" }, polycotton, null);
+    expect(small.ok && small.deliverySGD).toBe(20);
   });
 });

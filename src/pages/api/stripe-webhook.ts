@@ -204,7 +204,7 @@ export const POST: APIRoute = async ({ request }) => {
       deliveryMethod === "local" ? DELIVERY_LOCAL_SELL : 0;
     const fallbackSubtotal = Math.max(0, fallbackTotal - fallbackDelivery);
     const fallbackLines: OrderEmailContext["lines"] = (fullSession.line_items?.data ?? [])
-      .filter((li) => li.description !== "Local Singapore delivery")
+      .filter((li) => li.description !== "Local Singapore delivery" && !/delivery/i.test(li.description ?? ""))
       .map((li) => ({
         artworkTitle: li.description ?? "Print",
         description: "",
@@ -316,6 +316,7 @@ export const POST: APIRoute = async ({ request }) => {
     deliverySGD,
     totalSGD,
     lines: emailContextLines,
+    deliveryName: (fullSession.metadata?.delivery_name as string | undefined) ?? null,
   };
 
   // Uploaded-image canvas orders: give the studio a download link to the file.
