@@ -373,7 +373,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024;
             return `<button type="button" class="co-size ${on ? "is-on" : ""}" data-size="${s.widthCm}x${s.heightCm}">
               <b>${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm</b>
               <span class="co-badge co-badge--${s.level}">${Math.round(s.ppi)} PPI</span>
-              ${s.tag === "sharpest" ? '<span class="co-size__rec">Sharpest</span>' : s.tag === "largest" ? '<span class="co-size__rec">Largest sharp size</span>' : ""}
+              ${s.tag === "sharpest" ? '<span class="co-size__rec">Largest at 300+ PPI</span>' : s.tag === "largest" ? '<span class="co-size__rec">Largest at 150+ PPI</span>' : ""}
             </button>`;
           })
           .join("")
