@@ -257,3 +257,59 @@ export function describePaperOrder(cfg: PaperOrderConfig, paperName: string, ppi
   }
   return [`${fmtCm(cfg.widthCm)} × ${fmtCm(cfg.heightCm)} cm`, paperName, borderText(cfg), `${Math.round(ppi)} PPI`].join(" · ");
 }
+
+/**
+ * Optional framing-quote questions, so a request arrives with enough to price.
+ * Frame colours are the groups on /custom-framing (src/data/picture-frames.ts);
+ * mats and glazing follow that page's FAQ. "help" = the customer wants advice.
+ */
+export const FRAMING_QUESTIONS = {
+  frame: {
+    label: "Frame colour",
+    options: [
+      { id: "black", label: "Black" },
+      { id: "white", label: "White" },
+      { id: "natural", label: "Natural wood" },
+      { id: "decorative", label: "Decorative" },
+      { id: "help", label: "Help me choose" },
+    ],
+  },
+  mat: {
+    label: "Mat board",
+    options: [
+      { id: "none", label: "No mat" },
+      { id: "white", label: "White" },
+      { id: "offwhite", label: "Off-white" },
+      { id: "black", label: "Black" },
+      { id: "help", label: "Help me choose" },
+    ],
+  },
+  glazing: {
+    label: "Glazing",
+    options: [
+      { id: "clear", label: "Clear acrylic (standard)" },
+      { id: "antireflection", label: "Anti-reflection" },
+      { id: "uv", label: "UV-filtering" },
+      { id: "help", label: "Help me choose" },
+    ],
+  },
+} as const;
+export type FramingKey = keyof typeof FRAMING_QUESTIONS;
+export type FramingPrefs = { frame: string; mat: string; glazing: string; notes: string };
+
+/** Keep only known answers (unknown → "help") and a short note. */
+export function cleanFramingPrefs(raw: unknown): FramingPrefs {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const pick = (k: FramingKey) => {
+    const v = String(r[k] ?? "");
+    return (FRAMING_QUESTIONS[k].options as readonly { id: string }[]).some((o) => o.id === v) ? v : "help";
+  };
+  return { frame: pick("frame"), mat: pick("mat"), glazing: pick("glazing"), notes: String(r.notes ?? "").trim().slice(0, 500) };
+}
+
+/** "Frame: Black · Mat: White · Glazing: Help me choose · Notes: …" for emails and the admin. */
+export function describeFramingPrefs(p: FramingPrefs): string {
+  const label = (k: FramingKey) => (FRAMING_QUESTIONS[k].options as readonly { id: string; label: string }[]).find((o) => o.id === p[k])?.label ?? "Help me choose";
+  return [`Frame: ${label("frame")}`, `Mat: ${label("mat")}`, `Glazing: ${label("glazing")}`, p.notes ? `Notes: ${p.notes}` : ""].filter(Boolean).join(" · ");
+}
+

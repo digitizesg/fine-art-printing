@@ -12,7 +12,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { listPapers } from "../../lib/papers";
 import { business } from "../../data/business";
 import { DELIVERY_COURIER_SGD, MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
-import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, STANDARD_SHEETS, pricePaperCart } from "../../lib/paper-order";
+import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, FRAMING_QUESTIONS, STANDARD_SHEETS, pricePaperCart } from "../../lib/paper-order";
 import reviewsData from "../../data/reviews.json";
 import "../../styles/order-flow.css";
 
@@ -258,6 +258,20 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
               <label class="co-opt"><input type="radio" name="framing" value="yes" /><span><b>Request a custom framing quote</b><small>We frame in the same studio. An optional enquiry, quoted separately.</small></span></label>
             </div>
             <p class="co-notice co-notice--info" data-framing-note hidden>Framing isn't included in this payment. You'll pay for the print now, and we'll send you a framing quote separately<span data-framing-all hidden>, covering the prints in this order</span>.</p>
+            <div class="co-framing" data-framing-details hidden>
+              <p class="co-framing__intro"><b>Tell us what you have in mind</b> and we can usually reply with a price straight away. Not sure? Leave "Help me choose" and we'll suggest options. <a href="/custom-framing" target="_blank" rel="noopener">See our frames</a></p>
+              {(Object.entries(FRAMING_QUESTIONS) as [string, (typeof FRAMING_QUESTIONS)[keyof typeof FRAMING_QUESTIONS]][]).map(([key, q]) => (
+                <fieldset class="co-pills">
+                  <legend>{q.label}</legend>
+                  <div>
+                    {q.options.map((o) => (
+                      <label><input type="radio" name={`framing_${key}`} value={o.id} checked={o.id === "help"} /><span>{o.label}</span></label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <label class="co-field co-field--full">Anything else about the framing? (optional)<textarea name="framing_notes" rows="2" maxlength="500" placeholder="e.g. a frame you liked on our site, where it will hang, or a budget."></textarea></label>
+            </div>
           </section>
         </div>
 
@@ -388,6 +402,18 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
   .co-options--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 560px) { .co-options--2 { grid-template-columns: 1fr; } }
   .co-bottom { margin-top: 12px; }
+  .co-framing { display: grid; gap: 14px; margin-top: 12px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #fbfaf7; }
+  .co-framing__intro { margin: 0; font-size: 14.5px; color: var(--color-muted); }
+  .co-framing__intro b { color: var(--color-ink); }
+  .co-framing__intro a { color: var(--color-petrol); text-decoration: underline; white-space: nowrap; }
+  .co-pills { margin: 0; padding: 0; border: 0; }
+  .co-pills legend { margin-bottom: 6px; font-weight: 600; font-size: 14.5px; color: var(--color-ink); }
+  .co-pills div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .co-pills label { position: relative; }
+  .co-pills input { position: absolute; opacity: 0; }
+  .co-pills label span { display: inline-block; padding: 6px 13px; border: 1px solid var(--color-border); border-radius: 999px; background: #fff; color: var(--color-ink); font-size: 14px; cursor: pointer; }
+  .co-pills input:checked + span { border-color: var(--color-selected); background: var(--color-selected-bg); box-shadow: inset 0 0 0 1px var(--color-selected); font-weight: 600; }
+  .co-pills input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 1px; }
   .co-bottom .co-delta { display: block; margin-top: 4px; }
   .co-notice--info { margin-top: 10px; background: #eef5f0; border-color: #cfe3d5; color: #24543a; }
   .co-summary__framing span { color: #2f6b45; font-weight: 600; }

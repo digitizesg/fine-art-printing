@@ -8,7 +8,7 @@
  * Checkout session and write a pending order (kind "paper_print") holding
  * the file paths. The Stripe webhook marks it paid and emails the studio.
  *
- * Body: { items: [...], delivery, speed, proof, framingQuote, name, email, phone, notes, turnstile }.
+ * Body: { items: [...], delivery, speed, proof, framingQuote, framingPrefs, name, email, phone, notes, turnstile }.
  */
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
@@ -30,6 +30,8 @@ import {
 import {
   cleanBorderCm,
   describePaperOrder,
+  cleanFramingPrefs,
+  describeFramingPrefs,
   fitImageCm,
   isSheetName,
   marginsCm,
@@ -159,6 +161,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   const email = str("email", 254);
   const phone = str("phone", 40);
   const framingQuote = b.framingQuote === true || b.framingQuote === "true";
+  // What the customer has in mind for framing, so staff can price it without a back-and-forth.
+  const framingPrefs = framingQuote ? cleanFramingPrefs(b.framingPrefs) : null;
   const notes = str("notes", 2000);
   if (!name) return bad("Please add your name.");
   if (!/.+@.+\..+/.test(email)) return bad("Please add a valid email.");
@@ -286,7 +290,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       : []),
     // An order-level request, covering every print in the order; staff see it in the order and the emails.
     ...(framingQuote
-      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
+      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `${describeFramingPrefs(framingPrefs!)}. Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
       : []),
   ];
 
@@ -331,6 +335,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           speed,
           proof,
           framingQuote,
+          framingPrefs,
         },
         upload: it.upload,
         notes: i === 0 ? notes || null : null,

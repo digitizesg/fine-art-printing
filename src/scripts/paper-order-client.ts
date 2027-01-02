@@ -790,6 +790,7 @@ function renderOrder() {
   $("[data-framing-all]").hidden = items.length < 2;
   $("[data-framing-scope]").hidden = items.length < 2;
   $("[data-framing-delivery]").hidden = !framing;
+  $("[data-framing-details]").hidden = !framing;
 
   const ready = lines.every((l) => !l.issue);
   const price = ready ? pricePaperCart(lines, delivery, speed) : null;
@@ -1076,7 +1077,7 @@ window.addEventListener("resize", () => file && renderPreview(config()));
 const DRAFT_KEY = "fap-paper-draft";
 const DRAFT_MAX_MS = 6 * 24 * 60 * 60 * 1000;
 type DraftItem = { filePath: string; previewPath: string; fileName: string; bytes: number; pxW: number; pxH: number; uploadedAt: number; state: ItemState };
-type Draft = { v: 1; savedAt: number; items: DraftItem[]; speed: string; delivery: string; framing?: string };
+type Draft = { v: 1; savedAt: number; items: DraftItem[]; speed: string; delivery: string; framing?: string; framingPrefs?: Record<string, string> };
 let draftTimer = 0;
 let draftLoaded = false;
 function saveDraftSoon() {
@@ -1098,6 +1099,8 @@ function saveDraft() {
       speed: radio("speed") || "standard",
       delivery: radio("delivery"),
       framing: radio("framing") || "no",
+      // The framing answers (not the free-text note) come back with the draft.
+      framingPrefs: { frame: radio("framing_frame"), mat: radio("framing_mat"), glazing: radio("framing_glazing") },
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   } catch {}
@@ -1219,6 +1222,7 @@ $("[data-resume-go]").addEventListener("click", async () => {
   if (d.speed) check("speed", d.speed);
   if (d.delivery) check("delivery", d.delivery);
   if (d.framing === "yes") check("framing", "yes");
+  if (d.framingPrefs) for (const k of ["frame", "mat", "glazing"]) if (d.framingPrefs[k]) check(`framing_${k}`, d.framingPrefs[k]!);
   if (items.length) {
     showItem(items[items.length - 1]!);
     track("draft resumed", { images: items.length });
@@ -1278,6 +1282,7 @@ form.addEventListener("change", (e) => {
   else if (t.name === "speed") track("speed selected", { speed: t.value });
   else if (t.name === "proof" && t.checked) track("proof requested");
   else if (t.name === "framing" && t.value === "yes" && t.checked) track("framing quote requested");
+  else if (t.name.startsWith("framing_") && t.type === "radio") track("framing preference", { question: t.name.slice(8), value: t.value });
   else if (t.name === "sizemode") track("size mode selected", { mode: t.value });
   else if (t.name === "sheet") track("paper size selected", { sheet: t.value });
   else if (t.matches("[data-w], [data-h]")) track("size selected", { size: `${wIn.value}x${hIn.value}` });
@@ -1332,6 +1337,9 @@ form.addEventListener("submit", async (e) => {
         speed: radio("speed") || "standard",
         proof: $<HTMLInputElement>("[data-proof]").checked,
         framingQuote: radio("framing") === "yes",
+        framingPrefs: radio("framing") === "yes"
+          ? { frame: radio("framing_frame"), mat: radio("framing_mat"), glazing: radio("framing_glazing"), notes: String(fd.get("framing_notes") ?? "") }
+          : null,
         name: fd.get("name"),
         email: fd.get("email"),
         phone: fd.get("phone"),

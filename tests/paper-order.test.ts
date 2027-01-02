@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quotePaperPrint } from "../src/data/pricing/paper";
-import { borderText, cleanBorderCm, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
+import { borderText, cleanBorderCm, cleanFramingPrefs, describeFramingPrefs, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
 
 const paper = { id: "p", name: "Test Paper", sellPricePerSqm: 60, maxPrintWidthCm: 111, maxPrintLengthCm: 1000 };
 
@@ -130,5 +130,21 @@ describe("deeper bottom border", () => {
     const deep = pricePaperLine(cfg, paper);
     expect(even.ok && deep.ok && even.unitSGD === deep.unitSGD).toBe(true);
     expect(borderText(cfg)).toBe("A3 portrait sheet (29.7 × 42 cm), min 2 cm margin, 7 cm at the bottom");
+  });
+});
+
+describe("framing quote preferences", () => {
+  it("keeps known answers and describes them", () => {
+    const p = cleanFramingPrefs({ frame: "natural", mat: "white", glazing: "antireflection", notes: "  For a hallway, about S$200  " });
+    expect(p).toEqual({ frame: "natural", mat: "white", glazing: "antireflection", notes: "For a hallway, about S$200" });
+    expect(describeFramingPrefs(p)).toBe("Frame: Natural wood · Mat: White · Glazing: Anti-reflection · Notes: For a hallway, about S$200");
+  });
+  it("turns unknown or missing answers into Help me choose", () => {
+    const p = cleanFramingPrefs({ frame: "gold-leaf", glazing: 3 });
+    expect(describeFramingPrefs(p)).toBe("Frame: Help me choose · Mat: Help me choose · Glazing: Help me choose");
+    expect(cleanFramingPrefs(null).frame).toBe("help");
+  });
+  it("caps the note", () => {
+    expect(cleanFramingPrefs({ notes: "x".repeat(900) }).notes.length).toBe(500);
   });
 });
