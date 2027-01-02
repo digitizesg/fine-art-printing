@@ -74,9 +74,9 @@ const fromA3 = price(value, 29.7, 42);
 
 /** Common sizes, portrait; each can be ordered either way round. */
 const sizeGroups = [
-  { label: "Small", note: "Desks, shelves, gallery walls", sizes: [["A4", 21, 29.7], ["", 30, 40], ["A3", 29.7, 42]] },
-  { label: "Medium", note: "Above a sideboard or desk", sizes: [["", 40, 50], ["A2", 42, 59.4], ["", 50, 70]] },
-  { label: "Large", note: "A statement piece", sizes: [["A1", 59.4, 84.1], ["", 60, 90], ["", 70, 100]] },
+  { label: "Small", note: "A4 to A3", sizes: [["A4", 21, 29.7], ["", 30, 40], ["A3", 29.7, 42]] },
+  { label: "Medium", note: "Around A2", sizes: [["", 40, 50], ["A2", 42, 59.4], ["", 50, 70]] },
+  { label: "Large", note: "A1 and larger", sizes: [["A1", 59.4, 84.1], ["", 60, 90], ["", 70, 100]] },
 ].map((g) => ({
   ...g,
   sizes: g.sizes.map(([name, w, h]) => ({
@@ -90,11 +90,16 @@ const sizeGroups = [
   })),
 }));
 
-/** Print-and-wall scale drawing, in cm: a 160 cm sideboard, the print 15 cm above it. */
-function scale(w: number, h: number) {
-  const W = 220, floor = 190, boardW = 160, boardH = 70;
-  const top = floor - boardH - 15 - h;
-  return { W, H: floor, bx: (W - boardW) / 2, boardW, boardH, px: (W - w) / 2, py: top, pw: w, ph: h, floor };
+/**
+ * The print as it arrives: a loose sheet lying flat, drawn to scale (cm)
+ * within its row (the row's tallest sheet fills the height), with an A4
+ * sheet outlined for comparison. u is one "unit" for strokes and text.
+ */
+function sheet(w: number, h: number, rowMaxH: number) {
+  const H = rowMaxH * 1.14, W = H * 2.6, u = H / 100;
+  const px = (W - w) / 2, py = (H - h) / 2;
+  // A4 outline shares the sheet's bottom-left corner, so the two compare at a glance.
+  return { W, H, u, px, py, pw: w, ph: h, a4x: px, a4y: py + h - 29.7, a4: !(Math.abs(w - 21) < 0.5 && Math.abs(h - 29.7) < 0.5) };
 }
 
 /** Step 1 picture: the order page's size check for our sample (4200 × 6000 px). */
@@ -305,7 +310,8 @@ const description = `Order archival fine art and giclée prints online in Singap
         <Eyebrow>Sizes &amp; prices</Eyebrow>
         <DisplayHeading level={2} class="mt-3">Print Sizes &amp; Prices</DisplayHeading>
         <p class="mt-4 text-[16.5px] leading-relaxed text-subtle">
-          Common sizes, each available portrait or landscape, shown above a 160 cm sideboard for scale. Prices are per
+          Common sizes, each available portrait or landscape, drawn to scale as the loose print you receive, with an A4
+          sheet outlined for comparison. Prices are per
           print with no border, on {value?.name ?? "our value paper"}{hahnemuhle && hahnemuhle !== value ? ` and ${hahnemuhle.name}` : ""}.
           Other sizes are available up to each paper's maximum width. Minimum order value: S${minOrder}.
         </p>
@@ -319,19 +325,16 @@ const description = `Order archival fine art and giclée prints online in Singap
             </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-3">
               {g.sizes.map((s) => {
-                const d = scale(s.w, s.h);
+                const d = sheet(s.w, s.h, Math.max(...g.sizes.map((z) => z.h)));
                 return (
                   <a class="lp-size" href={s.href} data-lp-cta="size">
                     <svg class="lp-size__scale" viewBox={`0 0 ${d.W} ${d.H}`} aria-hidden="true">
-                      <rect x={d.px} y={d.py} width={d.pw} height={d.ph} fill="#fff" />
-                      <image href="/photos/canvas-order-sample.jpg" x={d.px + 1.5} y={d.py + 1.5} width={d.pw - 3} height={d.ph - 3} preserveAspectRatio="xMidYMid slice" />
-                      <rect x={d.px} y={d.py} width={d.pw} height={d.ph} fill="none" stroke="rgba(0,0,0,.2)" stroke-width="0.6" />
-                      <g fill="#ddd6ca">
-                        <rect x={d.bx} y={d.floor - d.boardH} width={d.boardW} height={d.boardH - 10} rx="3" />
-                        <rect x={d.bx + 8} y={d.floor - 10} width="5" height="10" />
-                        <rect x={d.bx + d.boardW - 13} y={d.floor - 10} width="5" height="10" />
-                      </g>
-                      <line x1="0" x2={d.W} y1={d.floor} y2={d.floor} stroke="#ddd6ca" stroke-width="2" />
+                      <rect x={d.px + 1.6 * d.u} y={d.py + 2.2 * d.u} width={d.pw} height={d.ph} fill="rgba(0,0,0,.10)" />
+                      <image href="/photos/canvas-order-sample.jpg" x={d.px} y={d.py} width={d.pw} height={d.ph} preserveAspectRatio="xMidYMid slice" />
+                      <path d={`M${d.px + d.pw - 9 * d.u} ${d.py + d.ph} L${d.px + d.pw} ${d.py + d.ph - 9 * d.u} L${d.px + d.pw} ${d.py + d.ph} Z`} fill="#f6f3ed" />
+                      <path d={`M${d.px + d.pw - 9 * d.u} ${d.py + d.ph} L${d.px + d.pw} ${d.py + d.ph - 9 * d.u} L${d.px + d.pw - 7 * d.u} ${d.py + d.ph - 7 * d.u} Z`} fill="#fff" stroke="rgba(0,0,0,.15)" stroke-width={0.4 * d.u} />
+                      {d.a4 && <rect x={d.a4x} y={d.a4y} width="21" height="29.7" fill="rgba(255,255,255,.55)" stroke="#1a3550" stroke-width={0.9 * d.u} stroke-dasharray={`${2.4 * d.u} ${1.6 * d.u}`} />}
+                      {d.a4 && <text x={d.a4x + 10.5} y={d.a4y + 14.85 + 3 * d.u} text-anchor="middle" font-size={Math.min(8.5 * d.u, 9)} font-weight="700" fill="#1a3550">A4</text>}
                     </svg>
                     <span class="lp-size__dims">{s.name && <span class="lp-size__name">{s.name} </span>}{s.w} × {s.h} cm</span>
                     <span class="lp-size__price">{value?.shortName} <b>{money(s.value)}</b></span>
