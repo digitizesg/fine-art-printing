@@ -29,6 +29,7 @@ import {
   cleanBorderCm,
   bottomBorderCm,
   fitImageCm,
+  framingSummary,
   hasDeeperBottom,
   imageLimitsCm,
   isSheetName,
@@ -97,7 +98,11 @@ let previewUrl = "";
 let previewImg: HTMLImageElement | null = null;
 
 /** mode: "fit" (sized to the image; border outside) or "standard" (fixed sheet; margin inside). Older drafts have no mode: fit. */
-type ItemState = { w: string; h: string; paper: string; border: string; borderCustom: string; qty: string; mode?: string; sheet?: string; orient?: string; bottomOn?: boolean; bottom?: string };
+type ItemState = { w: string; h: string; paper: string; border: string; borderCustom: string; qty: string; mode?: string; sheet?: string; orient?: string; bottomOn?: boolean; bottom?: string; fr?: FramePrefs };
+/** Framing-quote answers for one image: frame colour, mat and glazing ("help" = advise me). */
+type FramePrefs = { frame: string; mat: string; glazing: string };
+const framePrefs = (): FramePrefs => ({ frame: radio("framing_frame") || "help", mat: radio("framing_mat") || "help", glazing: radio("framing_glazing") || "help" });
+const setFramePrefs = (f: FramePrefs) => { check("framing_frame", f.frame); check("framing_mat", f.mat); check("framing_glazing", f.glazing); };
 type Item = {
   file: File; pxW: number; pxH: number;
   upload: { filePath: string; previewPath: string } | null;
@@ -113,6 +118,8 @@ const track = (name: string, d: Record<string, string | number> = {}) => {
   try { (window as unknown as { fapTrack?: (n: string, d: object) => void }).fapTrack?.(`Paper order: ${name}`, d); } catch {}
 };
 track("viewed");
+/** Whether a framing quote was requested, so switching back to print only can be counted. */
+let framingWasOn = false;
 let summaryInView = false;
 let deliveryBumped: "express" | "size" | null = null;
 let typing = false;
@@ -188,7 +195,7 @@ function saveState() {
   cur.state = {
     w: wIn.value, h: hIn.value, paper: radio("paper"), border: radio("border"), borderCustom: borderCustomIn.value,
     qty: $<HTMLInputElement>("[data-qty]").value, mode: radio("sizemode") || "fit", sheet: sheetName(), orient: orient(),
-    bottomOn: bottomOnIn.checked, bottom: bottomIn.value,
+    bottomOn: bottomOnIn.checked, bottom: bottomIn.value, fr: framePrefs(),
   };
 }
 
@@ -227,6 +234,8 @@ function showItem(it: Item) {
     borderCustomIn.value = s.borderCustom || "3";
     bottomOnIn.checked = !!s.bottomOn;
     bottomIn.value = s.bottom || "6";
+    // Each image keeps its own framing answers; older saved images keep whatever is showing.
+    if (s.fr) setFramePrefs(s.fr);
     $<HTMLInputElement>("[data-qty]").value = s.qty;
     check("sizemode", s.mode === "standard" ? "standard" : "fit");
     if (s.sheet && isSheetName(s.sheet)) check("sheet", s.sheet);
@@ -724,7 +733,7 @@ function lineOf(it: Item) {
     if (!p.ok) issue = p.message;
   }
   if (it.error) issue = `Upload failed: ${it.error}`;
-  return { it, cfg, paper: pp, issue };
+  return { it, cfg, paper: pp, issue, fr: s.fr ?? framePrefs() };
 }
 
 function renderOrder() {
@@ -791,6 +800,7 @@ function renderOrder() {
   $("[data-framing-scope]").hidden = items.length < 2;
   $("[data-framing-delivery]").hidden = !framing;
   $("[data-framing-details]").hidden = !framing;
+  $("[data-framing-per-image]").hidden = items.length < 2;
 
   const ready = lines.every((l) => !l.issue);
   const price = ready ? pricePaperCart(lines, delivery, speed) : null;
@@ -860,7 +870,11 @@ function renderOrder() {
       (price.minimumTopUpSGD ? `<div><span>Minimum order top-up (orders start at S$30)</span><b>${money(price.minimumTopUpSGD)}</b></div>` : "") +
       `<div><span>${speed === "standard" ? "Standard production, 3 to 5 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
       (proofOn ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
-      (framing ? `<div class="co-summary__framing"><span>✓ Custom framing quote requested: not included in this payment</span><b></b></div>` : "") +
+      (framing
+        ? `<div class="co-summary__framing"><span>✓ Custom framing quote requested</span><b>Not in this total</b></div>` +
+          lines.map((l, i) => `<div class="co-summary__sub"><span>${single ? "" : `Image ${i + 1}: `}${esc(framingSummary(l.fr))}</span></div>`).join("") +
+          `<div class="co-summary__sub"><span>Quoted separately, with no obligation to proceed.</span></div>`
+        : "") +
       (!chosen
         ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>`
         : `<div><span>${delivery === "courier" ? "Courier delivery, rolled in a tube" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`);
@@ -886,7 +900,7 @@ function renderOrder() {
   const label = chosen
     ? `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`
     : `Subtotal, before delivery · ${dockLabel}`;
-  $("[data-total-label]").textContent = chosen ? "Total" : "Subtotal (before delivery)";
+  $("[data-total-label]").textContent = chosen ? (framing ? "Total payable today" : "Total") : "Subtotal (before delivery)";
   $("[data-dock]").hidden = false;
   $("[data-dock-help]").hidden = false;
   $("[data-dock-label]").textContent = label;
@@ -974,11 +988,37 @@ form.addEventListener("input", (e) => {
 /** Room kept round the sheet, so a border never rescales the image. */
 const RESERVE_CM = 6;
 
-function scaleFor(cfg: PaperOrderConfig, availW: number, availH: number) {
+/**
+ * Indicative framing for the preview: only when a framing quote is requested
+ * and a frame colour or mat has actually been picked. Representative widths
+ * only; the print's real size and price never change.
+ */
+type FrameLook = { frame: string; mat: string; frameCm: number; matCm: number };
+function frameLook(cfg: PaperOrderConfig): FrameLook | null {
+  if (radio("framing") !== "yes") return null;
+  const { frame, mat } = framePrefs();
+  const hasMat = mat !== "help" && mat !== "none";
+  if (frame === "help" && !hasMat) return null;
+  const s = sheetSizeCm(cfg);
+  const long = Math.max(s.widthCm, s.heightCm);
+  return { frame, mat, frameCm: Math.min(4, Math.max(2, long * 0.035)), matCm: hasMat ? Math.min(10, Math.max(5, Math.round(long * 0.12))) : 0 };
+}
+const MAT_FILL: Record<string, string> = { white: "#fdfdfb", offwhite: "#efe8d8", black: "#222222" };
+function frameFill(x: CanvasRenderingContext2D, frame: string, ox: number, oy: number, ow: number, oh: number): string | CanvasGradient {
+  if (frame === "black") return "#1c1c1c";
+  if (frame === "white") return "#f2f0eb";
+  const g = x.createLinearGradient(ox, oy, ox + ow, oy + oh);
+  if (frame === "natural") { g.addColorStop(0, "#d6b98f"); g.addColorStop(0.5, "#c4a175"); g.addColorStop(1, "#d9bf97"); }
+  else { g.addColorStop(0, "#d9bf7f"); g.addColorStop(0.35, "#9c7f45"); g.addColorStop(0.65, "#c9ab68"); g.addColorStop(1, "#8a6d38"); }
+  return g;
+}
+
+function scaleFor(cfg: PaperOrderConfig, availW: number, availH: number, look: FrameLook | null = null) {
+  const pad = look ? 2 * (look.frameCm + look.matCm) : 0;
   // A fixed sheet fills the stage; otherwise room is kept round the image so a border never rescales it.
-  if (cfg.sheet) return Math.min(availW / (cfg.sheet.widthCm + 8), availH / (cfg.sheet.heightCm + 8));
+  if (cfg.sheet) return Math.min(availW / (cfg.sheet.widthCm + 8 + pad), availH / (cfg.sheet.heightCm + 8 + pad));
   const r = Math.max(RESERVE_CM, bottomBorderCm(cfg) + 1);
-  return Math.min(availW / (cfg.widthCm + 2 * r), availH / (cfg.heightCm + 2 * r));
+  return Math.min(availW / (cfg.widthCm + 2 * r + pad), availH / (cfg.heightCm + 2 * r + pad));
 }
 
 /** The print flat: the white sheet, the image on it, the image size above and left, the sheet size below and right. */
@@ -989,14 +1029,17 @@ function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   const m = marginsCm(cfg);
   const hasSheet = !!cfg.sheet || bottomBorderCm(cfg) > 0;
   const overallRoom = hasSheet ? label : 0;
-  const k = scaleFor(cfg, availW - 70 - overallRoom, availH - 60 - overallRoom);
+  const look = frameLook(cfg);
+  const k = scaleFor(cfg, availW - 70 - overallRoom, availH - 60 - overallRoom, look);
+  // Frame and mat sit round the sheet; pad is their total width on each side, in px.
+  const pad = look ? (look.frameCm + look.matCm) * k : 0;
   // by0: top margin, byB: bottom margin (deeper when a signing border is set).
   const W = cfg.widthCm * k, H = cfg.heightCm * k, bx = m.x * k, by0 = m.top * k, byB = m.bottom * k;
   // Room round the image on each axis: a fixed sheet's own margins plus 4 cm, or the usual reserve.
   const reserveX = cfg.sheet ? bx + 4 * k : Math.max(RESERVE_CM, bottomBorderCm(cfg) + 1) * k;
   const reserveY = cfg.sheet ? (by0 + byB) / 2 + 4 * k : reserveX;
-  const cw = Math.round(W + 2 * reserveX + label + 10 + overallRoom);
-  const ch = Math.round(H + 2 * reserveY + label + 10 + overallRoom);
+  const cw = Math.round(W + 2 * reserveX + 2 * pad + label + 10 + overallRoom);
+  const ch = Math.round(H + 2 * reserveY + 2 * pad + label + 10 + overallRoom);
   const dpr = window.devicePixelRatio || 1;
   const c = document.createElement("canvas");
   c.width = cw * dpr; c.height = ch * dpr;
@@ -1006,12 +1049,54 @@ function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   // The sheet (not the image) is centred, so a deeper bottom border shows as extra space below.
   const fx = label + (cw - label - overallRoom - W) / 2 - 5, fy = label + (ch - label - overallRoom - (H + by0 + byB)) / 2 - 5 + by0;
 
-  // Sheet, with a soft shadow, then the image.
-  x.save();
-  x.shadowColor = "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
-  x.fillStyle = "#fcfbf8";
-  x.fillRect(fx - bx, fy - by0, W + 2 * bx, H + by0 + byB);
-  x.restore();
+  const sx = fx - bx, sy = fy - by0, sw = W + 2 * bx, sh = H + by0 + byB;
+  if (look) {
+    // Indicative frame, then mat (with a bevelled window at the sheet's edge), then the paper.
+    const fk = look.frameCm * k, mk = look.matCm * k;
+    const ox = sx - pad, oy = sy - pad, ow = sw + 2 * pad, oh = sh + 2 * pad;
+    if (look.frame !== "help") {
+      x.save();
+      x.shadowColor = "rgba(0,0,0,.28)"; x.shadowBlur = 16; x.shadowOffsetY = 6;
+      x.fillStyle = frameFill(x, look.frame, ox, oy, ow, oh);
+      x.fillRect(ox, oy, ow, oh);
+      x.restore();
+      // Light on the top and left, shade on the bottom and right, and the mitred corners.
+      x.save();
+      x.fillStyle = "rgba(255,255,255,.10)";
+      x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + ow, oy); x.lineTo(ox + ow - fk, oy + fk); x.lineTo(ox + fk, oy + fk); x.closePath(); x.fill();
+      x.fillStyle = "rgba(0,0,0,.12)";
+      x.beginPath(); x.moveTo(ox + ow, oy + oh); x.lineTo(ox, oy + oh); x.lineTo(ox + fk, oy + oh - fk); x.lineTo(ox + ow - fk, oy + oh - fk); x.closePath(); x.fill();
+      x.strokeStyle = look.frame === "white" ? "rgba(0,0,0,.14)" : "rgba(0,0,0,.3)"; x.lineWidth = 1;
+      x.strokeRect(ox + 0.5, oy + 0.5, ow - 1, oh - 1);
+      x.strokeRect(ox + fk - 0.5, oy + fk - 0.5, ow - 2 * fk + 1, oh - 2 * fk + 1);
+      x.restore();
+    } else {
+      // Frame colour still to be advised: a dashed outline only.
+      x.save(); x.setLineDash([6, 5]); x.strokeStyle = "#8f8a7f"; x.lineWidth = 1.5;
+      x.strokeRect(ox + 0.75, oy + 0.75, ow - 1.5, oh - 1.5); x.restore();
+    }
+    if (mk) {
+      x.fillStyle = MAT_FILL[look.mat] ?? MAT_FILL.white!;
+      x.fillRect(sx - mk, sy - mk, sw + 2 * mk, sh + 2 * mk);
+      // The bevel: a thin white core round the window, so the mat reads apart from the print's own border.
+      const bv = Math.max(2, Math.min(4, 0.35 * k));
+      x.fillStyle = look.mat === "black" ? "#f1eee6" : "#ffffff";
+      x.fillRect(sx - bv, sy - bv, sw + 2 * bv, sh + 2 * bv);
+      x.strokeStyle = "rgba(0,0,0,.22)"; x.lineWidth = 1;
+      x.strokeRect(sx - bv - 0.5, sy - bv - 0.5, sw + 2 * bv + 1, sh + 2 * bv + 1);
+    }
+    x.fillStyle = "#f8f6f0";
+    x.fillRect(sx, sy, sw, sh);
+    x.strokeStyle = "rgba(0,0,0,.12)"; x.lineWidth = 1;
+    x.strokeRect(sx - 0.5, sy - 0.5, sw + 1, sh + 1);
+  } else {
+    // Sheet, with a soft shadow, then the image.
+    x.save();
+    x.shadowColor = "rgba(0,0,0,.18)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
+    x.fillStyle = "#fcfbf8";
+    x.fillRect(sx, sy, sw, sh);
+    x.restore();
+  }
   x.drawImage(img, fx, fy, W, H);
 
   x.fillStyle = "#3f3f3f"; x.strokeStyle = "#9a958a"; x.lineWidth = 1;
@@ -1026,17 +1111,17 @@ function drawSheet(cfg: PaperOrderConfig, availW: number, availH: number) {
   };
   const hLine = (x0: number, x1: number, y: number) => { x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.moveTo(x0, y - 5); x.lineTo(x0, y + 5); x.moveTo(x1, y - 5); x.lineTo(x1, y + 5); x.stroke(); };
   const vLine = (y0: number, y1: number, xx: number) => { x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx, y1); x.moveTo(xx - 5, y0); x.lineTo(xx + 5, y0); x.moveTo(xx - 5, y1); x.lineTo(xx + 5, y1); x.stroke(); };
-  const ty = fy - by0 - 16;
+  const ty = fy - by0 - pad - 16;
   hLine(fx, fx + W, ty);
   tag(`${fmtCm(cfg.widthCm)} cm${hasSheet ? " image" : ""}`, fx + W / 2, ty, false, "#f3f0e9");
-  const tx = fx - bx - 16;
+  const tx = fx - bx - pad - 16;
   vLine(fy, fy + H, tx);
   tag(`${fmtCm(cfg.heightCm)} cm${hasSheet ? " image" : ""}`, tx, fy + H / 2, true, "#f3f0e9");
   if (hasSheet) {
-    const by = fy + H + byB + 16;
+    const by = fy + H + byB + pad + 16;
     hLine(fx - bx, fx + W + bx, by);
     tag(`${fmtCm(sheet.widthCm)} cm sheet`, fx + W / 2, by, false, "#fff");
-    const rx = fx + W + bx + 16;
+    const rx = fx + W + bx + pad + 16;
     vLine(fy - by0, fy + H + byB, rx);
     tag(`${fmtCm(sheet.heightCm)} cm sheet`, rx, fy - by0 + (H + by0 + byB) / 2, true, "#fff");
     // Label the deeper bottom border inside it, where the signature goes.
@@ -1064,6 +1149,17 @@ function renderPreview(cfg: PaperOrderConfig) {
     : cfg.borderCm
     ? `${sizeText} image with a ${fmtCm(cfg.borderCm)} cm white border: a ${fmtCm(sheet.widthCm)} × ${fmtCm(sheet.heightCm)} cm sheet, on ${paper().name}.`
     : `${sizeText} on ${paper().name}, trimmed to the image.`;
+  const look = frameLook(cfg);
+  const frameNote = $("[data-frame-note]");
+  frameNote.hidden = radio("framing") !== "yes";
+  if (look) {
+    const f = framePrefs();
+    const what = [f.frame === "help" ? "frame colour to be advised" : `${f.frame === "natural" ? "natural wood" : f.frame} frame`,
+      f.mat === "help" ? "mat to be advised" : f.mat === "none" ? "no mat" : `${f.mat === "offwhite" ? "off-white" : f.mat} mat`].join(", ");
+    frameNote.textContent = `Shown: ${what}. Indicative framing preview. Final frame profile, mat width, overall dimensions and pricing will be confirmed in your custom framing quotation.`;
+  } else {
+    frameNote.textContent = "Pick a frame colour or mat to see an indicative framing preview. Final frame profile, mat width, overall dimensions and pricing will be confirmed in your custom framing quotation.";
+  }
   if (cfg.sheet && hasDeeperBottom(cfg)) caption.textContent = caption.textContent.replace("centred with white margins", "with a deeper margin at the bottom for signing");
 }
 
@@ -1134,7 +1230,7 @@ let presetOrient: Orientation | null = null;
 // ?qty=2 (1 to 10) for the first image; ?framing=1 preselects the framing-quote request (still optional).
 const qtyParam = Math.floor(Number(params.get("qty")));
 let presetQty: number | null = qtyParam >= 1 && qtyParam <= 10 ? qtyParam : null;
-if (params.get("framing") === "1") check("framing", "yes");
+if (params.get("framing") === "1") { check("framing", "yes"); framingWasOn = true; }
 const presetSheet = (params.get("sheet") ?? "").toUpperCase();
 if (isSheetName(presetSheet)) {
   check("sizemode", "standard");
@@ -1221,7 +1317,7 @@ $("[data-resume-go]").addEventListener("click", async () => {
   draftLoaded = true;
   if (d.speed) check("speed", d.speed);
   if (d.delivery) check("delivery", d.delivery);
-  if (d.framing === "yes") check("framing", "yes");
+  if (d.framing === "yes") { check("framing", "yes"); framingWasOn = true; }
   if (d.framingPrefs) for (const k of ["frame", "mat", "glazing"]) if (d.framingPrefs[k]) check(`framing_${k}`, d.framingPrefs[k]!);
   if (items.length) {
     showItem(items[items.length - 1]!);
@@ -1282,7 +1378,9 @@ form.addEventListener("change", (e) => {
   else if (t.name === "speed") track("speed selected", { speed: t.value });
   else if (t.name === "proof" && t.checked) track("proof requested");
   else if (t.name === "framing" && t.value === "yes" && t.checked) track("framing quote requested");
-  else if (t.name.startsWith("framing_") && t.type === "radio") track("framing preference", { question: t.name.slice(8), value: t.value });
+  else if (t.name === "framing" && t.value === "no" && t.checked && framingWasOn) track("framing quote deselected");
+  else if (t.name.startsWith("framing_") && t.type === "radio") track("framing preferences configured", { question: t.name.slice(8), value: t.value });
+  if (t.name === "framing") framingWasOn = t.value === "yes" && t.checked;
   else if (t.name === "sizemode") track("size mode selected", { mode: t.value });
   else if (t.name === "sheet") track("paper size selected", { sheet: t.value });
   else if (t.matches("[data-w], [data-h]")) track("size selected", { size: `${wIn.value}x${hIn.value}` });
@@ -1332,14 +1430,13 @@ form.addEventListener("submit", async (e) => {
           pxW: l.it.pxW,
           pxH: l.it.pxH,
           paperSlug: l.paper.id,
+          framingPrefs: radio("framing") === "yes" ? l.fr : null,
         })),
         delivery: radio("delivery") || "self",
         speed: radio("speed") || "standard",
         proof: $<HTMLInputElement>("[data-proof]").checked,
         framingQuote: radio("framing") === "yes",
-        framingPrefs: radio("framing") === "yes"
-          ? { frame: radio("framing_frame"), mat: radio("framing_mat"), glazing: radio("framing_glazing"), notes: String(fd.get("framing_notes") ?? "") }
-          : null,
+        framingNotes: radio("framing") === "yes" ? String(fd.get("framing_notes") ?? "") : "",
         name: fd.get("name"),
         email: fd.get("email"),
         phone: fd.get("phone"),

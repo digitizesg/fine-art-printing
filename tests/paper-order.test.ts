@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quotePaperPrint } from "../src/data/pricing/paper";
-import { borderText, cleanBorderCm, cleanFramingPrefs, describeFramingPrefs, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
+import { borderText, cleanBorderCm, cleanFramingPrefs, describeFramingPrefs, framingSummary, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
 
 const paper = { id: "p", name: "Test Paper", sellPricePerSqm: 60, maxPrintWidthCm: 111, maxPrintLengthCm: 1000 };
 
@@ -146,5 +146,16 @@ describe("framing quote preferences", () => {
   });
   it("caps the note", () => {
     expect(cleanFramingPrefs({ notes: "x".repeat(900) }).notes.length).toBe(500);
+  });
+});
+
+describe("framing summary", () => {
+  it("lists chosen options", () => {
+    expect(framingSummary({ frame: "black", mat: "offwhite", glazing: "antireflection" })).toBe("Black frame · Off-white mat · Anti-reflection glazing");
+    expect(framingSummary({ frame: "natural", mat: "none", glazing: "clear" })).toBe("Natural wood frame · No mat · Clear acrylic glazing");
+  });
+  it("groups Help me choose answers", () => {
+    expect(framingSummary({ frame: "black", mat: "help", glazing: "help" })).toBe("Black frame · we'll advise on mat and glazing");
+    expect(framingSummary({ frame: "help", mat: "help", glazing: "help" })).toBe("We'll advise on frame, mat and glazing");
   });
 });

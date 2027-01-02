@@ -313,3 +313,24 @@ export function describeFramingPrefs(p: FramingPrefs): string {
   return [`Frame: ${label("frame")}`, `Mat: ${label("mat")}`, `Glazing: ${label("glazing")}`, p.notes ? `Notes: ${p.notes}` : ""].filter(Boolean).join(" · ");
 }
 
+
+/**
+ * Customer-facing summary: "Black frame · Off-white mat · Anti-reflection glazing".
+ * "Help me choose" answers become one "We'll advise on mat and glazing" part.
+ */
+export function framingSummary(p: Pick<FramingPrefs, "frame" | "mat" | "glazing">): string {
+  const label = (k: FramingKey) => (FRAMING_QUESTIONS[k].options as readonly { id: string; label: string }[]).find((o) => o.id === p[k])?.label ?? "";
+  const parts: string[] = [];
+  const advise: string[] = [];
+  if (p.frame === "help" || !label("frame")) advise.push("frame");
+  else parts.push(`${label("frame")} frame`);
+  if (p.mat === "help" || !label("mat")) advise.push("mat");
+  else parts.push(p.mat === "none" ? "No mat" : `${label("mat")} mat`);
+  if (p.glazing === "help" || !label("glazing")) advise.push("glazing");
+  else parts.push(p.glazing === "clear" ? "Clear acrylic glazing" : `${label("glazing")} glazing`);
+  if (advise.length) {
+    const list = advise.length === 1 ? advise[0] : `${advise.slice(0, -1).join(", ")} and ${advise[advise.length - 1]}`;
+    parts.push(parts.length ? `we'll advise on ${list}` : `We'll advise on ${list}`);
+  }
+  return parts.join(" · ");
+}

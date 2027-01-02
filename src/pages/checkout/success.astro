@@ -19,13 +19,15 @@ let totalSGD: number | null = null;
 let kind: "shop" | "custom_payment" | "valuation" | "canvas_print" | "paper_print" | null = null;
 // Conversions only count a session Stripe says is paid (or an order the webhook already marked paid).
 let paid = false;
+// Paper orders: whether a framing quote was requested with the prints (for the funnel).
+let framingEnquiry = false;
 
 if (sessionId) {
   const supabase = createSupabaseAdminClient();
   if (supabase) {
     const { data } = await supabase
       .from("orders")
-      .select("reference, delivery_method, total_sgd, kind, status")
+      .select("reference, delivery_method, total_sgd, kind, status, line_items")
       .eq("stripe_session_id", sessionId)
       .maybeSingle();
     reference = data?.reference ?? null;
@@ -33,6 +35,7 @@ if (sessionId) {
     totalSGD = data?.total_sgd != null ? Number(data.total_sgd) : null;
     kind = (data?.kind as typeof kind) ?? null;
     paid = data?.status === "paid";
+    framingEnquiry = Array.isArray(data?.line_items) && (data.line_items as { config?: { framingQuote?: boolean } }[]).some((l) => l?.config?.framingQuote === true);
   }
   const stripeKey = import.meta.env.STRIPE_SECRET_KEY;
   if (!paid && reference && stripeKey) {
@@ -109,7 +112,7 @@ const description = "Thanks for your order at Fine Art Printing.";
     <script is:inline>try { localStorage.removeItem("fap-paper-draft") } catch (e) {}</script>
   )}
   {sessionId && reference && paid && (
-    <script is:inline define:vars={{ kind, reference, totalSGD }}>
+    <script is:inline define:vars={{ kind, reference, totalSGD, framingEnquiry }}>
       // Conversion event for GTM/GA4. Fires only on a real completed payment
       // (Stripe redirects here with a session_id that resolves to a paid
       // order), once per order — the sessionStorage guard stops a refresh
@@ -152,7 +155,8 @@ const description = "Thanks for your order at Fine Art Printing.";
           if (window.fapTrack) window.fapTrack('Order placed', { type: orderType })
           // Canvas funnel: the last step, with the order value (no reference or personal details).
           if (kind === 'canvas_print' && window.fapTrack) window.fapTrack('Canvas order: purchase completed', { value: Math.round(Number(totalSGD) || 0) })
-          if (kind === 'paper_print' && window.fapTrack) window.fapTrack('Paper order: purchase completed', { value: Math.round(Number(totalSGD) || 0) })
+          if (kind === 'paper_print' && window.fapTrack) window.fapTrack('Paper order: purchase completed', { value: Math.round(Number(totalSGD) || 0), framing: framingEnquiry ? 'yes' : 'no' })
+          if (kind === 'paper_print' && framingEnquiry && window.fapTrack) window.fapTrack('Paper order: purchase with framing enquiry', { value: Math.round(Number(totalSGD) || 0) })
         })
         // OpenAI (ChatGPT) Ads: every paid order counts as a purchase.
         // amount is in cents, matching OpenAI's example (2599 = 25.99).

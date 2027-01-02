@@ -8,7 +8,7 @@
  * Checkout session and write a pending order (kind "paper_print") holding
  * the file paths. The Stripe webhook marks it paid and emails the studio.
  *
- * Body: { items: [...], delivery, speed, proof, framingQuote, framingPrefs, name, email, phone, notes, turnstile }.
+ * Body: { items: [...], delivery, speed, proof, framingQuote, framingNotes, name, email, phone, notes, turnstile }.
  */
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
@@ -33,6 +33,7 @@ import {
   cleanFramingPrefs,
   describeFramingPrefs,
   fitImageCm,
+  type FramingPrefs,
   isSheetName,
   marginsCm,
   pricePaperCart,
@@ -60,6 +61,20 @@ interface CheckedItem {
   unitSGD: number;
   priceLines: { label: string; amount: number }[];
   upload: { filePath: string; previewPath: string; fileName: string; pxW: number; pxH: number; bytes: number };
+}
+
+/**
+ * The framing answers for the order's service line, seen in the admin and emails:
+ * one line when every image matches, otherwise one per image; then the note.
+ */
+function framingDescription(byItem: (FramingPrefs | null)[], notes: string): string {
+  const list = byItem.filter((p): p is FramingPrefs => !!p);
+  const key = (p: FramingPrefs) => `${p.frame}|${p.mat}|${p.glazing}`;
+  const same = list.every((p) => key(p) === key(list[0]!));
+  const body = same || list.length < 2
+    ? describeFramingPrefs({ ...list[0]!, notes: "" })
+    : list.map((p, i) => `Image ${i + 1}: ${describeFramingPrefs({ ...p, notes: "" })}`).join("; ");
+  return notes ? `${body} · Notes: ${notes}` : body;
 }
 
 /** Check one image of the order. Returns the checked item, or a message for the customer. */
@@ -161,8 +176,10 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   const email = str("email", 254);
   const phone = str("phone", 40);
   const framingQuote = b.framingQuote === true || b.framingQuote === "true";
-  // What the customer has in mind for framing, so staff can price it without a back-and-forth.
-  const framingPrefs = framingQuote ? cleanFramingPrefs(b.framingPrefs) : null;
+  // What the customer has in mind for framing, so staff can price it without a back-and-forth:
+  // frame, mat and glazing for each image, and one note for the order.
+  const legacyPrefs = b.framingPrefs && typeof b.framingPrefs === "object" ? (b.framingPrefs as Record<string, unknown>) : null;
+  const framingNotes = framingQuote ? String(b.framingNotes ?? legacyPrefs?.notes ?? "").trim().slice(0, 500) : "";
   const notes = str("notes", 2000);
   if (!name) return bad("Please add your name.");
   if (!/.+@.+\..+/.test(email)) return bad("Please add a valid email.");
@@ -172,10 +189,12 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   if (!rawItems.length) return bad("Add an image to your order.");
   if (rawItems.length > MAX_CART_ITEMS) return bad(`Up to ${MAX_CART_ITEMS} images per order, please.`);
   const items: CheckedItem[] = [];
+  const framingByItem: (FramingPrefs | null)[] = [];
   for (let i = 0; i < rawItems.length; i++) {
     const r = await checkItem(rawItems[i] ?? {}, supabase);
     if (typeof r === "string") return bad(rawItems.length > 1 ? `Image ${i + 1}: ${r}` : r);
     items.push(r);
+    framingByItem.push(framingQuote ? { ...cleanFramingPrefs(rawItems[i]?.framingPrefs ?? legacyPrefs), notes: "" } : null);
   }
 
   const deliveryOption = normaliseDelivery(str("delivery"));
@@ -290,7 +309,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       : []),
     // An order-level request, covering every print in the order; staff see it in the order and the emails.
     ...(framingQuote
-      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `${describeFramingPrefs(framingPrefs!)}. Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
+      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `${framingDescription(framingByItem, framingNotes)}. Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
       : []),
   ];
 
@@ -335,7 +354,8 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           speed,
           proof,
           framingQuote,
-          framingPrefs,
+          framingPrefs: framingByItem[i] ? { frame: framingByItem[i]!.frame, mat: framingByItem[i]!.mat, glazing: framingByItem[i]!.glazing } : null,
+          framingNotes: framingQuote && i === 0 ? framingNotes || null : null,
         },
         upload: it.upload,
         notes: i === 0 ? notes || null : null,

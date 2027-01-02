@@ -201,7 +201,7 @@ if (isCanvas) {
       }
       specs.push(["Paper", c.paperName ?? "—"]);
       if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);
-      if (c.framingQuote) specs.push(["Framing", `Custom framing quote requested (not paid; quote separately)${c.framingPrefs ? ` · ${describeFramingPrefs(c.framingPrefs)}` : ""}`]);
+      if (c.framingQuote) specs.push(["Framing", `Custom framing quote requested (not paid; quote separately)${c.framingPrefs ? ` · ${describeFramingPrefs({ ...c.framingPrefs, notes: c.framingNotes ?? c.framingPrefs.notes ?? "" })}` : ""}`]);
     } else {
     if (c.fileWrapCm) specs.push(["Sides", `Already in the file: ${c.fileWrapCm} cm each side (print as supplied)`]);
     if (printed.widthCm !== w || printed.heightCm !== h) specs.push(["Print sheet", `${cm(printed.widthCm)} × ${cm(printed.heightCm)} cm (extra canvas for stretching)`]);

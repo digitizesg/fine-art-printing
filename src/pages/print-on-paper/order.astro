@@ -255,11 +255,12 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
             <h3 class="co-sub">How would you like to display it? <span class="co-sub__note" data-framing-scope hidden>For your whole order</span></h3>
             <div class="co-options co-options--2" role="radiogroup" aria-label="Framing">
               <label class="co-opt"><input type="radio" name="framing" value="no" checked /><span><b>Print only</b><small>Professionally printed, supplied unframed.</small></span></label>
-              <label class="co-opt"><input type="radio" name="framing" value="yes" /><span><b>Request a custom framing quote</b><small>We frame in the same studio. An optional enquiry, quoted separately.</small></span></label>
+              <label class="co-opt"><input type="radio" name="framing" value="yes" /><span><b>Request a custom framing quote</b><small>Get your print professionally framed in the same studio, ready to hang. No need to arrange framing separately.</small></span></label>
             </div>
             <p class="co-notice co-notice--info" data-framing-note hidden>Framing isn't included in this payment. You'll pay for the print now, and we'll send you a framing quote separately<span data-framing-all hidden>, covering the prints in this order</span>.</p>
             <div class="co-framing" data-framing-details hidden>
-              <p class="co-framing__intro"><b>Tell us what you have in mind</b> and we can usually reply with a price straight away. Not sure? Leave "Help me choose" and we'll suggest options. <a href="/custom-framing" target="_blank" rel="noopener">See our frames</a></p>
+              <p class="co-framing__intro"><b>Tell us what you have in mind</b> and we can usually reply with a price straight away. You don't need to know the details: leave "Help me choose" and our framers will advise. The quote is free, with no obligation to go ahead. <a href="/custom-framing" target="_blank" rel="noopener">See our frames</a></p>
+              <p class="co-framing__scope" data-framing-per-image hidden>These choices are for the image you're editing; each image in your order can have its own.</p>
               {(Object.entries(FRAMING_QUESTIONS) as [string, (typeof FRAMING_QUESTIONS)[keyof typeof FRAMING_QUESTIONS]][]).map(([key, q]) => (
                 <fieldset class="co-pills">
                   <legend>{q.label}</legend>
@@ -347,6 +348,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
         <aside class="co-preview co-preview--paper" data-preview hidden style="--wall:#e9e5de">
           <div class="co-preview__stage" data-stage></div>
           <p class="co-preview__caption" data-caption></p>
+          <p class="co-preview__framenote" data-frame-note hidden></p>
           <p class="co-preview__note">A guide to look and scale; colours on screen vary.</p>
           <div class="co-dock" data-dock hidden>
             <div><span class="co-dock__label" data-dock-label></span><b data-dock-total>—</b></div>
@@ -403,6 +405,8 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
   @media (max-width: 560px) { .co-options--2 { grid-template-columns: 1fr; } }
   .co-bottom { margin-top: 12px; }
   .co-framing { display: grid; gap: 14px; margin-top: 12px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #fbfaf7; }
+  .co-framing__scope { margin: -6px 0 0; font-size: 13.5px; color: var(--color-muted); font-style: italic; }
+  .co-preview__framenote { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--color-muted); }
   .co-framing__intro { margin: 0; font-size: 14.5px; color: var(--color-muted); }
   .co-framing__intro b { color: var(--color-ink); }
   .co-framing__intro a { color: var(--color-petrol); text-decoration: underline; white-space: nowrap; }
