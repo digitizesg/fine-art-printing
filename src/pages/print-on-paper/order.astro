@@ -11,8 +11,8 @@ export const prerender = true;
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { listPapers } from "../../lib/papers";
 import { business } from "../../data/business";
-import { DELIVERY_COURIER_SGD, MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
-import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, FRAMING_QUESTIONS, STANDARD_SHEETS, pricePaperCart } from "../../lib/paper-order";
+import { MAX_UPLOAD_BYTES } from "../../lib/canvas-order";
+import { BORDER_CUSTOM_MIN_CM, BORDER_CUSTOM_MAX_CM, FRAMING_QUESTIONS, PAPER_COURIER_SGD, STANDARD_SHEETS, pricePaperCart } from "../../lib/paper-order";
 import reviewsData from "../../data/reviews.json";
 import "../../styles/order-flow.css";
 
@@ -86,7 +86,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
           <ul class="co-hero__facts">
             <li>Ready in 3–5 working days; express available</li>
             <li>Free studio collection</li>
-            <li>Standard courier from S${DELIVERY_COURIER_SGD}</li>
+            <li>Standard courier from S${PAPER_COURIER_SGD}</li>
           </ul>
           <p class="co-hero__factsnote">Other delivery options are worked out in your order.</p>
           <p class="co-hero__intro"><span class="co-hero__introtext">Upload your image and we'll show you how large it prints sharply, or look around first with our sample.</span> <a class="co-hero__wa" href={business.whatsappLink} target="_blank" rel="noopener">Questions? WhatsApp us</a></p>

@@ -29,7 +29,8 @@ describe("paper order", () => {
     expect(pricePaperCart([l], "courier", "2day").ok).toBe(false);
   });
   it("couriers rolled sheets up to 110 cm on the short side", () => {
-    expect(paperDeliveryQuote([{ widthCm: 100, heightCm: 150, borderCm: 5 }]).courierSGD).toBe(20);
+    expect(paperDeliveryQuote([{ widthCm: 100, heightCm: 150, borderCm: 5 }]).courierSGD).toBe(15);
+    expect(paperDeliveryQuote([{ widthCm: 40, heightCm: 60, borderCm: 0 }]).scheduledSGD).toBe(30);
     expect(paperDeliveryQuote([{ widthCm: 102, heightCm: 150, borderCm: 5 }]).courierSGD).toBeNull();
   });
   it("rejects sheets wider than the roll, border included", () => {

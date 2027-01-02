@@ -14,9 +14,7 @@
 import { PAPER_PRICING, quotePaperPrint, type PaperFamily } from "../data/pricing/paper";
 import {
   COURIER_MAX_ROLL_CM,
-  DELIVERY_COURIER_SGD,
   DELIVERY_OVERSIZED_SGD,
-  DELIVERY_SCHEDULED_SGD,
   MAX_CART_ITEMS,
   MAX_QUANTITY,
   SCHEDULED_MAX_LONG_CM,
@@ -33,6 +31,10 @@ export const BORDER_PRESETS_CM = [0, 2, 3, 5] as const;
 export const BORDER_CUSTOM_MIN_CM = 1;
 export const BORDER_CUSTOM_MAX_CM = 15;
 export const MIN_IMAGE_CM = 10;
+
+/** Paper delivery prices (lighter than canvas): standard courier and scheduled delivery. Oversized uses the shared rate. */
+export const PAPER_COURIER_SGD = 15;
+export const PAPER_SCHEDULED_SGD = 30;
 
 /**
  * Standard finished sheet sizes (portrait, cm). In "standard" sizing the
@@ -146,7 +148,7 @@ export function imageLimitsCm(paper: Pick<PaperFamily, "maxPrintWidthCm" | "maxP
 
 /** Delivery for paper: always rolled in a tube, so the sheet's short side decides courier. */
 export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "bottomCm" | "sheet">[]): DeliveryQuote {
-  if (!cfgs.length) return { longCm: 0, shortCm: 0, courierSGD: DELIVERY_COURIER_SGD, scheduledSGD: DELIVERY_SCHEDULED_SGD, oversized: false };
+  if (!cfgs.length) return { longCm: 0, shortCm: 0, courierSGD: PAPER_COURIER_SGD, scheduledSGD: PAPER_SCHEDULED_SGD, oversized: false };
   const sheets = cfgs.map(sheetSizeCm);
   const longCm = Math.max(...sheets.map((s) => Math.max(s.widthCm, s.heightCm)));
   const shortCm = Math.max(...sheets.map((s) => Math.min(s.widthCm, s.heightCm)));
@@ -154,8 +156,8 @@ export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "hei
   return {
     longCm,
     shortCm,
-    courierSGD: shortCm <= COURIER_MAX_ROLL_CM ? DELIVERY_COURIER_SGD : null,
-    scheduledSGD: oversized ? DELIVERY_OVERSIZED_SGD : DELIVERY_SCHEDULED_SGD,
+    courierSGD: shortCm <= COURIER_MAX_ROLL_CM ? PAPER_COURIER_SGD : null,
+    scheduledSGD: oversized ? DELIVERY_OVERSIZED_SGD : PAPER_SCHEDULED_SGD,
     oversized,
   };
 }
