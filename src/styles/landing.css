@@ -52,9 +52,11 @@
 .lp-sticky[hidden] { display: none; }
 @media (min-width: 768px) { .lp-sticky { display: none !important; } }
 
-.lp-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; font-size: 14.5px; color: var(--color-subtle); }
-.lp-trust li { display: flex; align-items: center; gap: 8px; }
-.lp-trust svg { width: 17px; height: 17px; flex: none; color: var(--color-petrol); }
+.lp-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; font-size: 14.5px; line-height: 1.45; color: var(--color-subtle); }
+/* Icons sit on the first line of text, so a wrapped item still lines up. */
+.lp-trust li { display: flex; align-items: flex-start; gap: 9px; }
+.lp-trust svg { width: 17px; height: 17px; flex: none; margin-top: calc((1.45em - 17px) / 2); color: var(--color-petrol); }
+@media (max-width: 520px) { .lp-trust { grid-template-columns: 1fr; gap: 9px; } }
 
 .lp-finish { position: relative; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 16px; background: #fff; overflow: hidden; transition: border-color 150ms, box-shadow 150ms; }
 /* The whole card is clickable: the card's one link stretches over it. */
