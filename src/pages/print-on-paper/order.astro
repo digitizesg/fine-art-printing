@@ -361,6 +361,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
   .co-modes b { font-size: 15px; color: var(--color-ink); }
   .co-modes small { font-size: 12.5px; color: var(--color-muted); }
   .co-modes input:checked + span { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  @media (max-width: 480px) { .co-modes small { display: none; } .co-modes span { padding: 10px 8px; } }
   .co-modes input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 1px; }
   .co-sheets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
   @media (max-width: 560px) { .co-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

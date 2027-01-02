@@ -96,7 +96,8 @@ const sizeGroups = [
  * sheet outlined for comparison. u is one "unit" for strokes and text.
  */
 function sheet(w: number, h: number, rowMaxH: number) {
-  const H = rowMaxH * 1.14, W = H * 2.6, u = H / 100;
+  // 3:2 drawing: fills the phone layout's small image slot, and sits centred in the wider desktop one.
+  const H = rowMaxH * 1.14, W = H * 1.5, u = H / 100;
   const px = (W - w) / 2, py = (H - h) / 2;
   // A4 outline shares the sheet's bottom-left corner, so the two compare at a glance.
   return { W, H, u, px, py, pw: w, ph: h, a4x: px, a4y: py + h - 29.7, a4: !(Math.abs(w - 21) < 0.5 && Math.abs(h - 29.7) < 0.5) };
@@ -673,7 +674,7 @@ const description = `Order archival fine art and giclée prints online in Singap
       entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
       sticky.hidden = visible.size > 0 || window.scrollY < 300;
     });
-    document.querySelectorAll(".lp-btn--primary, footer").forEach((el) => io.observe(el));
+    document.querySelectorAll(".lp-btn--primary, [data-quote-online], footer").forEach((el) => io.observe(el));
   }
 
   // Which landing-page buttons lead to the order page (no personal data).
@@ -686,6 +687,8 @@ const description = `Order archival fine art and giclée prints online in Singap
 
 <style>
   .lp-size__name { color: var(--color-muted); font-weight: 500; }
+  /* Phones: a taller image slot, so the sheets read at a glance. */
+  @media (max-width: 639px) { .lp-size { grid-template-columns: 124px 1fr; } .lp-size .lp-size__scale { height: 96px; } }
   .lp-use { display: flex; flex-direction: column; align-items: flex-start; padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; color: var(--color-petrol); }
   .lp-use .lp-link { margin-top: auto; padding-top: 12px; }
   .lp-front--paper { background: #e9e5de; }
