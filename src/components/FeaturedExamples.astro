@@ -47,7 +47,8 @@ const {
 
 const examples = printedFirst
   ? (await listExamples())
-      .filter((e) => e.service === service)
+      // Paper printing: leave out medals, documents and other memorabilia framing.
+      .filter((e) => e.service === service && e.subject !== "memorabilia" && e.subject !== "document")
       .sort((a, b) => Number(!!b.paperId) - Number(!!a.paperId) || Number(b.featured) - Number(a.featured) || a.displayOrder - b.displayOrder)
       .slice(0, limit)
   : all
