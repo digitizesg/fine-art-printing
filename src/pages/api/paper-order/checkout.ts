@@ -63,6 +63,10 @@ interface CheckedItem {
   upload: { filePath: string; previewPath: string; fileName: string; pxW: number; pxH: number; bytes: number };
 }
 
+/** What happens to the print while a framing quote is open (agreed policy: hold, then decide). */
+const FRAMING_HOLD_TEXT =
+  "We'll hold your print until you've decided on the framing quote. If you go ahead, the delivery you've paid for goes towards delivering the framed piece. If you decide not to frame it, or we don't hear back, we'll send or hand over the print as ordered.";
+
 /**
  * The framing answers for the order's service line, seen in the admin and emails:
  * one line when every image matches, otherwise one per image; then the note.
@@ -266,7 +270,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
         line_items: stripeLineItems,
         shipping_address_collection: deliveryMethod === "local" ? { allowed_countries: ["SG"] } : undefined,
         // Shown on Stripe's payment page, above the Pay button.
-        custom_text: framingQuote ? { submit: { message: "Custom framing quote requested: not included in this payment. We'll send a framing quote separately." } } : undefined,
+        custom_text: framingQuote ? { submit: { message: "Custom framing quote requested: not included in this payment. We'll send a framing quote separately and hold your print until you've decided." } } : undefined,
         success_url: `${url.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${url.origin}/print-on-paper/order`,
         metadata: {
@@ -309,7 +313,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       : []),
     // An order-level request, covering every print in the order; staff see it in the order and the emails.
     ...(framingQuote
-      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `${framingDescription(framingByItem, framingNotes)}. Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}.`, quantity: 1, unitPriceSGD: 0 }]
+      ? [{ kind: "service", artworkTitle: "Custom framing quote requested", artworkArtist: null, description: `${framingDescription(framingByItem, framingNotes)}. Not included in this payment. We'll quote framing separately${items.length > 1 ? " for the prints in this order" : ""}. ${FRAMING_HOLD_TEXT}`, quantity: 1, unitPriceSGD: 0 }]
       : []),
   ];
 

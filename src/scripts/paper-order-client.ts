@@ -878,7 +878,7 @@ function renderOrder() {
       (!chosen
         ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>`
         : `<div><span>${delivery === "courier" ? "Courier delivery, rolled in a tube" : delivery === "scheduled" ? (dq.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery") : "Collect from our studio"}</span><b>${price.deliverySGD ? money(price.deliverySGD) : "Free"}</b></div>`);
-    if (chosen) sum.innerHTML += `<div class="co-summary__sub co-summary__eta"><span>Estimated: ${esc(etaText.charAt(0).toLowerCase() + etaText.slice(1))}</span></div>`;
+    if (chosen) sum.innerHTML += `<div class="co-summary__sub co-summary__eta"><span>Estimated: ${esc(etaText.charAt(0).toLowerCase() + etaText.slice(1))}${framing ? ". We'll hold it until you've decided on framing" : ""}</span></div>`;
     total.textContent = money(price.totalSGD);
   }
   const allUploaded = items.every((it) => it.uploadDone);
