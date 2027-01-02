@@ -66,7 +66,6 @@ function price(paper: (typeof papers)[number] | undefined, w: number, h: number)
 const money = (n: number | null) => (n == null ? "" : `S$${n.toLocaleString("en-SG")}`);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-const fromA4 = price(value, 21, 29.7);
 const fromA3 = price(value, 29.7, 42);
 
 /** Common sizes, portrait; each can be ordered either way round. */
@@ -81,7 +80,8 @@ const sizeGroups = [
     w: w as number,
     h: h as number,
     // "From": the lowest price for this size across the papers offered online.
-    from: papers.map((p) => price(p, w as number, h as number)).filter((n): n is number => n != null).reduce((a, b) => Math.min(a, b), Infinity),
+    // Never below the minimum order value, so no size appears cheaper than "prices start from S$30".
+    from: Math.max(minOrder, papers.map((p) => price(p, w as number, h as number)).filter((n): n is number => n != null).reduce((a, b) => Math.min(a, b), Infinity)),
     // A-sizes open standard paper sizing (the sheet is the size); others fit the image.
     href: name ? `${ORDER}?sheet=${name}` : `${ORDER}?size=${w}x${h}`,
   })),
@@ -186,7 +186,7 @@ const faqs = [
   },
   {
     q: "How much does fine art printing cost in Singapore?",
-    a: `With us, an A4 print starts from ${money(fromA4)} and an A3 from ${money(fromA3)}, on ${value?.name ?? "our value paper"}; the Hahnemühle papers cost more for their finer surfaces. The minimum order value is S$${minOrder}. The order page shows your exact price as you choose your size, paper and border, and collection from our studio is free.`,
+    a: `With us, prices start from S$${minOrder}, which covers an A4 print; an A3 starts from ${money(Math.max(minOrder, fromA3 ?? 0))} on ${value?.name ?? "our value paper"}, and the Hahnemühle papers cost more for their finer surfaces. The order page shows your exact price as you choose your size, paper and border, and collection from our studio is free.`,
   },
   {
     q: "What is archival fine art paper?",
@@ -241,7 +241,7 @@ const serviceSchema = {
   provider: { "@type": "LocalBusiness", name: "Fine Art Printing", url: "https://fineartprinting.com.sg" },
   areaServed: { "@type": "Country", name: "Singapore" },
   // The least a customer can pay: the minimum order value.
-  offers: { "@type": "Offer", priceCurrency: "SGD", price: minOrder, description: `Fine art prints from S$${minOrder} per order (minimum order value)` },
+  offers: { "@type": "Offer", priceCurrency: "SGD", price: minOrder, description: `Prices start from S$${minOrder}` },
 };
 const description = `Order archival fine art and giclée prints online in Singapore. ${cap(paperCount)} premium papers, custom sizes, professional file checks and optional custom framing.`;
 ---
@@ -264,8 +264,7 @@ const description = `Order archival fine art and giclée prints online in Singap
             {` ${paperCount}`} specialist papers, custom sizes and optional framing, printed in our Hahnemühle Gold-certified Singapore studio.
           </p>
           <p class="mt-5 text-[17px] text-ink">
-            Fine art prints from <b class="font-serif text-[24px] font-medium">S${minOrder}</b> per order
-            <span class="block text-[14.5px] text-muted">Minimum order value: S${minOrder}.{fromA4 ? ` Individual A4 prints from ${money(fromA4)}.` : ""}</span>
+            Prices start from <b class="font-serif text-[24px] font-medium">S${minOrder}</b>
           </p>
           <div class="mt-7 flex flex-wrap gap-3">
             <a href={ORDER} class="lp-btn lp-btn--primary" data-lp-cta="hero-order">Order Prints Online <span aria-hidden="true">→</span></a>
@@ -309,7 +308,7 @@ const description = `Order archival fine art and giclée prints online in Singap
         <p class="mt-4 text-[16.5px] leading-relaxed text-subtle">
           Common sizes, each available portrait or landscape, drawn to scale as the loose print you receive, with an A4
           sheet outlined for comparison. Prices are from,
-          per print with no border; the paper you choose sets the final price. Other sizes are available up to each paper's maximum width. Minimum order value: S${minOrder}.
+          per print with no border; the paper you choose sets the final price. Other sizes are available up to each paper's maximum width. Prices start from S${minOrder}.
         </p>
       </div>
       <div class="mt-10 grid gap-8">
