@@ -181,18 +181,22 @@ if (isCanvas) {
     if (li.substrate === "paper" && c.sizingMode === "standard" && c.sheetSizeCm) {
       // Standard sheet: the finished sheet is fixed; the whole image is centred inside it, uncropped.
       const m = c.marginsCm ?? { x: 0, y: 0 };
+      const top = m.top ?? m.y, bot = m.bottom ?? m.y;
       specs.push(["Sizing", `Standard sheet: ${c.sheetName} ${c.orientation}`]);
       specs.push(["Finished sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm (trim to this)`]);
       specs.push(["Image size", `${cm(w)} × ${cm(h)} cm, centred, not cropped`]);
-      specs.push(["Margins", `${cm(m.x)} cm left and right · ${cm(m.y)} cm top and bottom${Number(c.borderCm) ? ` (customer asked for at least ${cm(Number(c.borderCm))} cm)` : ""}`]);
+      specs.push(["Margins", `${cm(m.x)} cm left and right · ${top === bot ? `${cm(top)} cm top and bottom` : `${cm(top)} cm top · ${cm(bot)} cm bottom (deeper, for signing)`}${Number(c.borderCm) || c.bottomCm ? ` (customer asked for at least ${cm(Number(c.borderCm) || 0)} cm${c.bottomCm ? `, ${cm(Number(c.bottomCm))} cm at the bottom` : ""})` : ""}`]);
     } else {
       specs.push(["Image size", `${cm(w)} × ${cm(h)} cm`]);
     }
     if (li.substrate === "paper") {
       const b = Number(c.borderCm) || 0;
       if (c.sizingMode !== "standard") {
-        specs.push(["Border", b ? `${cm(b)} cm white, each side` : "None (trim to image)"]);
-        if (b && c.sheetSizeCm) specs.push(["Print sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm`]);
+        const bot = Number(c.bottomCm) || 0;
+        specs.push(["Border", bot > b
+          ? `${b ? `${cm(b)} cm white top and sides` : "None on top and sides"} · ${cm(bot)} cm at the bottom (for signing)`
+          : b ? `${cm(b)} cm white, each side` : "None (trim to image)"]);
+        if ((b || bot) && c.sheetSizeCm) specs.push(["Print sheet", `${cm(c.sheetSizeCm.widthCm)} × ${cm(c.sheetSizeCm.heightCm)} cm`]);
       }
       specs.push(["Paper", c.paperName ?? "—"]);
       if (c.ppi) specs.push(["Resolution", `${c.ppi} PPI · ${ppiBand(c.ppi).label}`]);

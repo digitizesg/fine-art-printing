@@ -88,16 +88,19 @@ async function checkItem(
   // Standard sizing: a fixed sheet; we fit the whole image inside it ourselves
   // (never trusting the browser's numbers), keeping the minimum margin.
   const borderCm = cleanBorderCm(raw.borderCm);
+  // Optional deeper bottom border (for signing); kept only when deeper than the border.
+  const bottomRaw = raw.bottomCm == null || raw.bottomCm === "" ? 0 : cleanBorderCm(raw.bottomCm);
+  const bottomCm = bottomRaw > borderCm ? bottomRaw : null;
   const quantity = Math.floor(num("quantity"));
   let cfg: PaperOrderConfig;
   if (raw.sizeMode === "standard") {
     if (!isSheetName(raw.sheetName)) return "Please pick the paper size again.";
     const sheet = standardSheet(raw.sheetName, raw.orientation === "landscape" ? "landscape" : "portrait");
-    const fit = fitImageCm(pxW, pxH, sheet, borderCm);
-    if (!fit) return `A ${borderCm} cm margin leaves no room on ${sheet.name}. Pick a smaller margin.`;
-    cfg = { ...fit, borderCm, quantity, sheet };
+    const fit = fitImageCm(pxW, pxH, sheet, borderCm, bottomCm);
+    if (!fit) return `${bottomCm ? "These margins leave" : `A ${borderCm} cm margin leaves`} no room on ${sheet.name}. Pick a smaller margin.`;
+    cfg = { ...fit, borderCm, bottomCm, quantity, sheet };
   } else {
-    cfg = { widthCm: Math.round(num("widthCm") * 10) / 10, heightCm: Math.round(num("heightCm") * 10) / 10, borderCm, quantity };
+    cfg = { widthCm: Math.round(num("widthCm") * 10) / 10, heightCm: Math.round(num("heightCm") * 10) / 10, borderCm, bottomCm, quantity };
   }
   if (!(cfg.quantity >= 1 && cfg.quantity <= MAX_QUANTITY)) return `Quantity 1 to ${MAX_QUANTITY}, please.`;
   if (!(cfg.widthCm >= 10 && cfg.heightCm >= 10)) return cfg.sheet ? "With this margin the image would be under 10 cm. Pick a smaller margin or a larger sheet." : "The smallest print is 10 cm on each side.";
@@ -318,6 +321,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
           orientation: it.cfg.sheet?.orientation ?? (it.cfg.widthCm >= it.cfg.heightCm ? "landscape" : "portrait"),
           imageSizeCm: { widthCm: it.cfg.widthCm, heightCm: it.cfg.heightCm },
           borderCm: it.cfg.borderCm,
+          bottomCm: it.cfg.bottomCm ?? null,
           sheetSizeCm: sheetSizeCm(it.cfg),
           marginsCm: marginsCm(it.cfg),
           crop: false,

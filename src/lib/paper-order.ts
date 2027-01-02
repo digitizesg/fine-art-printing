@@ -66,6 +66,11 @@ export interface PaperOrderConfig {
    * image. Standard sizing: the minimum margin, inside the fixed sheet.
    */
   borderCm: number;
+  /**
+   * Optional deeper bottom border (cm), e.g. room to sign or title the print.
+   * Used only when larger than borderCm; the other three sides keep borderCm.
+   */
+  bottomCm?: number | null;
   quantity: number;
   /** Standard sizing only: the finished sheet the image is fitted into. */
   sheet?: FixedSheet | null;
@@ -81,11 +86,19 @@ export function cleanBorderCm(v: unknown): number {
   return Math.min(BORDER_CUSTOM_MAX_CM, Math.max(BORDER_CUSTOM_MIN_CM, n));
 }
 
-/** The sheet we print and trim: a fixed standard sheet, or the image plus its border on every side. */
-export function sheetSizeCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">) {
+/** The bottom border in cm: the deeper bottom border if one is set and larger, otherwise the border. */
+export function bottomBorderCm(cfg: Pick<PaperOrderConfig, "borderCm" | "bottomCm">): number {
+  return Math.max(cleanBorderCm(cfg.borderCm), cfg.bottomCm ? cleanBorderCm(cfg.bottomCm) : 0);
+}
+
+/** True when the bottom border is deeper than the other sides. */
+export const hasDeeperBottom = (cfg: Pick<PaperOrderConfig, "borderCm" | "bottomCm">) => bottomBorderCm(cfg) > cleanBorderCm(cfg.borderCm);
+
+/** The sheet we print and trim: a fixed standard sheet, or the image plus its border (and any deeper bottom border). */
+export function sheetSizeCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "bottomCm" | "sheet">) {
   if (cfg.sheet) return { widthCm: cfg.sheet.widthCm, heightCm: cfg.sheet.heightCm };
   const b = cleanBorderCm(cfg.borderCm);
-  return { widthCm: round1(cfg.widthCm + 2 * b), heightCm: round1(cfg.heightCm + 2 * b) };
+  return { widthCm: round1(cfg.widthCm + 2 * b), heightCm: round1(cfg.heightCm + b + bottomBorderCm(cfg)) };
 }
 
 /** A standard sheet in the chosen orientation. */
@@ -100,30 +113,39 @@ export function standardSheet(name: SheetName, orientation: Orientation): FixedS
  * least the minimum margin on every side. Rounded down to 0.1 cm so it
  * always fits. Null when the margin leaves no room.
  */
-export function fitImageCm(pxW: number, pxH: number, sheet: Pick<FixedSheet, "widthCm" | "heightCm">, marginCm: number) {
+export function fitImageCm(pxW: number, pxH: number, sheet: Pick<FixedSheet, "widthCm" | "heightCm">, marginCm: number, bottomCm?: number | null) {
   const m = cleanBorderCm(marginCm);
   const availW = sheet.widthCm - 2 * m;
-  const availH = sheet.heightCm - 2 * m;
+  const availH = sheet.heightCm - m - bottomBorderCm({ borderCm: m, bottomCm });
   if (!(pxW > 0 && pxH > 0 && availW > 0 && availH > 0)) return null;
   const k = Math.min(availW / pxW, availH / pxH);
   const floor1 = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
   return { widthCm: floor1(pxW * k), heightCm: floor1(pxH * k) };
 }
 
-/** White margins round the image on the finished sheet: left/right and top/bottom, cm. */
-export function marginsCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">) {
+/**
+ * White margins round the image on the finished sheet, cm: left/right (x),
+ * top and bottom. Any slack on a standard sheet is shared equally, so a deeper
+ * bottom border stays deeper. y is the top margin (equal to bottom unless a
+ * deeper bottom border is set).
+ */
+export function marginsCm(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "bottomCm" | "sheet">) {
   const s = sheetSizeCm(cfg);
-  return { x: round1((s.widthCm - cfg.widthCm) / 2), y: round1((s.heightCm - cfg.heightCm) / 2) };
+  const extra = bottomBorderCm(cfg) - cleanBorderCm(cfg.borderCm);
+  const v = s.heightCm - cfg.heightCm;
+  const top = round1((v - extra) / 2);
+  return { x: round1((s.widthCm - cfg.widthCm) / 2), y: top, top, bottom: round1(v - top) };
 }
 
 /** Largest image (short and long side) that fits on this paper with this border. */
-export function imageLimitsCm(paper: Pick<PaperFamily, "maxPrintWidthCm" | "maxPrintLengthCm">, borderCm: number) {
-  const b = 2 * cleanBorderCm(borderCm);
+export function imageLimitsCm(paper: Pick<PaperFamily, "maxPrintWidthCm" | "maxPrintLengthCm">, borderCm: number, bottomCm?: number | null) {
+  // Either side may be the vertical one, so allow for the deeper bottom on both.
+  const b = cleanBorderCm(borderCm) + bottomBorderCm({ borderCm, bottomCm });
   return { short: paper.maxPrintWidthCm - b, long: paper.maxPrintLengthCm - b };
 }
 
 /** Delivery for paper: always rolled in a tube, so the sheet's short side decides courier. */
-export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">[]): DeliveryQuote {
+export function paperDeliveryQuote(cfgs: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "bottomCm" | "sheet">[]): DeliveryQuote {
   if (!cfgs.length) return { longCm: 0, shortCm: 0, courierSGD: DELIVERY_COURIER_SGD, scheduledSGD: DELIVERY_SCHEDULED_SGD, oversized: false };
   const sheets = cfgs.map(sheetSizeCm);
   const longCm = Math.max(...sheets.map((s) => Math.max(s.widthCm, s.heightCm)));
@@ -154,7 +176,7 @@ export function pricePaperLine(cfg: PaperOrderConfig, paper: PaperFamily): Paper
       ok: false,
       message: cfg.sheet
         ? `${paper.name} prints up to ${Math.round(paper.maxPrintWidthCm)} cm wide, too narrow for ${cfg.sheet.name}. Pick another paper or size.`
-        : cleanBorderCm(cfg.borderCm)
+        : bottomBorderCm(cfg)
         ? `${paper.name} prints up to ${Math.round(paper.maxPrintWidthCm)} cm wide, border included. Pick a smaller size or border.`
         : q.message,
     };
@@ -206,17 +228,26 @@ export function pricePaperCart(lines: PaperCartLine[], delivery: Delivery, speed
 }
 
 /**
- * Fit sizing: "No border" or "3 cm white border (46 × 36 cm sheet)".
+ * Fit sizing: "No border", "3 cm white border (46 × 36 cm sheet)" or
+ * "2 cm white border, 6 cm at the bottom (44 × 38 cm sheet)".
  * Standard sizing: "A3 portrait sheet (29.7 × 42 cm), min 2 cm margin".
  */
-export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "sheet">): string {
+export function borderText(cfg: Pick<PaperOrderConfig, "widthCm" | "heightCm" | "borderCm" | "bottomCm" | "sheet">): string {
   const b = cleanBorderCm(cfg.borderCm);
+  const bot = bottomBorderCm(cfg);
+  const deeper = bot > b;
   if (cfg.sheet) {
-    return `${cfg.sheet.name} ${cfg.sheet.orientation} sheet (${fmtCm(cfg.sheet.widthCm)} × ${fmtCm(cfg.sheet.heightCm)} cm), ${b ? `min ${fmtCm(b)} cm margin` : "no minimum margin"}`;
+    const margin = deeper
+      ? b ? `min ${fmtCm(b)} cm margin, ${fmtCm(bot)} cm at the bottom` : `min ${fmtCm(bot)} cm margin at the bottom only`
+      : b ? `min ${fmtCm(b)} cm margin` : "no minimum margin";
+    return `${cfg.sheet.name} ${cfg.sheet.orientation} sheet (${fmtCm(cfg.sheet.widthCm)} × ${fmtCm(cfg.sheet.heightCm)} cm), ${margin}`;
   }
-  if (!b) return "No border";
+  if (!bot) return "No border";
   const s = sheetSizeCm(cfg);
-  return `${fmtCm(b)} cm white border (${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm sheet)`;
+  const words = deeper
+    ? b ? `${fmtCm(b)} cm white border, ${fmtCm(bot)} cm at the bottom` : `${fmtCm(bot)} cm white border at the bottom only`
+    : `${fmtCm(b)} cm white border`;
+  return `${words} (${fmtCm(s.widthCm)} × ${fmtCm(s.heightCm)} cm sheet)`;
 }
 
 /** One-line description for Stripe, emails and the admin order page. */

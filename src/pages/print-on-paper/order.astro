@@ -239,6 +239,15 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
               <input type="number" name="bordercustom" inputmode="decimal" min={BORDER_CUSTOM_MIN_CM} max={BORDER_CUSTOM_MAX_CM} step="0.5" value="3" data-bordercustom />
               cm <small>({BORDER_CUSTOM_MIN_CM} to {BORDER_CUSTOM_MAX_CM} cm)</small>
             </label>
+            <label class="co-check co-bottom">
+              <input type="checkbox" data-bottom-on />
+              <span><b>Deeper bottom border</b><small>Extra white space below the image for a signature, title or edition number. The top and sides keep the border above.</small><em class="co-delta" data-delta="bottom:on"></em></span>
+            </label>
+            <label class="co-rollcustom" data-bottom-row hidden>
+              <span data-bottom-label>Bottom border</span>
+              <input type="number" name="bottomcustom" inputmode="decimal" min={BORDER_CUSTOM_MIN_CM} max={BORDER_CUSTOM_MAX_CM} step="0.5" value="6" data-bottom />
+              cm <small data-bottom-hint></small>
+            </label>
             <div class="co-row co-qty">
               <label class="co-field co-field--sm">Copies of this print<input type="number" min="1" max="10" value="1" data-qty /></label>
             </div>
@@ -378,6 +387,8 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
   .co-fit small { display: block; font-size: 13.5px; color: var(--color-muted); }
   .co-options--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 560px) { .co-options--2 { grid-template-columns: 1fr; } }
+  .co-bottom { margin-top: 12px; }
+  .co-bottom .co-delta { display: block; margin-top: 4px; }
   .co-notice--info { margin-top: 10px; background: #eef5f0; border-color: #cfe3d5; color: #24543a; }
   .co-summary__framing span { color: #2f6b45; font-weight: 600; }
 </style>

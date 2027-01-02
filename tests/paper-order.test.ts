@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quotePaperPrint } from "../src/data/pricing/paper";
-import { cleanBorderCm, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
+import { borderText, cleanBorderCm, describePaperOrder, fitImageCm, imageLimitsCm, marginsCm, paperDeliveryQuote, pricePaperCart, pricePaperLine, sheetSizeCm, standardSheet } from "../src/lib/paper-order";
 
 const paper = { id: "p", name: "Test Paper", sellPricePerSqm: 60, maxPrintWidthCm: 111, maxPrintLengthCm: 1000 };
 
@@ -92,5 +92,43 @@ describe("paper order", () => {
       const d = describePaperOrder({ widthCm: 38, heightCm: 25.3, borderCm: 2, quantity: 1, sheet: a3l }, "Photo Rag", 300);
       expect(d).toBe("A3 landscape sheet (42 × 29.7 cm), min 2 cm margin · image 38 × 25.3 cm, centred · Photo Rag · 300 PPI");
     });
+  });
+});
+
+describe("deeper bottom border", () => {
+  it("fit sizing: adds the deeper bottom to the sheet height only", () => {
+    const cfg = { widthCm: 40, heightCm: 30, borderCm: 2, bottomCm: 6, quantity: 1 };
+    expect(sheetSizeCm(cfg)).toEqual({ widthCm: 44, heightCm: 38 });
+    expect(marginsCm(cfg)).toMatchObject({ x: 2, top: 2, bottom: 6 });
+    expect(borderText(cfg)).toBe("2 cm white border, 6 cm at the bottom (44 × 38 cm sheet)");
+  });
+  it("is ignored when not deeper than the border", () => {
+    const cfg = { widthCm: 40, heightCm: 30, borderCm: 5, bottomCm: 3, quantity: 1 };
+    expect(sheetSizeCm(cfg)).toEqual({ widthCm: 50, heightCm: 40 });
+    expect(borderText(cfg)).toBe("5 cm white border (50 × 40 cm sheet)");
+  });
+  it("works with no side border", () => {
+    const cfg = { widthCm: 40, heightCm: 30, borderCm: 0, bottomCm: 5, quantity: 1 };
+    expect(sheetSizeCm(cfg)).toEqual({ widthCm: 40, heightCm: 35 });
+    expect(borderText(cfg)).toBe("5 cm white border at the bottom only (40 × 35 cm sheet)");
+  });
+  it("costs more than an even border, priced on the sheet", () => {
+    const even = pricePaperLine({ widthCm: 40, heightCm: 30, borderCm: 2, quantity: 1 }, paper);
+    const deep = pricePaperLine({ widthCm: 40, heightCm: 30, borderCm: 2, bottomCm: 8, quantity: 1 }, paper);
+    expect(even.ok && deep.ok && deep.unitSGD > even.unitSGD).toBe(true);
+  });
+  it("standard sizing: keeps the bottom margin deeper, same sheet and price", () => {
+    const sheet = standardSheet("A3", "portrait");
+    const fit = fitImageCm(3000, 2000, sheet, 2, 7)!;
+    const cfg = { ...fit, borderCm: 2, bottomCm: 7, quantity: 1, sheet };
+    const m = marginsCm(cfg);
+    expect(Math.abs(m.bottom - m.top - 5)).toBeLessThanOrEqual(0.11);
+    expect(m.top).toBeGreaterThanOrEqual(2);
+    expect(m.x).toBeGreaterThanOrEqual(2);
+    expect(fit.heightCm).toBeLessThanOrEqual(42 - 2 - 7);
+    const even = pricePaperLine({ ...fitImageCm(3000, 2000, sheet, 2)!, borderCm: 2, quantity: 1, sheet }, paper);
+    const deep = pricePaperLine(cfg, paper);
+    expect(even.ok && deep.ok && even.unitSGD === deep.unitSGD).toBe(true);
+    expect(borderText(cfg)).toBe("A3 portrait sheet (29.7 × 42 cm), min 2 cm margin, 7 cm at the bottom");
   });
 });
