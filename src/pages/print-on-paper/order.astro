@@ -420,5 +420,10 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
   .co-pills input:focus-visible + span { outline: 2px solid var(--color-petrol); outline-offset: 1px; }
   .co-bottom .co-delta { display: block; margin-top: 4px; }
   .co-notice--info { margin-top: 10px; background: #eef5f0; border-color: #cfe3d5; color: #24543a; }
-  .co-summary__framing span { color: #2f6b45; font-weight: 600; }
+  /* The framing request in the summary: its own small panel, so nothing squeezes into the price column. */
+  .co-summary__lines > div.co-summary__framing { display: block; padding: 6px 0; }
+  .co-framebox { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid #cfe3d5; border-radius: 10px; background: #f3f8f4; }
+  .co-framebox b { font-weight: 600; font-size: 15px; color: #2f6b45; }
+  .co-framebox span { font-size: 14px; color: var(--color-ink); }
+  .co-framebox small { font-size: 13px; color: var(--color-subtle); }
 </style>

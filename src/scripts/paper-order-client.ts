@@ -871,9 +871,11 @@ function renderOrder() {
       `<div><span>${speed === "standard" ? "Standard production, 3 to 5 working days" : SPEEDS[speed].label}</span><b>${price.expressSGD ? money(price.expressSGD) : "Included"}</b></div>` +
       (proofOn ? `<div><span>Digital proof before printing</span><b>Free</b></div>` : "") +
       (framing
-        ? `<div class="co-summary__framing"><span>✓ Custom framing quote requested</span><b>Not in this total</b></div>` +
-          lines.map((l, i) => `<div class="co-summary__sub"><span>${single ? "" : `Image ${i + 1}: `}${esc(framingSummary(l.fr))}</span></div>`).join("") +
-          `<div class="co-summary__sub"><span>Quoted separately, with no obligation to proceed.</span></div>`
+        ? `<div class="co-summary__framing"><div class="co-framebox">
+             <b>✓ Framing quote requested</b>
+             ${lines.map((l, i) => `<span>${single ? "" : `Image ${i + 1}: `}${esc(framingSummary(l.fr))}</span>`).join("")}
+             <small>Quoted separately and not in today's total. No obligation to proceed.</small>
+           </div></div>`
         : "") +
       (!chosen
         ? `<div class="co-summary__need"><span>Delivery: please choose an option</span><b>—</b></div>`
