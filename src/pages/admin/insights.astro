@@ -150,7 +150,7 @@ try {
   ordersOk = false
 }
 const prevOrders = prevOrderRows.length
-const KIND_NAME: Record<string, string> = { shop: 'Shop orders', custom_payment: 'Custom payments', valuation: 'Art valuations' }
+const KIND_NAME: Record<string, string> = { shop: 'Shop orders', custom_payment: 'Custom payments', valuation: 'Art valuations', canvas_print: 'Canvas orders', paper_print: 'Paper orders' }
 const kindName = (k: string | null) => KIND_NAME[k ?? ''] ?? 'Other orders'
 
 // ---- Naming ---------------------------------------------------------------
@@ -359,7 +359,12 @@ const visitorsDaily = data ? (hourly ? hourSeries(data.daily, (r) => r.visitors)
 // The previous period's visitors, laid over the bars as a dotted line.
 const prevVisitorsDaily = data ? (hourly ? hourSeries(data.prevDaily, (r) => r.visitors, dayStart - DAY) : series(data.prevDaily, (r) => r.visitors, now - days * DAY)) : []
 const contactsDaily = data ? (hourly ? hourSeries(data.actionDaily, n) : series(data.actionDaily, n)) : []
-const firstActive = day ? 0 : visitorsDaily.findIndex((p, i) => p.value > 0 || (contactsDaily[i]?.value ?? 0) > 0)
+// Paid orders from the database, so the chart matches the Orders paid tile even
+// when the browser never reported the order (blocked analytics, a customer who
+// closed the page before Stripe sent them back, or a staff browser).
+const orderRows = orders.map((o) => ({ timestamp: o.paid_at, day: o.paid_at, visitors: 0 } as Row))
+const ordersDaily = data && ordersOk ? (hourly ? hourSeries(orderRows, () => 1) : series(orderRows, () => 1)) : []
+const firstActive = day ? 0 : visitorsDaily.findIndex((p, i) => p.value > 0 || (contactsDaily[i]?.value ?? 0) > 0 || (ordersDaily[i]?.value ?? 0) > 0)
 const startAt = firstActive > 0 ? firstActive : 0
 const sgHour = (isoHour: string) => {
   const h = (new Date(isoHour).getUTCHours() + 8) % 24
@@ -367,8 +372,9 @@ const sgHour = (isoHour: string) => {
 }
 const pointLabel = (key: string) => (hourly ? sgHour(key) : dayLabel(key.slice(0, 10)))
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const trend = visitorsDaily.slice(startAt).map((p, i) => ({ day: p.day, visitors: p.value, contacts: contactsDaily[startAt + i]?.value ?? 0, prev: prevVisitorsDaily[startAt + i]?.value ?? 0, prevDay: prevVisitorsDaily[startAt + i]?.day ?? '' }))
+const trend = visitorsDaily.slice(startAt).map((p, i) => ({ day: p.day, visitors: p.value, contacts: contactsDaily[startAt + i]?.value ?? 0, orders: ordersDaily[startAt + i]?.value ?? 0, prev: prevVisitorsDaily[startAt + i]?.value ?? 0, prevDay: prevVisitorsDaily[startAt + i]?.day ?? '' }))
 const showPrev = trend.some((t) => t.prev > 0)
+const showOrders = trend.some((t) => t.orders > 0)
 const trimmed = startAt > 0
 // Drawn twice: a wide chart for desktop and a narrower, taller one for phones
 // (CSS shows one), so the labels stay a readable size on both.
@@ -384,7 +390,8 @@ const charts = [
   { cls: 'ix-chart--narrow', CW: 360, CH: 230, PAD_L: 32, ticks: hourly ? [0, 6, 12, 18, 23] : null },
 ].map((c) => {
   const step = (c.CW - c.PAD_L) / Math.max(1, trend.length)
-  const yOf = (v: number) => (c.CH - PAD_B) - (v / niceMax) * (c.CH - PAD_B - 8)
+  const TOP = showOrders ? 24 : 8
+  const yOf = (v: number) => (c.CH - PAD_B) - (v / niceMax) * (c.CH - PAD_B - TOP)
   const xTicks = c.ticks ?? (trend.length <= (c.CW > 400 ? 8 : 5) ? trend.map((_, i) => i) : [0, Math.floor((trend.length - 1) / 2), trend.length - 1])
   return {
     ...c, step, yOf, xTicks,
@@ -555,9 +562,9 @@ const actionChange = (cur: number, prev: number) => {
             ? (hourly ? 'Singapore time. Hover over an hour for its numbers.' : 'Hourly figures are not available for this day.')
             : `${trimmed ? `From ${dayLabel(trend[0].day)}, when counting started. ` : ''}Each day runs 8am to 8am Singapore time. Click a day to see it on its own.`}</p>
         </div>
-        <span class="ix-legend"><i class="dot dot--visitors"></i>Visitors <i class="dot dot--contacts"></i>Contacts{showPrev ? <><i class="dot dot--prev"></i>Visitors, {prevName.toLowerCase()}</> : null}</span>
+        <span class="ix-legend"><i class="dot dot--visitors"></i>Visitors <i class="dot dot--contacts"></i>Contacts{showOrders ? <><i class="dot dot--orders"></i>Orders paid</> : null}{showPrev ? <><i class="dot dot--prev"></i>Visitors, {prevName.toLowerCase()}</> : null}</span>
       </div>
-      {trend.every((t) => !t.visitors && !t.contacts) ? <p class="ix-empty">Nothing counted yet in this period.</p> : (
+      {trend.every((t) => !t.visitors && !t.contacts && !t.orders) ? <p class="ix-empty">Nothing counted yet in this period.</p> : (
         <>{charts.map(({ cls, CW, CH, PAD_L, yOf, step, barW, cx: colX, prevLine, xTicks }) => (
         <svg class={`ix-chart ${cls}`} viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={`Visitors and contacts per day, last ${days} days`}>
           {gridLines.map((g) => (
@@ -573,7 +580,13 @@ const actionChange = (cur: number, prev: number) => {
                 <rect x={cx - step / 2} y="0" width={step} height={CH - PAD_B} class="hit" />
                 {t.visitors > 0 ? <rect x={cx - barW / 2} y={yOf(t.visitors)} width={barW} height={(CH - PAD_B) - yOf(t.visitors)} rx={Math.min(5, barW / 3)} class="bar-v" /> : null}
                 {t.contacts > 0 ? <rect x={cx - barW / 2} y={yOf(t.contacts)} width={barW} height={(CH - PAD_B) - yOf(t.contacts)} rx={t.contacts >= t.visitors ? Math.min(5, barW / 3) : 0} class="bar-c" /> : null}
-                <title>{`${pointLabel(t.day)}: ${fmt(t.visitors)} visitors, ${fmt(t.contacts)} contacts${showPrev ? ` (${hourly ? 'same hour the day before' : dayLabel(t.prevDay.slice(0, 10))}: ${fmt(t.prev)} visitors)` : ''}${day ? '' : '. Click to see this day'}`}</title>
+                {t.orders > 0 ? (
+                  <g class="ord">
+                    <circle cx={cx} cy={yOf(Math.max(t.visitors, t.contacts)) - 11} r="8" />
+                    <text x={cx} y={yOf(Math.max(t.visitors, t.contacts)) - 7.5} text-anchor="middle">{t.orders}</text>
+                  </g>
+                ) : null}
+                <title>{`${pointLabel(t.day)}: ${fmt(t.visitors)} visitors, ${fmt(t.contacts)} contacts${t.orders ? `, ${fmt(t.orders)} order${t.orders === 1 ? '' : 's'} paid` : ''}${showPrev ? ` (${hourly ? 'same hour the day before' : dayLabel(t.prevDay.slice(0, 10))}: ${fmt(t.prev)} visitors)` : ''}${day ? '' : '. Click to see this day'}`}</title>
               </>
             )
             return day ? <g class="col">{bars}</g> : <a href={dayHref(t.day.slice(0, 10))} class="col col--link">{bars}</a>
@@ -877,6 +890,9 @@ const actionChange = (cur: number, prev: number) => {
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
   .dot--visitors { background: var(--accent); }
   .dot--contacts { background: #C9A24A; }
+  .dot--orders { background: #2F7A55; border-radius: 50%; }
+  .ix-chart .ord circle { fill: #2F7A55; stroke: #fff; stroke-width: 2; }
+  .ix-chart .ord text { font: 600 10px var(--sans); fill: #fff; }
   .ix-chart { display: block; width: 100%; height: auto; }
   .ix-chart--narrow { display: none; }
   @media (max-width: 600px) { .ix-chart--wide { display: none; } .ix-chart--narrow { display: block; } }
