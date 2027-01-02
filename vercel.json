@@ -6,6 +6,7 @@
     { "source": "/print-on-canvas",                         "destination": "/canvas-printing",         "permanent": true },
     { "source": "/canvas-printing/new",                     "destination": "/canvas-printing",         "statusCode": 301 },
     { "source": "/print-on-paper/new",                      "destination": "/print-on-paper",          "statusCode": 301 },
+    { "source": "/shop/the-mount-riboudet-in-rouen-at-spring", "destination": "/shop/riboudet-mountain-at-spring", "statusCode": 301 },
     { "source": "/canvas-stretching-framing",               "destination": "/canvas-stretching",       "permanent": true },
     { "source": "/about-us",                                "destination": "/about",                   "permanent": true },
     { "source": "/contact-us",                              "destination": "/contact",                 "permanent": true },

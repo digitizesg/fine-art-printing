@@ -30,8 +30,8 @@ const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 const SEED = [
   {
     slug: "hahnemuhle-photo-rag",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Photo Rag",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Photo Rag",
     shortName: "Photo Rag",
     gsm: 308,
     finish: "matt",
@@ -42,7 +42,7 @@ const SEED = [
     description:
       "The benchmark archival cotton paper. Muted blacks with even colour reproduction and excellent shadow detail. Suits both colour and monochrome work.",
     longDescription:
-      "The super matt finish of Hahnemühle Photo Rag makes it one of our most popular papers among artists, illustrators, and photographers alike. The paper gives muted blacks with even colour reproduction and excellent detail. The surface has minimal texture with a chalky, smooth cotton feel that creates clean colour gradients. It has a delicate surface, so we recommend extra care when handling. Photo Rag suits mounting, but its cotton texture means edges can fray if not handled carefully.",
+      "The super matt finish of Hahnemuhle Photo Rag makes it one of our most popular papers among artists, illustrators, and photographers alike. The paper gives muted blacks with even colour reproduction and excellent detail. The surface has minimal texture with a chalky, smooth cotton feel that creates clean colour gradients. It has a delicate surface, so we recommend extra care when handling. Photo Rag suits mounting, but its cotton texture means edges can fray if not handled carefully.",
     featured: true,
     bestFor: ["bw-photo", "original-art", "illustration", "colour-photo"],
     sellPricePerSqm: 136.46,
@@ -57,8 +57,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-photo-rag-matt-baryta",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Photo Rag Matt Baryta",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Photo Rag Matt Baryta",
     shortName: "Photo Rag Matt Baryta",
     gsm: 308,
     finish: "matt",
@@ -85,8 +85,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-bamboo",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Bamboo",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Bamboo",
     shortName: "Bamboo",
     gsm: 290,
     finish: "matt",
@@ -107,8 +107,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-bamboo-gloss",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Bamboo Gloss Baryta",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Bamboo Gloss Baryta",
     shortName: "Bamboo Gloss Baryta",
     gsm: 305,
     finish: "gloss",
@@ -135,8 +135,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-hemp",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Hemp",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Hemp",
     shortName: "Hemp",
     gsm: 290,
     finish: "matt",
@@ -147,7 +147,7 @@ const SEED = [
     description:
       "Lightly textured hemp-fibre paper with a silky feel. Brilliant colour reproduction and deep blacks. Acid- and lignin-free for longevity.",
     longDescription:
-      "Hahnemühle Hemp is made from 60% hemp fibre and 40% cotton, making it a more environmentally friendly choice. It has a natural-white tone and a lightly textured surface that gives the paper a pleasant, silky feel. Colours and details are brilliantly reproduced, and the depth of the black truly stands out. Free of acid and lignin, the paper can last 100+ years in fair environmental conditions.",
+      "Hahnemuhle Hemp is made from 60% hemp fibre and 40% cotton, making it a more environmentally friendly choice. It has a natural-white tone and a lightly textured surface that gives the paper a pleasant, silky feel. Colours and details are brilliantly reproduced, and the depth of the black truly stands out. Free of acid and lignin, the paper can last 100+ years in fair environmental conditions.",
     featured: true,
     bestFor: ["original-art", "colour-photo", "bw-photo"],
     sellPricePerSqm: 92.46,
@@ -163,8 +163,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-fineart-pearl",
-    brand: "Hahnemühle",
-    name: "Hahnemühle FineArt Pearl",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle FineArt Pearl",
     shortName: "FineArt Pearl",
     gsm: 285,
     finish: "pearl",
@@ -175,7 +175,7 @@ const SEED = [
     description:
       "Smooth pearl/satin surface with subtle texture. Excellent for natural black-and-white work and vibrant colour reproduction.",
     longDescription:
-      "FineArt Pearl has a smooth orange-peel texture and a bright neutral-white base. It creates natural black-and-white images and offers vibrant colour reproduction with great detail. The paper is resin-coated with a fibrous feel; the satin finish of the resin coating gives images depth which, combined with texture and vibrant colour, can give prints the feel of an oil painting. One of the most suitable Giclée art papers for mounting.",
+      "FineArt Pearl has a smooth orange-peel texture and a bright neutral-white base. It creates natural black-and-white images and offers vibrant colour reproduction with great detail. The paper is resin-coated with a fibrous feel; the satin finish of the resin coating gives images depth which, combined with texture and vibrant colour, can give prints the feel of an oil painting. One of the most suitable Giclee art papers for mounting.",
     featured: true,
     bestFor: ["colour-photo", "bw-photo", "original-art", "illustration"],
     sellPricePerSqm: 141.60,
@@ -190,8 +190,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-metallic-rag",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Photo Rag Metallic",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Photo Rag Metallic",
     shortName: "Photo Rag Metallic",
     gsm: 340,
     finish: "metallic",
@@ -218,8 +218,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-german-etching",
-    brand: "Hahnemühle",
-    name: "Hahnemühle German Etching",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle German Etching",
     shortName: "German Etching",
     gsm: 310,
     finish: "matt",
@@ -230,7 +230,7 @@ const SEED = [
     description:
       "Heavyweight paper with a strong mottled etching texture. Renders strong colours and deep blacks with a hand-made feel.",
     longDescription:
-      "A heavyweight paper with a slightly warm base tone and a strong, mottled texture. The texture lets the paper hold more ink and capture light, producing prints with strong colours and deep blacks that feel rich and high in contrast. Among our heaviest Giclée art papers, German Etching gives artwork a hand-crafted feel and resists fraying at the edges better than smoother fine-art cotton papers.",
+      "A heavyweight paper with a slightly warm base tone and a strong, mottled texture. The texture lets the paper hold more ink and capture light, producing prints with strong colours and deep blacks that feel rich and high in contrast. Among our heaviest Giclee art papers, German Etching gives artwork a hand-crafted feel and resists fraying at the edges better than smoother fine-art cotton papers.",
     featured: true,
     bestFor: ["original-art", "illustration"],
     sellPricePerSqm: 123.93,
@@ -245,8 +245,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-photo-silk-baryta",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Photo Silk Baryta X",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Photo Silk Baryta X",
     shortName: "Photo Silk Baryta X",
     gsm: 310,
     finish: "silk-gloss",
@@ -257,7 +257,7 @@ const SEED = [
     description:
       "Silky-gloss baryta paper, well-suited to photo and poster work where the print needs subtle reflectance and depth.",
     longDescription:
-      "Part of the Hahnemühle Photo range, designed to produce strong-quality prints at a more attainable price point than the FineArt media. A 310gsm alpha-cellulose paper, perfectly suited to photo and poster prints where the intended output is a smooth, silky gloss finish.",
+      "Part of the Hahnemuhle Photo range, designed to produce strong-quality prints at a more attainable price point than the FineArt media. A 310gsm alpha-cellulose paper, perfectly suited to photo and poster prints where the intended output is a smooth, silky gloss finish.",
     featured: true,
     bestFor: ["colour-photo", "illustration"],
     sellPricePerSqm: 68.28,
@@ -282,9 +282,9 @@ const SEED = [
     durability: "delicate",
     blurb: "100% cotton archival matt, value alternative to Photo Rag.",
     description:
-      "100% cotton rag paper at a more accessible price point. High archival quality, similar matt character to Hahnemühle Photo Rag.",
+      "100% cotton rag paper at a more accessible price point. High archival quality, similar matt character to Hahnemuhle Photo Rag.",
     longDescription:
-      "Our only non-Hahnemühle paper, similar in character to Photo Rag. A matte-coated paper made from 100% cotton rags with a natural-white tone, delivering strong-quality prints at a slightly lower price point. Don't let the price fool you, it's still a high-quality archival-grade paper, and it's popular with our customers who want Photo Rag character without the Photo Rag premium.",
+      "Our only non-Hahnemuhle paper, similar in character to Photo Rag. A matte-coated paper made from 100% cotton rags with a natural-white tone, delivering strong-quality prints at a slightly lower price point. Don't let the price fool you, it's still a high-quality archival-grade paper, and it's popular with our customers who want Photo Rag character without the Photo Rag premium.",
     featured: true,
     bestFor: ["colour-photo", "bw-photo", "original-art", "illustration"],
     sellPricePerSqm: 68.42,

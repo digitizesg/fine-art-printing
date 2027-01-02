@@ -19,7 +19,7 @@ export const CAREER_ROLES: CareerRole[] = [
     value: "Print Specialist",
     title: "Print Specialist",
     blurb:
-      "Running our fine art printers day to day: colour management, media handling, and quality control on every giclée print that leaves the studio.",
+      "Running our fine art printers day to day: colour management, media handling, and quality control on every giclee print that leaves the studio.",
   },
   {
     value: "Workshop Assistant",

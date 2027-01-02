@@ -11,7 +11,7 @@ const catalog: ShopCatalog = {
   papers: [
     {
       id: "hahnemuhle-photo-rag",
-      name: "Hahnemühle Photo Rag",
+      name: "Hahnemuhle Photo Rag",
       sellPricePerSqm: 136.46,
       maxPrintWidthCm: 111.76,
       maxPrintLengthCm: 1200,

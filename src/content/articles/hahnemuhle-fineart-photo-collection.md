@@ -1,23 +1,23 @@
 ---
-title: "Hahnemühle Digital FineArt vs Hahnemühle Photo Collection"
+title: "Hahnemuhle Digital FineArt vs Hahnemuhle Photo Collection"
 date: 2024-03-26
 slug: hahnemuhle-fineart-photo-collection
 excerpt: "Comparing two paper and canvas collections from the premium German supplier."
 hero: /photos/fineart-pearl-1.jpg
 ---
-Hahnemühle has a range of different media and historically we only stocked papers and canvases that fell into their **Digital FineArt Collection**. In this article we are going to provide a relatively high level summary of the differences between this FineArt Collection and the Photo Collection.
+Hahnemuhle has a range of different media and historically we only stocked papers and canvases that fell into their **Digital FineArt Collection**. In this article we are going to provide a relatively high level summary of the differences between this FineArt Collection and the Photo Collection.
 
-## Hahnemühle Digital FineArt Collection
+## Hahnemuhle Digital FineArt Collection
 
-The **Hahnemühle Digital FineArt Collection** is a high-end range of unique, high-quality papers and canvases. The collection comprises more than 25 unique options with special surface textures and an extensive range of premium inkjet coatings. These papers and canvases guarantee exceptional print results with bright colours, deep blacks, and outstanding reproduction of details.
+The **Hahnemuhle Digital FineArt Collection** is a high-end range of unique, high-quality papers and canvases. The collection comprises more than 25 unique options with special surface textures and an extensive range of premium inkjet coatings. These papers and canvases guarantee exceptional print results with bright colours, deep blacks, and outstanding reproduction of details.
 
 When combined with Canon inks and fair environmental conditions prints on this range of media can last more than 100 years.
 
 In simple terms if you want the best, then you choose a paper or canvas from this collection.
 
-## Hahnemühle Photo Collection
+## Hahnemuhle Photo Collection
 
-The **Hahnemühle Photo Collection** is a good alternative to the Digital FineArt Collection if you are looking for a more affordable option without sacrificing to much on the overall quality. They are non-textured cellulose papers with a smaller range of options. They have been created primarily for photographic applications such as photo prints and posters.
+The **Hahnemuhle Photo Collection** is a good alternative to the Digital FineArt Collection if you are looking for a more affordable option without sacrificing to much on the overall quality. They are non-textured cellulose papers with a smaller range of options. They have been created primarily for photographic applications such as photo prints and posters.
 
 These papers are designed to last for 30+ years.
 

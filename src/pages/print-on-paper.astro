@@ -44,7 +44,7 @@ const family = (p: (typeof papers)[number]) => ({
   maxPrintLengthCm: p.maxPrintLengthCm,
 });
 const value = [...papers].sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
-/** The second price on each size: Photo Rag, the best-known Hahnemühle paper (else the first Hahnemühle). */
+/** The second price on each size: Photo Rag, the best-known Hahnemuhle paper (else the first Hahnemuhle). */
 const hahnemuhle =
   papers.find((p) => /^photo rag$/i.test(p.shortName.trim()) || /hahnem(ü|u)hle photo rag$/i.test(p.name.trim())) ??
   [...papers].filter((p) => /hahnem/i.test(p.brand)).sort((a, b) => a.sellPricePerSqm - b.sellPricePerSqm)[0];
@@ -109,7 +109,7 @@ const uploadSizes = [
   const ppi = Math.round(6000 / ((h as number) / 2.54));
   return { w, h, rec, ppi, level: ppi >= 300 ? "great" : ppi >= GOOD_PPI ? "good" : "borderline" };
 });
-/** Step 2 picture: 35 × 50 cm with a 3 cm border, on the first Hahnemühle paper. */
+/** Step 2 picture: 35 × 50 cm with a 3 cm border, on the first Hahnemuhle paper. */
 const stepPaper = hahnemuhle ?? value;
 const stepQuote = stepPaper ? pricePaperLine({ widthCm: 35, heightCm: 50, borderCm: 3, quantity: 1 }, family(stepPaper)) : null;
 const stepPrice = stepQuote?.ok ? stepQuote.unitSGD : null;
@@ -155,15 +155,15 @@ const useCases = [
 
 const whyChooseUs = [
   {
-    title: "Hahnemühle Gold-certified",
-    body: "The first and only print studio in Singapore with Gold-certified accreditation from Hahnemühle, recognising consistently excellent printing.",
+    title: "Hahnemuhle Gold-certified",
+    body: "The first and only print studio in Singapore with Gold-certified accreditation from Hahnemuhle, recognising consistently excellent printing.",
   },
   {
     title: "The highest-quality papers",
-    body: "Most of our papers come from Hahnemühle in Germany, the global market leader in archival fine art paper.",
+    body: "Most of our papers come from Hahnemuhle in Germany, the global market leader in archival fine art paper.",
   },
   {
-    title: "12-colour giclée printing",
+    title: "12-colour giclee printing",
     body: "Printed on a 12-colour Canon Pro-566 with original Canon inks, for smooth tones and deep, accurate colour.",
   },
   {
@@ -181,16 +181,16 @@ const framingReasons = [
 
 const faqs = [
   {
-    q: "What is giclée printing?",
-    a: `Giclée (pronounced "gee-clay") is high-quality inkjet printing with archival pigment inks on fine art paper or canvas. We print on a 12-colour Canon Pro-566 with original Canon inks: more colours than standard four-colour printing give smoother gradients, a wider colour range and fine detail. Read more in [what is giclée printing?](/articles/what-giclee-printing)`,
+    q: "What is giclee printing?",
+    a: `Giclee (pronounced "gee-clay") is high-quality inkjet printing with archival pigment inks on fine art paper or canvas. We print on a 12-colour Canon Pro-566 with original Canon inks: more colours than standard four-colour printing give smoother gradients, a wider colour range and fine detail. Read more in [what is giclee printing?](/articles/what-giclee-printing)`,
   },
   {
     q: "How much does fine art printing cost in Singapore?",
-    a: `With us, prices start from S$${minOrder}, which covers an A4 print; an A3 starts from ${money(Math.max(minOrder, fromA3 ?? 0))} on ${value?.name ?? "our value paper"}, and the Hahnemühle papers cost more for their finer surfaces. The order page shows your exact price as you choose your size, paper and border, and collection from our studio is free.`,
+    a: `With us, prices start from S$${minOrder}, which covers an A4 print; an A3 starts from ${money(Math.max(minOrder, fromA3 ?? 0))} on ${value?.name ?? "our value paper"}, and the Hahnemuhle papers cost more for their finer surfaces. The order page shows your exact price as you choose your size, paper and border, and collection from our studio is free.`,
   },
   {
     q: "What is archival fine art paper?",
-    a: `Paper made for long-term display: acid-free cotton rag or refined alpha-cellulose, with no lignin, so it resists yellowing and deterioration far better than ordinary photo paper. Most of ours come from Hahnemühle in Germany. See [what is archival paper?](/articles/what-archival-painting)`,
+    a: `Paper made for long-term display: acid-free cotton rag or refined alpha-cellulose, with no lignin, so it resists yellowing and deterioration far better than ordinary photo paper. Most of ours come from Hahnemuhle in Germany. See [what is archival paper?](/articles/what-archival-painting)`,
   },
   {
     q: "What is the difference between matt and baryta paper?",
@@ -237,16 +237,16 @@ const faqs = [
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
-  serviceType: "Fine art and giclée printing",
+  serviceType: "Fine art and giclee printing",
   provider: { "@type": "LocalBusiness", name: "Fine Art Printing", url: "https://fineartprinting.com.sg" },
   areaServed: { "@type": "Country", name: "Singapore" },
   // The least a customer can pay: the minimum order value.
   offers: { "@type": "Offer", priceCurrency: "SGD", price: minOrder, description: `Prices start from S$${minOrder}` },
 };
-const description = `Order archival fine art and giclée prints online in Singapore. ${cap(paperCount)} premium papers, custom sizes, professional file checks and optional custom framing.`;
+const description = `Order archival fine art and giclee prints online in Singapore. ${cap(paperCount)} premium papers, custom sizes, professional file checks and optional custom framing.`;
 ---
 <BaseLayout
-  title="Fine Art & Giclée Printing Singapore | Order Online"
+  title="Fine Art & Giclee Printing Singapore | Order Online"
   description={description}
   jsonLd={[serviceSchema, faqPageSchema(faqs.map((f) => ({ ...f, a: f.a.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") })))]}
 >
@@ -257,11 +257,11 @@ const description = `Order archival fine art and giclée prints online in Singap
         <div class="md:col-span-6">
           <Eyebrow>Print on paper</Eyebrow>
           <h1 class="mt-4 font-serif text-[clamp(2.3rem,5vw,3.3rem)] font-medium leading-[1.06] text-ink text-balance">
-            Fine Art &amp; Giclée Printing in Singapore
+            Fine Art &amp; Giclee Printing in Singapore
           </h1>
           <p class="mt-5 max-w-[560px] text-[18.5px] leading-relaxed text-muted">
             Transform your photographs and artwork into beautifully printed archival fine art prints. Choose from
-            {` ${paperCount}`} specialist papers, custom sizes and optional framing, printed in our Hahnemühle Gold-certified Singapore studio.
+            {` ${paperCount}`} specialist papers, custom sizes and optional framing, printed in our Hahnemuhle Gold-certified Singapore studio.
           </p>
           <p class="mt-5 text-[17px] text-ink">
             Prices start from <b class="font-serif text-[24px] font-medium">S${minOrder}</b>
@@ -274,7 +274,7 @@ const description = `Order archival fine art and giclée prints online in Singap
             No image to hand? <a class="lp-link lp-link--inline" href={`${ORDER}?sample=1`} data-lp-cta="hero-sample">Try the order page with our sample</a>
           </p>
           <ul class="lp-trust mt-7">
-            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zm0 2.6l1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z" fill="currentColor"/><path d="M6.6 12.9L5.2 18.5 10 16.3l4.8 2.2-1.4-5.6A6.9 6.9 0 0110 13.9a6.9 6.9 0 01-3.4-1z" fill="currentColor"/></svg>Hahnemühle Gold-certified studio</li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zm0 2.6l1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z" fill="currentColor"/><path d="M6.6 12.9L5.2 18.5 10 16.3l4.8 2.2-1.4-5.6A6.9 6.9 0 0110 13.9a6.9 6.9 0 01-3.4-1z" fill="currentColor"/></svg>Hahnemuhle Gold-certified studio</li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" fill="#E7B341"/></svg>Rated {rating.toFixed(1)} from {userRatingsTotal} Google reviews</li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm.8 4v4.2l3 1.8-.8 1.3-3.8-2.3V6z" fill="currentColor"/></svg>Ready in 3–5 working days</li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4C5 4 2 10 2 10s3 6 8 6 8-6 8-6-3-6-8-6zm0 9.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z" fill="currentColor"/></svg>Every image checked by a person</li>
@@ -285,7 +285,7 @@ const description = `Order archival fine art and giclée prints online in Singap
         <div class="md:col-span-6">
           <Image
             src={heroPhoto}
-            alt="An archival print on Hahnemühle paper"
+            alt="An archival print on Hahnemuhle paper"
             class="aspect-[4/5] w-full rounded-card object-cover md:aspect-square"
             width={1080}
             widths={[480, 640, 828, 1080]}
@@ -478,7 +478,7 @@ const description = `Order archival fine art and giclée prints online in Singap
       <div class="mt-14">
         <h3 class="font-serif text-[20px] font-medium text-ink">Paper comparison</h3>
         <div class="mt-5 overflow-x-auto">
-          <table class="w-full min-w-[720px] border-collapse text-[15px]">
+          <table class="lp-compare w-full sm:min-w-[720px] border-collapse text-[15px]">
             <thead>
               <tr class="border-b border-ink/20 text-left font-semibold text-ink">
                 <th class="py-3 pr-4">Paper</th>
@@ -493,11 +493,11 @@ const description = `Order archival fine art and giclée prints online in Singap
               {papers.map((p) => (
                 <tr class="border-b border-border-soft align-top">
                   <td class="py-3.5 pr-4"><span class="text-muted">{p.brand}</span> <span class="font-medium text-ink">{p.shortName}</span></td>
-                  <td class="py-3.5 px-3 tabular-nums">{p.gsm}gsm</td>
-                  <td class="py-3.5 px-3 capitalize">{p.finish.replace("-", " ")}</td>
-                  <td class="py-3.5 px-3">{p.texture}</td>
-                  <td class="py-3.5 px-3">{p.tone}</td>
-                  <td class="py-3.5 pl-3 tabular-nums">{p.maxPrintWidthCm.toFixed(0)} cm</td>
+                  <td data-label="Weight" class="py-3.5 px-3 tabular-nums">{p.gsm}gsm</td>
+                  <td data-label="Finish" class="py-3.5 px-3 capitalize">{p.finish.replace("-", " ")}</td>
+                  <td data-label="Texture" class="py-3.5 px-3">{p.texture}</td>
+                  <td data-label="Tone" class="py-3.5 px-3">{p.tone}</td>
+                  <td data-label="Max width" class="py-3.5 pl-3 tabular-nums">{p.maxPrintWidthCm.toFixed(0)} cm</td>
                 </tr>
               ))}
             </tbody>
@@ -637,7 +637,7 @@ const description = `Order archival fine art and giclée prints online in Singap
   <section class="border-t border-border-soft bg-[#FAF7F1]">
     <div class="mx-auto max-w-[1180px] px-6 py-16 md:py-20">
       <div class="lp-final">
-        <Image src={heroPhoto} alt="An archival print on Hahnemühle paper" class="lp-final__img" width={600} widths={[320, 600]} sizes="(min-width: 768px) 280px, 60vw" quality={70} loading="lazy" />
+        <Image src={heroPhoto} alt="An archival print on Hahnemuhle paper" class="lp-final__img" width={600} widths={[320, 600]} sizes="(min-width: 768px) 280px, 60vw" quality={70} loading="lazy" />
         <div>
           <DisplayHeading level={2}>Ready to see your image in print?</DisplayHeading>
           <p class="mt-4 max-w-[520px] text-[16.5px] leading-relaxed text-subtle">

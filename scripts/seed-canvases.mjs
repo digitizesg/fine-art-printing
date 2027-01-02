@@ -31,8 +31,8 @@ const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 const SEED = [
   {
     slug: "hahnemuhle-daguerre-canvas",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Daguerre Canvas",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Daguerre Canvas",
     shortName: "Daguerre Canvas",
     gsm: 400,
     finish: "matt",
@@ -56,8 +56,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-artist-canvas",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Artist Canvas",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Artist Canvas",
     shortName: "Artist Canvas",
     gsm: 340,
     finish: "matt",
@@ -81,8 +81,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-metallic-canvas",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Metallic Canvas",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Metallic Canvas",
     shortName: "Metallic Canvas",
     gsm: 350,
     finish: "high-gloss",
@@ -110,8 +110,8 @@ const SEED = [
   },
   {
     slug: "hahnemuhle-photo-canvas",
-    brand: "Hahnemühle",
-    name: "Hahnemühle Photo Canvas",
+    brand: "Hahnemuhle",
+    name: "Hahnemuhle Photo Canvas",
     shortName: "Photo Canvas",
     gsm: 320,
     finish: "matt",
@@ -121,7 +121,7 @@ const SEED = [
     description:
       "Polyester-cotton blend with a bright-white tone and a finer surface than Artist Canvas. A good middle ground for canvas character without heavy texture.",
     longDescription:
-      "A 320gsm canvas made from a polyester-cotton blend, with a bright-white tone and a matt coating optimised for photographic prints. Hahnemühle positions Photo Canvas a step below the Artist, Daguerre, and Metallic range, but we've found it produces excellent results at a more affordable price point. A frequent choice for portraits, product work, and editorial photography on canvas.",
+      "A 320gsm canvas made from a polyester-cotton blend, with a bright-white tone and a matt coating optimised for photographic prints. Hahnemuhle positions Photo Canvas a step below the Artist, Daguerre, and Metallic range, but we've found it produces excellent results at a more affordable price point. A frequent choice for portraits, product work, and editorial photography on canvas.",
     featured: true,
     sellPricePerSqm: 74.09,
     maxPrintWidthCm: 152.4,
@@ -146,7 +146,7 @@ const SEED = [
     description:
       "Matte-coated polyester-cotton blend with a bright-white tone. The heaviest weight in our lineup at the most accessible price.",
     longDescription:
-      "Our only non-Hahnemühle canvas. A matte-coated polyester-cotton blend with a bright-white tone, producing strong-quality prints at a slightly lower price point. We find its print output and consistency on par with Hahnemühle Daguerre. Don't let the price fool you, it's still a high-quality canvas, and it's popular with our corporate and high-volume customers.",
+      "Our only non-Hahnemuhle canvas. A matte-coated polyester-cotton blend with a bright-white tone, producing strong-quality prints at a slightly lower price point. We find its print output and consistency on par with Hahnemuhle Daguerre. Don't let the price fool you, it's still a high-quality canvas, and it's popular with our corporate and high-volume customers.",
     featured: true,
     sellPricePerSqm: 53.69,
     maxPrintWidthCm: 152.4,

@@ -15,7 +15,7 @@ interface Props {
   heading?: string;
 }
 const { ids, heading = "Worth reading before you order." } = Astro.props;
-const all = await getCollection("articles");
+const all = await getCollection("articles", (a) => !a.data.draft);
 const articles = ids
   .map((id) => all.find((a) => a.id.replace(/\.md$/, "") === id))
   .filter((a): a is NonNullable<typeof a> => Boolean(a));

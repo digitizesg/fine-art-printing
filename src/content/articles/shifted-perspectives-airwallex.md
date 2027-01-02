@@ -1,5 +1,5 @@
 ---
-title: "Shifted Perspectives, A Collaboration by Airwallex, Lando Norris & Michael Murphy"
+title: "Shifted Perspectives: Airwallex, Lando Norris & Michael Murphy"
 date: 2024-09-18
 slug: shifted-perspectives-airwallex
 excerpt: "Fine Art Printing supported the Shifted Perspectives exhibition, a collaboration between McLaren Racing's Lando Norris, Airwallex, and artist Michael Murphy."

@@ -10,7 +10,6 @@ import {
   type ValuationEmailContext,
 } from "../../lib/emails";
 import { extractShippingAddress } from "../../lib/stripe-shipping";
-import { DELIVERY_LOCAL_SELL } from "../../data/pricing/canvas";
 import { SPEEDS, estimateDates, estimateText, formatEstimateDay, normaliseSpeed, type Delivery } from "../../lib/canvas-order";
 
 export const prerender = false;
@@ -202,11 +201,14 @@ export const POST: APIRoute = async ({ request }) => {
     // Pending row was never written (e.g. checkout endpoint had a
     // Supabase blip). Reconstruct what we can from the Stripe session.
     const fallbackTotal = (fullSession.amount_total ?? 0) / 100;
-    const fallbackDelivery =
-      deliveryMethod === "local" ? DELIVERY_LOCAL_SELL : 0;
+    // The delivery charge is its own Stripe line ("... delivery" or "... courier").
+    const isDeliveryLine = (d?: string | null) => /delivery|courier/i.test(d ?? "");
+    const fallbackDelivery = (fullSession.line_items?.data ?? [])
+      .filter((li) => isDeliveryLine(li.description))
+      .reduce((a, li) => a + (li.amount_total ?? 0) / 100, 0);
     const fallbackSubtotal = Math.max(0, fallbackTotal - fallbackDelivery);
     const fallbackLines: OrderEmailContext["lines"] = (fullSession.line_items?.data ?? [])
-      .filter((li) => li.description !== "Local Singapore delivery" && !/delivery/i.test(li.description ?? ""))
+      .filter((li) => !isDeliveryLine(li.description))
       .map((li) => ({
         artworkTitle: li.description ?? "Print",
         description: "",

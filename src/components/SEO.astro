@@ -1,4 +1,5 @@
 ---
+import { seoTitle, seoDescription } from "../lib/seo-text";
 interface Props {
   title: string;
   description: string;
@@ -26,23 +27,22 @@ const canonical = new URL(
   Astro.site ?? "https://fineartprinting.com.sg",
 ).toString();
 const ogImage = new URL(image, Astro.site ?? "https://fineartprinting.com.sg").toString();
-const fullTitle = title.includes("Fine Art Printing")
-  ? title
-  : `${title} · Fine Art Printing`;
+const fullTitle = seoTitle(title);
+const metaDescription = seoDescription(description);
 ---
 <title>{fullTitle}</title>
-<meta name="description" content={description} />
+<meta name="description" content={metaDescription} />
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 <link rel="canonical" href={canonical} />
 
 <meta property="og:type" content={type} />
 <meta property="og:title" content={fullTitle} />
-<meta property="og:description" content={description} />
+<meta property="og:description" content={metaDescription} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogImage} />
 <meta property="og:site_name" content="Fine Art Printing" />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
-<meta name="twitter:description" content={description} />
+<meta name="twitter:description" content={metaDescription} />
 <meta name="twitter:image" content={ogImage} />

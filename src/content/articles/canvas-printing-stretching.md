@@ -9,7 +9,7 @@ Theres plenty of vendors out there offering [canvas printing and stretching](/ca
 
 ## High Quality Canvas
 
-We believe in leveraging the **best quality canvases available** which is why the majority of our canvases are imported from a German supplier called [Hahnemuhle](https://www.hahnemuehle.com/en/index.html). They are the global market leader in the production of archival grade fine art media. They have 444 years of history and all of their papers and canvases can be found online with detailed specifications and certifications.
+We believe in leveraging the **best quality canvases available** which is why the majority of our canvases are imported from a German supplier called [Hahnemuhle](https://www.hahnemuehle.com/en/index.html). They are the global market leader in the production of archival grade fine art media. They have been making paper since 1584, and all of their papers and canvases can be found online with detailed specifications and certifications.
 
 We are the only vendor in Singapore that is leveraging such a high quality canvas. Many other printers will leverage phrases like “high quality” , “archival”, and “fine art” or tell you that they buy from the United States, but they don’t advertise who exactly they buy their canvases from. This is likely because they are buying private label brands or from brands that have no marketable reputation within the industry.
 

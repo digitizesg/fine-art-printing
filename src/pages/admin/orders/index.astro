@@ -175,7 +175,7 @@ function lineCount(items: any): number {
             <span class="admin-list__cell">{lineCount(row.line_items)}</span>
             <span class="admin-list__cell">{fmtSGD(row.total_sgd)}</span>
             <span class="admin-list__cell admin-list__cell--muted">
-              {row.kind === "custom_payment" || row.kind === "valuation" ? "—" : cv ? cv.delivery : row.delivery_method === "local" ? "Local SG" : "Self-collect"}
+              {row.kind === "custom_payment" || row.kind === "valuation" ? "—" : cv ? cv.delivery : row.delivery_method === "local" ? (20 >= Number(row.delivery_sgd) ? "Courier" : "Scheduled") : "Self-collect"}
             </span>
             <span class="admin-list__cell" style="display:flex;flex-wrap:wrap;gap:4px;white-space:normal;overflow:visible;">
               <span class:list={[

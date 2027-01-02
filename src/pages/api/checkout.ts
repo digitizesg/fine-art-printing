@@ -5,7 +5,7 @@ import { idempotencyKey } from "../../lib/stripe-idem";
 import { listPapers } from "../../lib/papers";
 import { listCanvases } from "../../lib/canvases";
 import { listFloatFrames } from "../../lib/float-frames";
-import { DELIVERY_LOCAL_SELL } from "../../data/pricing/canvas";
+import { normaliseShopDelivery, shopDeliveryQuote, shopDeliverySGD, type ShopDelivery } from "../../lib/shop-delivery";
 import { priceShopLine, type ShopCatalog } from "../../lib/shop-pricing";
 
 export const prerender = false;
@@ -32,7 +32,8 @@ interface IncomingLine {
 
 interface CheckoutBody {
   lines: IncomingLine[];
-  delivery: "self" | "local";
+  /** "local" from carts saved before courier was offered means scheduled. */
+  delivery: ShopDelivery | "local";
 }
 
 interface PricedLine {
@@ -51,8 +52,10 @@ interface PricedLine {
   config: Record<string, unknown>;
 }
 
-const DELIVERY_LOCAL_SGD = DELIVERY_LOCAL_SELL;
-const DELIVERY_LOCAL_CENTS = DELIVERY_LOCAL_SGD * 100;
+const DELIVERY_NAME: Record<Exclude<ShopDelivery, "self">, string> = {
+  courier: "Standard courier, Singapore",
+  scheduled: "Scheduled delivery, Singapore",
+};
 
 function bad(msg: string, status = 400) {
   return new Response(JSON.stringify({ error: msg }), {
@@ -188,19 +191,32 @@ export const POST: APIRoute = async ({ request, url }) => {
     });
   }
 
-  if (body.delivery === "local") {
+  // Same delivery terms as the paper and canvas order pages, worked out from the priced lines.
+  const delivery = normaliseShopDelivery(body.delivery);
+  const quote = shopDeliveryQuote(
+    priced.map((l) => ({
+      substrate: l.substrate,
+      widthCm: l.widthCm,
+      heightCm: l.heightCm,
+      borderCm: Number(l.config.borderCm) || 0,
+      finishing: l.config.finishing as "none" | "1in" | "1.5in" | "float" | undefined,
+      futureMargin: !!l.config.futureMargin,
+    })),
+  );
+  const deliverySGD = shopDeliverySGD(quote, delivery);
+  if (deliverySGD == null) return bad("This order is too large to go by courier. Please choose scheduled delivery or collection.");
+  if (delivery !== "self") {
     stripeLineItems.push({
       quantity: 1,
       price_data: {
         currency: "sgd",
-        unit_amount: DELIVERY_LOCAL_CENTS,
-        product_data: { name: "Local Singapore delivery" },
+        unit_amount: deliverySGD * 100,
+        product_data: { name: DELIVERY_NAME[delivery] },
       },
     });
   }
 
   const subtotalSGD = priced.reduce((s, l) => s + l.unitPriceSGD * l.quantity, 0);
-  const deliverySGD = body.delivery === "local" ? DELIVERY_LOCAL_SGD : 0;
   const totalSGD = subtotalSGD + deliverySGD;
 
   const stripe = new Stripe(stripeKey);
@@ -209,7 +225,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   // Idempotency key derived from the priced cart + delivery so a
   // double-clicked "checkout" button returns the same Stripe session
   // instead of creating duplicate pending orders.
-  const idemKey = idempotencyKey("shop", { priced, delivery: body.delivery });
+  const idemKey = idempotencyKey("shop", { priced, delivery });
 
   let session: Stripe.Checkout.Session;
   try {
@@ -218,14 +234,16 @@ export const POST: APIRoute = async ({ request, url }) => {
         mode: "payment",
         line_items: stripeLineItems,
         shipping_address_collection:
-          body.delivery === "local"
+          delivery !== "self"
             ? { allowed_countries: ["SG"] }
             : undefined,
         success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/cart`,
         metadata: {
           source: "fineartprinting",
-          delivery: body.delivery,
+          // "local" keeps the webhook and admin working as before; the option says which.
+          delivery: delivery === "self" ? "self" : "local",
+          delivery_option: delivery,
         },
       },
       { idempotencyKey: idemKey },
@@ -244,7 +262,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       await supabase.from("orders").insert({
         stripe_session_id: session.id,
         status: "pending",
-        delivery_method: body.delivery,
+        delivery_method: delivery === "self" ? "self" : "local",
         subtotal_sgd: subtotalSGD,
         delivery_sgd: deliverySGD,
         total_sgd: totalSGD,

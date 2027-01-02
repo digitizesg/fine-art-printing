@@ -6,11 +6,11 @@ import {
 } from "../src/data/pricing/paper";
 
 // Minimal fixtures matching the slim engine shape. Real values mirror
-// what's in Supabase for "Hahnemühle Photo Rag" + a small Datajet-ish
+// what's in Supabase for "Hahnemuhle Photo Rag" + a small Datajet-ish
 // paper used to exercise the minimum-job floor.
 const photoRag: PaperFamily = {
   id: "hahnemuhle-photo-rag",
-  name: "Hahnemühle Photo Rag",
+  name: "Hahnemuhle Photo Rag",
   sellPricePerSqm: 136.46,
   maxPrintWidthCm: 111.76,
   maxPrintLengthCm: 1200,

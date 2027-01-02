@@ -58,8 +58,8 @@ const printsMade = "5,000+";
 const rating = `${reviewsData.rating.toFixed(1)} from ${reviewsData.userRatingsTotal} Google reviews`;
 // Why order from us: each claim is one the site already makes (canvas-printing page, home page).
 const promises = [
-  { icon: "medal", title: "Hahnemühle Gold-certified", body: "Singapore's only Gold-certified print studio." },
-  { icon: "drop", title: "Varnished as standard", body: "Hahnemühle varnish against fading." },
+  { icon: "medal", title: "Hahnemuhle Gold-certified", body: "Singapore's only Gold-certified print studio." },
+  { icon: "drop", title: "Varnished as standard", body: "Hahnemuhle varnish against fading." },
   { icon: "pin", title: "Made in Singapore", body: "Printed, stretched and framed in-house." },
   { icon: "eye", title: "Every file checked", body: "A person checks your file before it prints." },
 ];
@@ -213,7 +213,7 @@ const icons: Record<string, string> = {
           <!-- 3. Canvas + finishing -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Canvas and finishing</h2>
-            <h3 class="co-sub">Canvas <span class="co-sub__note">Varnish included <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About the varnish">i</button><span class="co-tip__pop" role="note" hidden>Every canvas gets a coat of premium Hahnemühle varnish for richer colour, less fading, and protection from humidity and fungus. Each step up in price buys a finer surface and richer detail; Daguerre is our pick for photographs and artwork you want to look their best.</span></span></span></h3>
+            <h3 class="co-sub">Canvas <span class="co-sub__note">Varnish included <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About the varnish">i</button><span class="co-tip__pop" role="note" hidden>Every canvas gets a coat of premium Hahnemuhle varnish for richer colour, less fading, and protection from humidity and fungus. Each step up in price buys a finer surface and richer detail; Daguerre is our pick for photographs and artwork you want to look their best.</span></span></span></h3>
             <div class="co-options" data-canvases></div>
 
             <h3 class="co-sub">Finishing <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our stretching">i</button><span class="co-tip__pop" role="note" hidden>Stretched and framed in our own studio in Singapore on solid pine bars, with extra corner reinforcement, and cross bars added on larger pieces, for a canvas that stays flat and true.</span></span></h3>
@@ -336,8 +336,8 @@ const icons: Record<string, string> = {
             <p class="co-error" data-pay-error hidden></p>
             <ul class="co-checked">
               <li><b>Every file checked by a person.</b> If anything looks off, we'll contact you before we print.</li>
-              <li><b>Premium Hahnemühle varnish</b> included on every canvas.</li>
-              <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified, with {printsMade} prints made.</li>
+              <li><b>Premium Hahnemuhle varnish</b> included on every canvas.</li>
+              <li><b>Made in our Singapore studio</b>, Hahnemuhle Gold-certified, with {printsMade} prints made.</li>
             </ul>
             <button type="submit" class="co-pay" data-pay disabled>Continue to secure payment</button>
             <p class="co-small">You'll pay securely on Stripe. Prices in SGD. <a href={business.googleReviewsUrl} target="_blank" rel="noopener">Rated {rating}</a>.</p>
@@ -1496,7 +1496,7 @@ const icons: Record<string, string> = {
     // The live total, always in view: under the preview on desktop, a bar along the bottom on phones.
     const totalText = price?.ok ? money(price.totalSGD) : "—";
     const dockLabel = single
-      ? `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm · ${lines[0]!.canvas.name.replace("Hahnemühle ", "")}`
+      ? `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm · ${lines[0]!.canvas.name.replace("Hahnemuhle ", "")}`
       : `${lines.length} images`;
     const label = chosen
       ? `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`

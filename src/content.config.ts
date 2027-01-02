@@ -9,6 +9,8 @@ const articles = defineCollection({
     slug: z.string().optional(),
     excerpt: z.string().optional(),
     hero: z.string().optional(),
+    /** Drafts are not built: no page, not listed, not in the sitemap. */
+    draft: z.boolean().optional(),
   }),
 });
 

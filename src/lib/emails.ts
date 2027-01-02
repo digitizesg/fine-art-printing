@@ -200,7 +200,7 @@ export async function sendCustomerOrderConfirmation(ctx: OrderEmailContext): Pro
   const footer =
     deliveryNote +
     `Questions about your order? Reply to this email or message us on WhatsApp at ${business.whatsapp}. ` +
-    "Fine Art Printing — Hahnemühle Gold-certified studio in Singapore.";
+    "Fine Art Printing — Hahnemuhle Gold-certified studio in Singapore.";
 
   try {
     await resend.emails.send({
@@ -324,7 +324,7 @@ export async function sendValuationCustomerConfirmation(
     </div>
     <div style="padding:16px 28px;background:#FAF7F1;border-top:1px solid rgba(0,0,0,0.06);font-size:13.5px;color:#666;line-height:1.5;">
       Reply to this email if you need to add any details, or message us on WhatsApp.
-      <br>Fine Art Printing — Hahnemühle Gold-certified studio in Singapore.
+      <br>Fine Art Printing — Hahnemuhle Gold-certified studio in Singapore.
     </div>
   </div>
 </div>
@@ -462,7 +462,7 @@ export function stageEmailHtml(r: StageEmailRequest): { subject: string; html: s
     </div>
     <div style="padding:20px 28px 14px;border-top:1px solid #eee;background:#faf7f1;">${details}</div>
   </div>
-  <p style="margin:20px 8px 0;font-size:13.5px;color:#888;line-height:1.6;">${escapeHtml(helpLine)} Fine Art Printing, Hahnemühle Gold-certified studio in Singapore.</p>
+  <p style="margin:20px 8px 0;font-size:13.5px;color:#888;line-height:1.6;">${escapeHtml(helpLine)} Fine Art Printing, Hahnemuhle Gold-certified studio in Singapore.</p>
 </div>
 </body></html>`;
   return { subject: c.subject, html };

@@ -145,7 +145,7 @@ const jsonLd = [
                   data-frame-gallery={`paper-${paper.slug}`}
                   aria-label={`View ${paper.name} sample ${i + 2} larger`}
                 >
-                  <Image src={url} alt="" width={320} height={320} loading="lazy" class="w-full h-full object-cover" />
+                  <Image src={url} alt={`Print on ${paper.name}, sample ${i + 2}`} width={320} height={320} loading="lazy" class="w-full h-full object-cover" />
                 </button>
               ))}
             </div>

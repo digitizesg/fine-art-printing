@@ -8,7 +8,7 @@ import { listArtworks } from "../../lib/artworks";
 const artworks = await listArtworks({ onlyPublished: true });
 
 const description =
-  "A curated selection of original artworks available as archival prints on paper or canvas. Choose your size and finish, we print and finish in our Singapore studio.";
+  "Classic artworks by Van Gogh, Monet, Klimt and more, as archival prints on paper or canvas in the size you choose, printed in our Singapore studio.";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -16,10 +16,12 @@ const jsonLd = {
   name: "Art Prints & Canvas Reproductions | Fine Art Printing",
   url: "https://fineartprinting.com.sg/shop",
 };
+import { PAPER_COURIER_SGD, PAPER_SCHEDULED_SGD } from "../../lib/paper-order";
+import { DELIVERY_COURIER_SGD, DELIVERY_SCHEDULED_SGD, DELIVERY_OVERSIZED_SGD } from "../../lib/canvas-order";
 ---
 <BaseLayout
   wide
-  title="Shop · Fine Art Printing"
+  title="Classic Art Prints on Paper & Canvas"
   description={description}
   jsonLd={jsonLd}
 >
@@ -40,7 +42,8 @@ const jsonLd = {
           <p class="font-medium text-ink">How delivery works</p>
           <ul class="mt-2 space-y-1 text-subtle">
             <li><strong class="text-ink">Self-collection</strong> from our Singapore studio: <strong class="text-ink">free</strong>.</li>
-            <li><strong class="text-ink">Local delivery</strong> anywhere in Singapore: <strong class="text-ink">from S$30</strong>, picked at checkout. Very large or fragile pieces can need a bigger vehicle, and we'll confirm any extra with you before delivery.</li>
+            <li><strong class="text-ink">Standard courier</strong> anywhere in Singapore: <strong class="text-ink">S${PAPER_COURIER_SGD}</strong> for paper prints, <strong class="text-ink">S${DELIVERY_COURIER_SGD}</strong> with canvas, for pieces that fit a courier.</li>
+            <li><strong class="text-ink">Scheduled delivery</strong> on a date and time we arrange: <strong class="text-ink">S${PAPER_SCHEDULED_SGD}</strong> for paper, <strong class="text-ink">S${DELIVERY_SCHEDULED_SGD}</strong> with canvas, S${DELIVERY_OVERSIZED_SGD} for pieces larger than 230 × 120 cm. Picked at checkout, one charge per order.</li>
             <li><strong class="text-ink">Overseas orders</strong>: <a href="/contact" class="underline">contact us</a> for shipping rates before ordering.</li>
           </ul>
         </div>

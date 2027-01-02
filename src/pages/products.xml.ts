@@ -14,6 +14,7 @@
  * identifier_exists=no tells Google we don't have GTIN/MPN — fine
  * for made-to-order prints.
  */
+import { shopDeliveryQuote } from "../lib/shop-delivery";
 import type { APIRoute } from "astro";
 import { listArtworks } from "../lib/artworks";
 import { listPapers } from "../lib/papers";
@@ -71,6 +72,10 @@ function renderItem(args: {
     `${artworkTitle}${artistName ? ` by ${artistName}` : ""}, printed to order on archival ${variant.substrate} at Fine Art Printing in Singapore.`;
   const link = variantUrl(SITE_ORIGIN, artworkSlug, variant);
   const priceStr = `${variant.price.toFixed(2)} SGD`;
+  const dq = shopDeliveryQuote([{ substrate: variant.substrate, widthCm: variant.width_cm, heightCm: variant.height_cm, finishing: "none" }]);
+  const shipping = dq.courierSGD != null
+    ? { service: "Standard courier", price: dq.courierSGD }
+    : { service: "Scheduled delivery", price: dq.scheduledSGD };
 
   // Google Merchant accepts up to 10 additional_image_link entries.
   // Skip any URL that duplicates the hero image so we don't waste a
@@ -102,8 +107,12 @@ function renderItem(args: {
     `      <g:material>${variant.substrate === "paper" ? "Archival paper" : "Canvas"}</g:material>`,
     `      <g:size>${variant.width_cm}x${variant.height_cm} cm</g:size>`,
     `      <g:mpn>${escapeXml(sku)}</g:mpn>`,
+    // The real delivery price, so Google never falls back to an account default.
+    // Feed prices are rolled prints (no border, unstretched), which go by courier up to 110 cm on the short side.
     "      <g:shipping>",
     "        <g:country>SG</g:country>",
+    `        <g:service>${shipping.service}</g:service>`,
+    `        <g:price>${shipping.price.toFixed(2)} SGD</g:price>`,
     "      </g:shipping>",
     "    </item>",
   );

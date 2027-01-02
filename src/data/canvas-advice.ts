@@ -21,7 +21,7 @@ export const CANVAS_ADVICE: Record<string, CanvasAdvice> = {
   "hahnemuhle-photo-canvas": {
     tag: "Great everyday option",
     bestFor: "Ideal for family photographs, portraits and photographic prints, with a fine, uniform surface.",
-    choose: "A Hahnemühle canvas made for photographs, with a fine, uniform surface. Hahnemühle places it a step below Daguerre; a good middle ground for portraits and family photos.",
+    choose: "A Hahnemuhle canvas made for photographs, with a fine, uniform surface. Hahnemuhle places it a step below Daguerre; a good middle ground for portraits and family photos.",
   },
   "hahnemuhle-daguerre-canvas": {
     tag: "Premium recommendation",

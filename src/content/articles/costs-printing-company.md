@@ -35,7 +35,7 @@ There is lots of consumables but let’s simplify the article by just focusing o
 
 The positive aspect to consumables is that the investment in such items will usually be correlated with the volume of printing that the company is producing and over time we have a pretty good gauge on how to manage our inventory effectively \[i.e., stock enough to cover demand, but not to much\].
 
-As a company we have decided to focus on stocking **higher end papers and canvases from Hahnemühle** because we find that the quality is high, and it’s consistent, which is better for our customers. This means our investment in buying such papers and canvases is much higher than those incurred by your everyday printers using lower grade papers.
+As a company we have decided to focus on stocking **higher end papers and canvases from Hahnemuhle** because we find that the quality is high, and it’s consistent, which is better for our customers. This means our investment in buying such papers and canvases is much higher than those incurred by your everyday printers using lower grade papers.
 
 Modern printers from Canon, Epson and HP are typically quite economical on the ink usage and the software we run allows us to easily see the cost of the ink used on each of the prints we produce. We leverage this costing information to help calculate the suitable cost that is passed back into our pricing for our customers.
 

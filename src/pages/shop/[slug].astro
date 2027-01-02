@@ -13,6 +13,9 @@ import { quotePaperPrint } from "../../data/pricing/paper";
 import { SHOP_ARTWORK_BASE_SGD } from "../../data/pricing/shop";
 import { business } from "../../data/business";
 import { breadcrumbSchema } from "../../lib/schema";
+import { shopDeliveryQuote } from "../../lib/shop-delivery";
+import { PAPER_COURIER_SGD, PAPER_SCHEDULED_SGD } from "../../lib/paper-order";
+import { DELIVERY_COURIER_SGD, DELIVERY_SCHEDULED_SGD, DELIVERY_OVERSIZED_SGD } from "../../lib/canvas-order";
 import {
   buildShopVariants,
   variantSku as buildVariantSku,
@@ -69,8 +72,12 @@ const artworkJson = JSON.stringify({
   imageUrl: artwork.heroImageUrl,
 });
 
-const description =
-  artwork.description ?? `${artwork.title}${artwork.artistName ? ` by ${artwork.artistName}` : ""}, printed to order on archival paper or canvas at Fine Art Printing.`;
+// Long artwork notes stay on the page; the meta description leads with what the product is, so every
+// listing is distinct (the three frog prints share their notes), and SEO trims it to length.
+const byArtist = `${artwork.title}${artwork.artistName ? ` by ${artwork.artistName}` : ""}`;
+const description = artwork.description
+  ? `${byArtist}, an archival art print on paper or canvas, printed to order in Singapore. ${artwork.description}`
+  : `${byArtist}, printed to order on archival paper or canvas at Fine Art Printing in Singapore.`;
 
 // Variants live in src/lib/shop-variants.ts so /products.xml (the
 // Google Merchant feed) computes them the same way.
@@ -90,8 +97,16 @@ function variantOffer(v: ShopVariant) {
   const substrateLabel = v.substrate === "paper" ? "Paper" : "Canvas";
   const sizeLabel = `${v.width_cm}×${v.height_cm} cm`;
   const sku = variantSku(v);
+  // Real delivery terms, so Google doesn't show an account-wide shipping default.
+  const dq = shopDeliveryQuote([{ substrate: v.substrate, widthCm: v.width_cm, heightCm: v.height_cm, finishing: "none" }]);
+  const shipSGD = dq.courierSGD ?? dq.scheduledSGD;
   return {
     "@type": "Offer",
+    shippingDetails: {
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: shipSGD, currency: "SGD" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "SG" },
+    },
     name: buildVariantTitle(artwork.title, v),
     sku,
     mpn: sku,
@@ -140,6 +155,7 @@ const jsonLd = [
   wide
   title={`${artwork.title}${artwork.artistName ? ` by ${artwork.artistName}` : ""}, Art Print | Fine Art Printing`}
   description={description}
+  image={artwork.heroImageUrl || undefined}
   jsonLd={jsonLd}
   type="article"
 >
@@ -200,7 +216,7 @@ const jsonLd = [
                 >
                   <Image
                     src={img.url}
-                    alt=""
+                    alt={`${artwork.title}${artwork.artistName ? ` by ${artwork.artistName}` : ""}, view ${i + 2}`}
                     width={300}
                     height={300}
                     loading="lazy"
@@ -468,12 +484,19 @@ const jsonLd = [
                 <span class="artwork-config__delivery-price">Free</span>
               </li>
               <li>
-                <strong>Local delivery</strong>
+                <strong>Standard courier</strong>
                 <span class="artwork-config__delivery-meta">
-                  Anywhere in Singapore. Very large or fragile pieces can need a
-                  bigger vehicle, and we'll confirm any extra before delivery.
+                  Anywhere in Singapore, usually 2 working days after it's ready.
+                  Rolled prints up to 110 cm on the short side; stretched or framed canvas up to 75 cm on the long side.
                 </span>
-                <span class="artwork-config__delivery-price">From S$30</span>
+                <span class="artwork-config__delivery-price">S${PAPER_COURIER_SGD} paper · S${DELIVERY_COURIER_SGD} canvas</span>
+              </li>
+              <li>
+                <strong>Scheduled delivery</strong>
+                <span class="artwork-config__delivery-meta">
+                  Anywhere in Singapore, on a date and time we arrange with you. Larger than 230 × 120 cm: S${DELIVERY_OVERSIZED_SGD}.
+                </span>
+                <span class="artwork-config__delivery-price">S${PAPER_SCHEDULED_SGD} paper · S${DELIVERY_SCHEDULED_SGD} canvas</span>
               </li>
               <li>
                 <strong>Overseas shipping</strong>

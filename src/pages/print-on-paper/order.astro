@@ -51,9 +51,9 @@ const printsMade = "5,000+";
 const rating = `${reviewsData.rating.toFixed(1)} from ${reviewsData.userRatingsTotal} Google reviews`;
 // Why order from us: each claim is one the site already makes (print-on-paper page).
 const promises = [
-  { icon: "medal", title: "Hahnemühle Gold-certified", body: "Singapore's only Gold-certified print studio." },
-  { icon: "sheet", title: "Archival fine art papers", body: "Mostly Hahnemühle, made in Germany." },
-  { icon: "drop", title: "12-colour giclée", body: "Canon Pro-566 with original Canon inks." },
+  { icon: "medal", title: "Hahnemuhle Gold-certified", body: "Singapore's only Gold-certified print studio." },
+  { icon: "sheet", title: "Archival fine art papers", body: "Mostly Hahnemuhle, made in Germany." },
+  { icon: "drop", title: "12-colour giclee", body: "Canon Pro-566 with original Canon inks." },
   { icon: "eye", title: "Every file checked", body: "A person checks your file before it prints." },
 ];
 const icons: Record<string, string> = {
@@ -223,7 +223,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
           <!-- 3. Paper + border -->
           <section class="co-step">
             <h2 class="co-step__title"><span class="co-step__n">3</span> Paper and border</h2>
-            <h3 class="co-sub">Paper <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our papers">i</button><span class="co-tip__pop" role="note" hidden>Archival fine art papers, mostly from Hahnemühle in Germany, printed on our 12-colour Canon Pro-566 with original Canon inks. Not sure which? <a href="/papers" target="_blank" rel="noopener">Compare our papers</a> or WhatsApp us.</span></span></h3>
+            <h3 class="co-sub">Paper <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About our papers">i</button><span class="co-tip__pop" role="note" hidden>Archival fine art papers, mostly from Hahnemuhle in Germany, printed on our 12-colour Canon Pro-566 with original Canon inks. Not sure which? <a href="/papers" target="_blank" rel="noopener">Compare our papers</a> or WhatsApp us.</span></span></h3>
             <div class="co-options co-options--canvas" data-papers></div>
 
             <h3 class="co-sub"><span data-border-title>Border</span> <span class="co-tip"><button type="button" class="co-tip__btn" aria-expanded="false" aria-label="About borders">i</button><span class="co-tip__pop" role="note" hidden><span data-border-tip-fit>A plain white margin round your image, on every side. It makes the sheet larger, so it's priced on the whole sheet. Handy for framing with a mat, signing, or pinning.</span><span data-border-tip-std hidden>With a standard paper size the sheet stays the same size: a margin sits inside it, so the image prints a little smaller and the price doesn't change.</span></span></span></h3>
@@ -336,7 +336,7 @@ const waIcon = '<path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1
             <ul class="co-checked">
               <li><b>Every file checked by a person.</b> If anything looks off, we'll contact you before we print.</li>
               <li><b>Archival fine art paper</b>, printed in 12 colours with original Canon inks.</li>
-              <li><b>Made in our Singapore studio</b>, Hahnemühle Gold-certified, with {printsMade} prints made.</li>
+              <li><b>Made in our Singapore studio</b>, Hahnemuhle Gold-certified, with {printsMade} prints made.</li>
             </ul>
             <button type="submit" class="co-pay" data-pay disabled>Continue to secure payment</button>
             <p class="co-small">You'll pay securely on Stripe. Prices in SGD. <a href={business.googleReviewsUrl} target="_blank" rel="noopener">Rated {rating}</a>.</p>

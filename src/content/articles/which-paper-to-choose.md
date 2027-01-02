@@ -11,7 +11,7 @@ In this article we’ll walk through some of the key components that make-up var
 
 ## Types of paper
 
-At Fine Art Printing we are focused on stocking the highest quality papers and canvases from Hahnemühle, a German paper producer that has been in the trade since 1584. We offer two paper types:
+At Fine Art Printing we are focused on stocking the highest quality papers and canvases from Hahnemuhle, a German paper producer that has been in the trade since 1584. We offer two paper types:
 
 1.  Those made from cotton rag
 2.  Those made from Alpha-cellulose
@@ -20,15 +20,15 @@ Let’s touch on each of these types of papers in slightly more detail.
 
 ### Cotton Rag Papers
 
-As the name would suggest, cotton rag papers are made from either cotton or a percentage of cotton combined with other materials. As an example, the **Hahnemühle Photo Rag 308** is made from **100% cotton**, whilst the **Hahnemühle Bamboo** is made from **10% cotton and 90% bamboo fibres**. These types of papers provide exceptional results for art printing as the texture of the paper combined with [giclee printing](/articles/what-giclee-printing) \[12-colours\] is able to produce an almost original artwork look and feel.
+As the name would suggest, cotton rag papers are made from either cotton or a percentage of cotton combined with other materials. As an example, the **Hahnemuhle Photo Rag 308** is made from **100% cotton**, whilst the **Hahnemuhle Bamboo** is made from **10% cotton and 90% bamboo fibres**. These types of papers provide exceptional results for art printing as the texture of the paper combined with [giclee printing](/articles/what-giclee-printing) \[12-colours\] is able to produce an almost original artwork look and feel.
 
 Cotton rag papers are also typically very durable and have excellent age resistance.
 
 ### Alpha-Cellulose Papers
 
-Alpha-Cellulose refers to papers that are made from a high grade wood pulp. These papers have been refined to remove the acid and lignin to ensure they are able to meet strict standards for durability and age resistance. An example of an Alpha-cellulose paper would be the **Hahnemühle German Etching**, which is a high textured matte paper and produces amazing artwork reproductions.
+Alpha-Cellulose refers to papers that are made from a high grade wood pulp. These papers have been refined to remove the acid and lignin to ensure they are able to meet strict standards for durability and age resistance. An example of an Alpha-cellulose paper would be the **Hahnemuhle German Etching**, which is a high textured matte paper and produces amazing artwork reproductions.
 
-Alpha-cellulose papers are typically slightly less expensive than cotton rag papers, but the quality and output is not necessarily inferior. The below image is a close-up of the highly textured finish on the **Hahnemühle German Etching paper made from 100% Alpha-cellulose.**
+Alpha-cellulose papers are typically slightly less expensive than cotton rag papers, but the quality and output is not necessarily inferior. The below image is a close-up of the highly textured finish on the **Hahnemuhle German Etching paper made from 100% Alpha-cellulose.**
 
 ![Hahnemuhle German Etching Paper](https://uemacvqwjqbxaedfwhll.supabase.co/storage/v1/object/public/articles/2023/04/hahnemuhle-german-etching-1.jpg)
 
@@ -50,11 +50,11 @@ Below is a general guide to different paper weights for reference:
 
 ## Texture of paper
 
-The texture of the paper is arguably one of the most subjective elements when deciding which paper to choose. If we were to print the exact same artwork on Hahnemühle Photo Rag, German Etching or Bamboo, you may even struggle to accurately call out the differences without being able to touch and feel the finish. Once the paper goes behind acrylic or glass, the differences may be extremely subtle.
+The texture of the paper is arguably one of the most subjective elements when deciding which paper to choose. If we were to print the exact same artwork on Hahnemuhle Photo Rag, German Etching or Bamboo, you may even struggle to accurately call out the differences without being able to touch and feel the finish. Once the paper goes behind acrylic or glass, the differences may be extremely subtle.
 
 Every customer has slightly different viewpoints depending on their preferences and circumstances. For example, a customer who is purchasing prints to sell to others may favour a smooth cotton rag paper to provide that “premium feel”. Another customer might choose a highly textured paper purely on the basis that they feel a textured paper is more appropriate for an old artwork reproduction. There is not really a right or wrong decision here and we are happy to give some guidance based on your requirements.
 
-The photo below is the **Hahnemühle Photo Rag**. This is a smooth matt paper, but as you can see there is some slight texture visible.
+The photo below is the **Hahnemuhle Photo Rag**. This is a smooth matt paper, but as you can see there is some slight texture visible.
 
 ![Hahnemuhle Photorag 308 Fine Art Paper](https://uemacvqwjqbxaedfwhll.supabase.co/storage/v1/object/public/articles/2023/04/hahnemuhle-photorag-2.jpg)
 
@@ -76,7 +76,7 @@ There is subtle differences between pearl, satin and lustre finishes. All are ve
 
 We usually recommend this finish whenever a customer is looking to print a photograph with vibrant colours but is concerned about glare or other end customers potentially mis-handling the prints later down the road.
 
-The **Hahnemühle FineArt Pearl** is one of our most popular papers for clients looking for that extra vibrancy without high-sheen.
+The **Hahnemuhle FineArt Pearl** is one of our most popular papers for clients looking for that extra vibrancy without high-sheen.
 
 ![Hahnemuhle FineArt Pearl Paper](https://uemacvqwjqbxaedfwhll.supabase.co/storage/v1/object/public/articles/2023/04/hahnemuhle-fineart-pearl-2.jpg)
 
@@ -88,9 +88,9 @@ Glossy papers are generally very smooth and have a highly reflective surface. Th
 
 Metallic finish papers have a rather distinctive glossy finish and can be a good choice for photographs containing metallic elements, reflections, glass, and architecture. They are also quite popular for black and white photographs with high-contrast tones. Much like the pearl finish paper, metallic paper is quite durable and resistant to fingerprints when compared to glossy paper so it can be a good choice if you are printing with the intent of selling your prints to others.
 
-We currently stock **Hahnemühle Metallic Photo Rag®** and **Hahnemühle Metallic Canvas** that provide this metallic finish.
+We currently stock **Hahnemuhle Metallic Photo Rag®** and **Hahnemuhle Metallic Canvas** that provide this metallic finish.
 
-![Hahnemühle Photo Rag® Metallic](https://uemacvqwjqbxaedfwhll.supabase.co/storage/v1/object/public/articles/2023/08/photo-rag-metallic-2.jpg)
+![Hahnemuhle Photo Rag® Metallic](https://uemacvqwjqbxaedfwhll.supabase.co/storage/v1/object/public/articles/2023/08/photo-rag-metallic-2.jpg)
 
 ## Paper Tone
 

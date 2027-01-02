@@ -897,7 +897,7 @@ function renderOrder() {
 
   const totalText = price?.ok ? money(price.totalSGD) : "—";
   const dockLabel = single
-    ? `${lines[0]!.cfg.sheet ? lines[0]!.cfg.sheet.name : `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm`} · ${lines[0]!.paper.name.replace("Hahnemühle ", "")}`
+    ? `${lines[0]!.cfg.sheet ? lines[0]!.cfg.sheet.name : `${fmtCm(lines[0]!.cfg.widthCm)} × ${fmtCm(lines[0]!.cfg.heightCm)} cm`} · ${lines[0]!.paper.name.replace("Hahnemuhle ", "")}`
     : `${lines.length} images`;
   const label = chosen
     ? `${dockLabel}${speed !== "standard" ? " · express" : ""}${price?.ok && price.deliverySGD ? " · delivery" : ""}`

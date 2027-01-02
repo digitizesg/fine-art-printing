@@ -5,7 +5,6 @@ import Eyebrow from "../components/Eyebrow.astro";
 import { listPapers } from "../lib/papers";
 import { listCanvases } from "../lib/canvases";
 import { listFloatFrames } from "../lib/float-frames";
-import { DELIVERY_LOCAL_SELL } from "../data/pricing/canvas";
 
 const description =
   "Your cart at Fine Art Printing, review prints and checkout via Stripe.";
@@ -61,11 +60,18 @@ const catalogJson = JSON.stringify({
                 <em>120 Lower Delta Road, 08-01/02 Cendex Centre, Singapore 169208. Open Mon–Fri, plus Saturday mornings. We'll confirm the pickup window once your print is ready.</em>
               </span>
             </label>
-            <label class="cart__delivery-opt">
-              <input type="radio" name="delivery" value="local" />
+            <label class="cart__delivery-opt" data-courier-opt>
+              <input type="radio" name="delivery" value="courier" />
               <span>
-                <strong>Local Singapore delivery · from S${DELIVERY_LOCAL_SELL}</strong>
-                <em>Anywhere in Singapore. Address taken at checkout. S${DELIVERY_LOCAL_SELL} covers most orders. Very large or fragile pieces can need a bigger vehicle, and we'll contact you to confirm any extra before we deliver.</em>
+                <strong>Standard courier · <b data-courier-price>—</b></strong>
+                <em data-courier-text>Anywhere in Singapore, usually with you 2 working days after it's ready. Address taken at checkout.</em>
+              </span>
+            </label>
+            <label class="cart__delivery-opt">
+              <input type="radio" name="delivery" value="scheduled" />
+              <span>
+                <strong><span data-scheduled-name>Scheduled delivery</span> · <b data-scheduled-price>—</b></strong>
+                <em>Anywhere in Singapore. We'll arrange a date and time with you. Address taken at checkout.</em>
               </span>
             </label>
           </fieldset>
@@ -336,6 +342,9 @@ const catalogJson = JSON.stringify({
     box-shadow: inset 0 0 0 1px var(--color-selected);
   }
   .cart__delivery-opt span { display: grid; gap: 2px; }
+  .cart__delivery-opt strong b { font-weight: 600; }
+  .cart__delivery-opt strong span { display: inline; }
+  .cart__delivery-opt.is-off { opacity: 0.55; cursor: not-allowed; }
   .cart__delivery-opt strong { font-weight: 600; font-size: 15.5px; }
   .cart__delivery-opt em {
     font-style: normal;
@@ -399,7 +408,7 @@ const catalogJson = JSON.stringify({
 
 <script>
   import { cart, type CartLine } from "../lib/cart";
-  import { DELIVERY_LOCAL_SELL as DELIVERY_LOCAL_SGD } from "../data/pricing/canvas";
+  import { shopDeliveryQuote, shopDeliverySGD, normaliseShopDelivery } from "../lib/shop-delivery";
 
   const fmtSGD = (n: number) => `S$${n.toLocaleString("en-SG")}`;
 
@@ -512,14 +521,26 @@ const catalogJson = JSON.stringify({
     `).join("");
 
     const subtotal = cart.subtotal();
+    // Same delivery terms as the paper and canvas order pages, from the pieces in the cart.
+    const quote = shopDeliveryQuote(cart.list());
+    const courierInput = document.querySelector<HTMLInputElement>('input[name="delivery"][value="courier"]')!;
+    const noCourier = quote.courierSGD == null;
+    courierInput.disabled = noCourier;
+    if (noCourier && courierInput.checked) document.querySelector<HTMLInputElement>('input[name="delivery"][value="scheduled"]')!.checked = true;
+    document.querySelector("[data-courier-opt]")!.classList.toggle("is-off", noCourier);
+    document.querySelector<HTMLElement>("[data-courier-price]")!.textContent = noCourier ? "Not available" : fmtSGD(quote.courierSGD!);
+    document.querySelector<HTMLElement>("[data-courier-text]")!.textContent = noCourier
+      ? "Too large for a courier: rolled prints up to 110 cm on the short side, stretched or framed canvas up to 75 cm on the long side."
+      : "Anywhere in Singapore, usually with you 2 working days after it's ready. Address taken at checkout.";
+    document.querySelector<HTMLElement>("[data-scheduled-name]")!.textContent = quote.oversized ? "Scheduled delivery, oversized" : "Scheduled delivery";
+    document.querySelector<HTMLElement>("[data-scheduled-price]")!.textContent = fmtSGD(quote.scheduledSGD);
+
     const deliveryRadio = document.querySelector<HTMLInputElement>("input[name=\"delivery\"]:checked");
-    const deliveryAmt = deliveryRadio?.value === "local" ? DELIVERY_LOCAL_SGD : 0;
+    const deliveryAmt = shopDeliverySGD(quote, normaliseShopDelivery(deliveryRadio?.value)) ?? 0;
     const grand = subtotal + deliveryAmt;
 
     document.querySelector<HTMLElement>("[data-cart-subtotal]")!.textContent = fmtSGD(subtotal);
-    // Local delivery is a from-price: oversized pieces may need more, confirmed after checkout.
-    document.querySelector<HTMLElement>("[data-cart-delivery-label]")!.textContent =
-      deliveryAmt === 0 ? "Delivery" : "Delivery (from)";
+    document.querySelector<HTMLElement>("[data-cart-delivery-label]")!.textContent = "Delivery";
     document.querySelector<HTMLElement>("[data-cart-delivery]")!.textContent = deliveryAmt === 0 ? "Free" : fmtSGD(deliveryAmt);
     document.querySelector<HTMLElement>("[data-cart-grand]")!.textContent = fmtSGD(grand);
   }
@@ -570,7 +591,7 @@ const catalogJson = JSON.stringify({
 
     const lines = cart.list();
     const deliveryRadio = document.querySelector<HTMLInputElement>("input[name=\"delivery\"]:checked");
-    const delivery = (deliveryRadio?.value === "local" ? "local" : "self") as "local" | "self";
+    const delivery = normaliseShopDelivery(deliveryRadio?.value);
 
     try {
       const res = await fetch("/api/checkout", {

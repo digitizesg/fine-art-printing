@@ -401,7 +401,7 @@ const stripeDashUrl = row.stripe_payment_intent_id
         <h3 class="order-panel__title">Delivery</h3>
         <dl class="order-dl">
           <dt>Method</dt>
-          <dd>{isCanvas ? `${deliveryText}${Number(row.delivery_sgd) > 0 ? ` (${fmtSGD(row.delivery_sgd)} charged)` : ""}` : row.delivery_method === "local" ? `Local Singapore delivery (${fmtSGD(row.delivery_sgd)} charged)` : "Self-collection from studio"}</dd>
+          <dd>{isCanvas ? `${deliveryText}${Number(row.delivery_sgd) > 0 ? ` (${fmtSGD(row.delivery_sgd)} charged)` : ""}` : row.delivery_method === "local" ? `${Number(row.delivery_sgd) <= DELIVERY_COURIER_SGD ? "Standard courier" : "Scheduled delivery"} (${fmtSGD(row.delivery_sgd)} charged)` : "Self-collection from studio"}</dd>
           {row.delivery_method === "local" ? (
             <Fragment>
               <dt>Address</dt><dd>{fmtAddress(shipping)}</dd>
