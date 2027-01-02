@@ -83,8 +83,8 @@ const sizeGroups = [
     name: name as string,
     w: w as number,
     h: h as number,
-    value: price(value, w as number, h as number),
-    fine: hahnemuhle && hahnemuhle !== value ? price(hahnemuhle, w as number, h as number) : null,
+    // "From": the lowest price for this size across the papers offered online.
+    from: papers.map((p) => price(p, w as number, h as number)).filter((n): n is number => n != null).reduce((a, b) => Math.min(a, b), Infinity),
     // A-sizes open standard paper sizing (the sheet is the size); others fit the image.
     href: name ? `${ORDER}?sheet=${name}` : `${ORDER}?size=${w}x${h}`,
   })),
@@ -312,9 +312,8 @@ const description = `Order archival fine art and giclée prints online in Singap
         <DisplayHeading level={2} class="mt-3">Print Sizes &amp; Prices</DisplayHeading>
         <p class="mt-4 text-[16.5px] leading-relaxed text-subtle">
           Common sizes, each available portrait or landscape, drawn to scale as the loose print you receive, with an A4
-          sheet outlined for comparison. Prices are per
-          print with no border, on {value?.name ?? "our value paper"}{hahnemuhle && hahnemuhle !== value ? ` and ${hahnemuhle.name}` : ""}.
-          Other sizes are available up to each paper's maximum width. Minimum order value: S${minOrder}.
+          sheet outlined for comparison. Prices are from,
+          per print with no border; the paper you choose sets the final price. Other sizes are available up to each paper's maximum width. Minimum order value: S${minOrder}.
         </p>
       </div>
       <div class="mt-10 grid gap-8">
@@ -338,8 +337,7 @@ const description = `Order archival fine art and giclée prints online in Singap
                       {d.a4 && <text x={d.a4x + 10.5} y={d.a4y + 14.85 + 3 * d.u} text-anchor="middle" font-size={Math.min(8.5 * d.u, 9)} font-weight="700" fill="#1a3550">A4</text>}
                     </svg>
                     <span class="lp-size__dims">{s.name && <span class="lp-size__name">{s.name} </span>}{s.w} × {s.h} cm</span>
-                    <span class="lp-size__price">{value?.shortName} <b>{money(s.value)}</b></span>
-                    {s.fine && <span class="lp-size__float">{hahnemuhle?.shortName} {money(s.fine)}</span>}
+                    {Number.isFinite(s.from) && <span class="lp-size__price">From <b>{money(s.from)}</b></span>}
                     <span class="lp-size__go">Choose this size <span aria-hidden="true">→</span></span>
                   </a>
                 );
